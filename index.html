@@ -429,9 +429,37 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .s3-lines li span:first-child,.s3-info p,.s3-res p{min-width:0;overflow-wrap:anywhere}
 @media(max-width:360px){.s3-bar dl{gap:12px}.s3-bar>div{column-gap:12px}.s3-bar dt{font-size:.75rem}.s3-bar dd{font-size:1.1rem}#s3-order{padding-inline:14px}.s3-bar>div{padding-inline:12px}.s3-cmp{column-gap:6px}.s3-slot{padding-inline:7px}}
 @media(min-width:1000px){#s3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);align-items:start}#s3>.panel{padding:20px}}
+/* opening screen. An open dialog sits above everything, so it stays unseen until the screen fades */
+#sp{position:fixed;z-index:100;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;background:#0e0c0d;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .3s}
+#sp svg{display:block;width:min(64vw,300px);height:auto;overflow:visible}
+#sp p{margin:0;font-weight:600;font-size:1.05rem;line-height:1.3;text-align:center}
+#sp.out{opacity:0;pointer-events:none}#sp.now{transition-duration:.1s}
+.sp-w,#sp circle{transform-box:fill-box;transform-origin:center}
+.sp-w{animation:sp-in .5s cubic-bezier(.3,1.5,.5,1) both}
+#sp circle{animation:sp-dot .28s cubic-bezier(.3,1.7,.5,1) both}#sp circle:nth-of-type(1){animation-delay:.32s}#sp circle:nth-of-type(2){animation-delay:.44s}#sp circle:nth-of-type(3){animation-delay:.56s}
+#sp p{animation:sp-fade .3s .4s both}
+@keyframes sp-in{from{opacity:0;transform:translateY(14px) scale(.82)}}
+@keyframes sp-dot{from{opacity:0;transform:scale(0)}}
+@keyframes sp-fade{from{opacity:0}}
+.sp-on dialog{opacity:0}.sp-on dialog::backdrop{opacity:0}
+.sp-off dialog,.sp-off dialog::backdrop{transition:opacity .3s}
+@media(prefers-reduced-motion:reduce){#sp{transition:opacity .3s!important}#sp.now{transition-duration:.1s!important}}
 </style>
+<noscript><style>#sp{display:none}</style></noscript>
 </head>
 <body>
+<div id="sp" aria-hidden="true"><svg viewBox="28 26 144 92"><g transform="translate(100 52) scale(1.14) skewX(-7.4) translate(0 -17)" fill="none" stroke="#fff" stroke-width="9.8" stroke-linecap="round" stroke-linejoin="round"><g class="sp-w"><path transform="translate(32.750)" d="M2 3C13 1.500 24 2.500 24 12 24 19 20 23 15 26M4 16V41"/><path transform="translate(2.250)" d="M2 2 22 32H1M23 2C23 10 20 15 14 18"/><path transform="translate(-28.250)" d="M13 18C6 18 2 14 2 9.500 2 4 7 2 13 2 21 2 25 6 25 13V21C25 29 20 33 12 33H1"/><path transform="translate(-58.750)" d="M1 2H13C21 2 24 6 24 13V33M7 3V24C7 30 4 32-2 32"/></g></g><circle cx="112" cy="93" r="7.4" fill="#fcef31"/><circle cx="88" cy="93" r="7.4" fill="#fcb2ce"/><circle cx="100" cy="107.500" r="7.4" fill="#a5d387"/></svg><p>לונה פארק של טעמים</p></div>
+<script>
+/* the opening screen leaves about a second after it is first seen, or later, once the page and its first pictures are ready. A touch or a key skips it and does nothing else */
+(()=>{const n=document.getElementById('sp'),h=document.documentElement,frame=f=>requestAnimationFrame(f);let on=true,eat=false,seen=0;h.classList.add('sp-on');
+const leave=now=>{if(!on)return;on=false;n.classList.toggle('now',!!now);n.classList.add('out');h.classList.replace('sp-on','sp-off');setTimeout(()=>{n.remove();h.classList.remove('sp-off')},now?120:320)};
+const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
+addEventListener('pointerdown',e=>{eat=on;if(on){stop(e);leave(true)}},true);
+addEventListener('click',e=>{if(on||eat){stop(e);eat=false;leave(true)}},true);
+addEventListener('keydown',e=>{if(on){stop(e);leave(true)}},true);
+frame(()=>{seen=performance.now()});
+addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen+900-performance.now())))))})();
+</script>
 <header class="brand"><div class="top">
   <h1><svg class="logo" viewBox="0 0 200 127" role="img" aria-label="קצפת">
     <path id="oval" fill="#0e0c0d" d="M200 63.500C200 109.800 173 127 100 127S0 109.800 0 63.500 27 0 100 0 200 17.200 200 63.500z"/>
