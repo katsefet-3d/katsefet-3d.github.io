@@ -383,19 +383,18 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .sh-pic p{padding:16px;text-align:center;font-weight:600}
 .sh-msg{margin-top:12px;text-align:center;line-height:1.4;text-wrap:balance}
 #sh-dlg .s3-foot{margin-top:12px}#sh-dlg .s3-foot .btn{flex:1 1 118px;padding-inline:10px}
-/* ready-made combinations: a row that scrolls sideways above the model */
+/* ready-made combinations: a compact grid above the model */
 .rc{min-width:0;margin-bottom:8px}
 .rc-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
-.rc ul{display:flex;gap:8px;margin-inline:-12px;padding:6px 12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
-.rc ul::-webkit-scrollbar{display:none}
-.rc li{flex:none;width:212px;display:grid}
-.rc button{display:flex;flex-direction:column;gap:1px;min-height:44px;padding:8px 12px;border:0;border-radius:var(--r-s);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);text-align:start;font-size:.86rem;line-height:1.3}
-.rc b{font-size:.98rem;line-height:1.3}
-.rc b small{font-size:.8rem;font-weight:400;margin-inline-start:6px}
+.rc ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px 0}
+.rc li{display:grid;min-width:0}.rc li:last-child:nth-child(odd){grid-column:1/-1}
+.rc button{display:flex;flex-direction:column;gap:1px;min-width:0;min-height:44px;padding:6px 10px;border:0;border-radius:var(--r-s);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);text-align:start;font-size:.82rem;line-height:1.25;overflow-wrap:anywhere}
+.rc b{font-size:.92rem;line-height:1.25}
+.rc b small{display:block;font-size:.8rem;font-weight:400}
 .rc button>span{color:var(--muted)}
 .rc .rc-p{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:auto;padding-top:2px}
 .rc-p strong{color:var(--ink);white-space:nowrap}
-@media(hover:hover){.rc button:not([aria-disabled=true]):hover{box-shadow:inset 0 0 0 1.5px var(--ink)}.rc ul{scrollbar-width:thin}.rc ul::-webkit-scrollbar{display:block;height:8px}}
+@media(hover:hover){.rc button:not([aria-disabled=true]):hover{box-shadow:inset 0 0 0 1.5px var(--ink)}}
 .rc button[aria-pressed=true]{background:var(--pink);box-shadow:inset 0 0 0 2px var(--ink)}
 .rc button[aria-pressed=true]>span{color:var(--ink)}
 .rc button[aria-disabled=true]{background:#f0ecee;color:var(--muted);cursor:not-allowed}
@@ -403,7 +402,6 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .rc button .rc-out{color:var(--warn);font-weight:700}
 .rc-note{font-size:.82rem;line-height:1.4;color:var(--muted)}
 .rc-note b{color:var(--ink)}
-@media(min-width:1000px){.rc ul{margin-inline:0;padding-inline:3px}}
 .s3-dlg{border:0;border-radius:var(--r-l);padding:20px;width:min(460px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--surface);box-shadow:var(--shadow)}
 .s3-dlg::backdrop{background:rgba(43,27,46,.5)}
 .s3-dlg h2:focus{outline:none}
@@ -414,7 +412,7 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .s3-dlg .ill{font-size:.95rem;margin-bottom:4px}
 .s3-br{margin-top:10px}.s3-br b{display:block;font-size:1.08rem;line-height:1.3}
 #s3-ill{text-align:center;margin-top:10px}
-.s3-note{background:var(--warn-soft);color:#6f3c00;border-radius:var(--r-s);padding:10px 12px;margin-block:10px}
+.s3-note{text-wrap:balance;background:var(--warn-soft);color:#6f3c00;border-radius:var(--r-s);padding:10px 12px;margin-block:10px}
 .s3-dlg .s3-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .s3-foot .btn{flex:1 1 150px}
 #s3-dlg .s3-foot{position:sticky;bottom:-20px;background:var(--surface);margin:10px -20px -20px;padding:10px 20px 16px;border-top:1px solid var(--line)}
@@ -743,7 +741,9 @@ G.emit=(e,d)=>{(_ev[e]||[]).forEach(f=>f(d))};
 G.el=(t,a,...k)=>{const n=document.createElement(t);for(const i in a||{}){const v=a[i];if(v==null||v===false)continue;
   if(i.startsWith('on'))n.addEventListener(i.slice(2),v);else if(i==='class')n.className=v;else n.setAttribute(i,v===true?'':v)}
   n.append(...k.flat().filter(x=>x!=null&&x!==false));return n};
-let _tt;G.toast=(m,ms=3600)=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('on'),ms)};
+let _tt;G.toast=(m,ms=3600)=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(G.hush,ms)};
+/* also on a product change: a message about the previous product is over */
+G.hush=()=>{clearTimeout(_tt);document.getElementById('toast').classList.remove('on')};
 /* products: names from the site. real = prices of the Ben Yehuda branch on Wolt, read 22.12.2026; the prices of the others and every weight, calorie and allergen are examples
    A group prices its j-th choice in G.part: incl choices are included and each further one costs extra; or price, one for all options; or the option's own price
    grams = the group fills a pack of this weight, shared by the choices. distinct = no repeats. find = the largest set the finder tries (4 when the list is long)
@@ -856,7 +856,7 @@ G.setBuild=(patch,meta)=>{const c=G.getBuild(),p=patch||{};if(p.product&&p.produ
   _build=n;_ordered=false;G.emit('build',{build:_dup(n),prev:c,meta:meta||{}});return true};
 G.setProduct=id=>{const p=G.product(id);if(!p)return false;if(id===_pid)return true;
   const prev=G.getBuild(),was=_pid;_wish.paid=false;_pid=id;_ordered=false;_build=G.makeBuild(id,{cream:G.wants(p,'cream'),medal:_wish.medal});
-  G.emit('product',{product:p,prev:G.product(was)});G.emit('build',{build:G.getBuild(),prev,meta:{from:'product'}});return true};
+  G.hush();G.emit('product',{product:p,prev:G.product(was)});G.emit('build',{build:G.getBuild(),prev,meta:{from:'product'}});return true};
 G.markOrdered=()=>{_ordered=true};
 G.isPending=()=>!_ordered&&JSON.stringify(G.getBuild().sel)!==JSON.stringify(G.makeBuild(_pid).sel);
 /* branch: writes left and sold into the flavours, drops flavours that are sold out there, then emits 'branch' {branch,prev,removed:[flavour names]} */
@@ -1574,7 +1574,7 @@ const change=(b,p)=>{const n=b.order.length,m=p.order.length,nm=(x,e)=>G.item(x.
   if(n===m+1){const old=p.order.map(String),e=b.order.find(x=>{const i=old.indexOf(String(x));if(i<0)return true;old.splice(i,1)});return nm(b,e||b.order[n-1])+' נוסף'}
   if(n===m-1){const now=b.order.map(String),e=p.order.find(x=>{const i=now.indexOf(String(x));if(i<0)return true;now.splice(i,1)});return nm(p,e||p.order[m-1])+' הוסר'}
   return'ההרכבה עודכנה'};
-G.on('product',({product})=>{buildUI(product);mount()});
+G.on('product',({product})=>{clearTimeout(sayT);$('s2-live').textContent='';buildUI(product);mount()});
 G.on('build',({build,prev,meta})=>{panel(build);paintAll(build);if(meta.from==='product')return;
   if(act){act.ctx.wait=delay;act.ctx.pace=pace;act.scene.update(act.ctx,build,prev,meta);act.ctx.wait=0;v.invalidate();const k=camKey();if(k!==act.key){act.key=k;refit()}}
   if(meta.from==='basket')return;
@@ -2278,18 +2278,17 @@ const choose=c=>{const no=G.soldOut(c.build),name=KIND[c.k];if(no.length)return 
   /* what the customer built is what comes back, also after trying a few combinations in a row */
   const kept=on&&chosen.mine&&undo,mine=!!kept||(!on&&JSON.stringify(was.sel)!==JSON.stringify(G.makeBuild(was.product).sel)),x=ready(c.k,c.s),note=x.off.length?freeNote(x):'';
   if(!G.assemble(()=>G.setBuild(x.build,{say:name+': '+brief(x.build)+(note?'. '+note.slice(0,-1):'')})))return;
-  clearRes();setUndo(mine?kept||was:on?was:null,'הורכב: '+name);chosen={k:c.k,key:mark(),mine,note};paintReady();
-  const a=c.n.getBoundingClientRect(),l=$('rc-list').getBoundingClientRect(),d=a.left<l.left+12?a.left-l.left-12:a.right>l.right-12?a.right-l.right+12:0;if(d)$('rc-list').scrollBy({left:d,behavior:G.reduced()?'instant':'smooth'})};
+  clearRes();setUndo(mine?kept||was:on?was:null,'הורכב: '+name);chosen={k:c.k,key:mark(),mine,note};paintReady()};
 /* the cards of the active product. The buttons stay when only the branch changes, so the focus does too */
 const fill=c=>{const b=c.build=ready(c.k,c.s).build,no=G.soldOut(b),z=R.p.groups.find(g=>g.size),size=z&&b.sel.size.length?'גודל '+z.options.find(o=>o.id===b.sel.size[0]).name:'';if(no.length)c.n.setAttribute('aria-disabled','true');else c.n.removeAttribute('aria-disabled');
   c.n.replaceChildren(...[el('b',null,KIND[c.k],c.k==='best'&&el('small',null,' בכל הסניפים')),el('span',null,brief(b)),el('span',{class:'rc-p num'},no.length?el('span',{class:'rc-out'},(no.length>1?'נגמרו כאן: ':'נגמר כאן: ')+no.join(', ')):el('span',null,size),el('strong',null,G.ils(G.calcBuild(b).price)))].filter(Boolean))};
 const deal=()=>{const D=READY[R.p.id],br=G.getBranch(),old=cards;cards=Object.keys(KIND).map(k=>({k,s:k==='here'?br&&localOf(R.p.id,br):D[k]})).filter(c=>c.s);
   const keep=old.length&&old[0].p===R.p.id;cards.forEach(c=>{const o=keep&&old.find(x=>x.k===c.k);c.p=R.p.id;c.n=o?o.n:el('button',{type:'button','aria-pressed':'false',onclick:()=>choose(cards.find(x=>x.k===c.k))});fill(c)});
-  if(cards.length!==old.length||!keep)$('rc-list').replaceChildren(...cards.map(c=>el('li',null,c.n)));if(!keep)$('rc-list').scrollLeft=0;paintReady()};
+  if(cards.length!==old.length||!keep)$('rc-list').replaceChildren(...cards.map(c=>el('li',null,c.n)));paintReady()};
 G.on('branch',()=>{if(chosen&&chosen.k==='here')chosen=null;deal()});G.on('build',paintReady);
 const render=b=>{const s=G.scoreBuild(b),has=s.value!=null;shBtn.setAttribute('aria-disabled',String(!!unready(b)));add.setAttribute('aria-disabled',String(!has||lacks(b).length>0));
   $('s3-b-price').textContent=G.ils(G.calcBuild(b).price);$('s3-empty').hidden=has;$('s3-score').hidden=!has;
-  $('s3-b-score').textContent=has?f1(s.value):'אין עדיין';
+  $('s3-b-score').textContent=has?f1(s.value):'אין';
   order.setAttribute('aria-disabled',String(!has));$('s3-b-why').textContent=has?'':R.p.first;
   if(!has){$('s3-val').textContent='';$('s3-why').replaceChildren();return}
   $('s3-val').textContent=f1(s.value);const v=$('s3-verdict');v.textContent=verdict(s.value);v.classList.toggle('low',s.value<45);
