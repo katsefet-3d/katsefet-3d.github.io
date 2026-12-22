@@ -383,6 +383,12 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .sh-pic p{padding:16px;text-align:center;font-weight:600}
 .sh-msg{margin-top:12px;text-align:center;line-height:1.4;text-wrap:balance}
 #sh-dlg .s3-foot{margin-top:12px}#sh-dlg .s3-foot .btn{flex:1 1 118px;padding-inline:10px}
+/* ice cream by weight, or in a cone or cup */
+.s2-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.s2-form[hidden]{display:none}
+.s2-form button{min-height:52px;padding:6px 8px;border:0;border-radius:var(--r-s);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);line-height:1.25;color:var(--ink)}
+.s2-form b,.s2-form span{display:block}.s2-form span{font-size:.82rem;color:var(--muted)}
+.s2-form button[aria-pressed=true]{background:var(--pink);box-shadow:inset 0 0 0 2px var(--ink)}.s2-form button[aria-pressed=true] span{color:var(--ink)}
 /* ready-made combinations: a compact grid above the model */
 .rc{min-width:0;margin-bottom:8px}
 .rc-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
@@ -493,6 +499,7 @@ html:has(.s3-dlg[open]){overflow:hidden}
       <button type="button" class="btn icon" id="s2-turn" aria-label="סיבוב המודל ברבע סיבוב"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11c0-2.2-3.8-4-8.500-4s-8.500 1.800-8.500 4 3.800 4 8.500 4c1 0 2-.1 3-.2"/><path d="M12 11.500l3.200 3.300-3.200 3.200"/></svg></button>
     </div>
   </div>
+  <div class="s2-form" id="s2-form" role="group" aria-label="איך להגיש את הגלידה" hidden></div>
   <div class="rc" role="group" aria-labelledby="rc-h" aria-describedby="rc-ill">
     <div class="rc-hd"><h3 id="rc-h">שילובים מוכנים</h3><p class="ill" id="rc-ill"></p></div>
     <ul id="rc-list"></ul>
@@ -778,8 +785,14 @@ const _WY=_add('ממתקים ופיצוחים',false,[['flakebrown','מקופל�
 const _tops=(options,x)=>({id:'toppings',label:'תוספות',type:'multi',max:10,cap:true,options,...x});
 const _pick=(a,...ids)=>ids.map(i=>a.find(x=>x.id===i)),_fl=(id,label,min,max,mul)=>({id,label,type:'flavors',min,max,mul}),_mu=(id,label,max,options)=>({id,label,type:'multi',max,options});
 G.PRODUCTS=[
- {id:'icecream',en:'Ice Cream Scoops',he:'גלידות',real:true,my:['Your pack','המארז שלי'],to:'למארז',bg:'#cdeaf3',hint:'בוחרים טעם מהוויטרינה והוא ממלא את המארז',first:'קודם בוחרים טעם גלידה.',main:['scoops'],defaults:{size:['600']},
+ {id:'icecream',en:'Ice Cream Scoops',he:'גלידות',real:true,form:'מארז',my:['Your pack','המארז שלי'],to:'למארז',bg:'#cdeaf3',hint:'בוחרים טעם מהוויטרינה והוא ממלא את המארז',first:'קודם בוחרים טעם גלידה.',main:['scoops'],defaults:{size:['600']},
   groups:[_kg([600,'0.6 ק״ג',6000],[1200,'1.2 ק״ג',11000]),{..._fl('scoops','טעמים',1,[5,7]),incl:[3,5],extra:1000,grams:[600,1200],distinct:true},{..._tops([..._at(600,..._WS),{..._t('sprinkles')[0],sec:'סוכריות'}],{find:2})}]},
+ /* the same ice cream in a cone, a cup or the green dish. of = shares the button of that product, form = its name in the choice between the two */
+ {id:'cone',of:'icecream',form:'גביע או כוס',en:'Ice Cream Scoops',he:'גלידה בגביע או בכוס',my:['Your cone','הגביע שלי'],to:'לגביע',bg:'#cdeaf3',hint:'בוחרים טעם מהוויטרינה והכדור נוחת כאן',first:'קודם בוחרים כדור גלידה.',main:['scoops'],
+  defaults:{base:['waffle'],size:['2']},complete:b=>b.sel.scoops.length===Number(b.sel.size[0]),
+  groups:[{id:'base',label:'בסיס',type:'single',options:[_i('waffle','גביע ופל',[400,500,600],[18,24,30],[72,96,120],['גלוטן','ביצים'],{sweet:1,crunch:3}),_i('choco','גביע מצופה שוקולד',[600,750,900],[26,34,42],[118,156,194],['גלוטן','ביצים','חלב','סויה'],{sweet:3,crunch:3}),
+    _i('cup','כוס',[200,250,300],[6,8,10],0),_i('dish','גביע הגשה ירוק',[300,350,400],0,0)]},{id:'size',label:'גודל',type:'single',size:true,options:[_i('1','כדור אחד',0,0,0),_i('2','שני כדורים',0,0,0),_i('3','שלושה כדורים',0,0,0)]},_fl('scoops','טעמים',1,[1,2,3]),
+   {id:'toppings',label:'תוספות',type:'multi',options:[..._t('chocsauce','carsauce','nuts','sprinkles'),_i('wafer','ופל קטן',250,6,29,['גלוטן','חלב'],{sweet:2,crunch:3,color:'#dba75f',fam:'cookie'}),..._t('cherry'),_i('pretzel','בייגלה גרוס',300,10,38,['גלוטן'],{crunch:3,color:'#a86320',fam:'grain'})]}]},
  {id:'softserve',en:'Soft Serve',he:'גלידה אמריקאית',my:['Your swirl','הגלידה שלי'],to:'לגלידה',bg:'#fbd9e5',hint:'בוחרים טעם והסלסול עולה כאן',first:'קודם בוחרים טעם.',main:['flavor'],defaults:{base:['cone'],size:['m']},
   groups:[{id:'flavor',label:'טעם',type:'single',options:[_i('vanilla','וניל',[1000,1400,1800],[110,160,210],[210,305,400],['חלב'],{sweet:3,body:'creamy',color:'#fff1d0'}),_i('chocolate','שוקולד',[1000,1400,1800],[110,160,210],[225,328,430],['חלב','סויה'],{sweet:3,body:'creamy',color:'#6d3f28'}),_i('twist','מעורבב',[1000,1400,1800],[110,160,210],[218,316,415],['חלב','סויה'],{sweet:3,body:'creamy',color:'#c79c78'})]},
    {id:'base',label:'בסיס',type:'single',options:[_i('cone','גביע ופל',[400,500,600],[18,24,30],[72,96,120],['גלוטן','ביצים'],{sweet:1,crunch:3}),_i('cup','כוס',[200,250,300],[6,8,10],0)]},_sizes(),
@@ -813,7 +826,7 @@ G.sizeIndex=b=>{const g=G.product(b.product).groups.find(x=>x.size);return g?Mat
 G.groupMax=(g,b)=>g.type==='single'?1:g.max==null?g.options.length:_n(g.max,G.sizeIndex(b));
 G.flavorGroup=b=>G.product(b.product).groups.find(g=>g.type==='flavors'&&G.groupOn(g,b.sel))||null;
 G.hasMain=b=>{const p=G.product(b.product),m=p.groups.filter(g=>p.main.includes(g.id)&&G.groupOn(g,b.sel));return m.every(g=>b.sel[g.id].length>0)};
-G.isComplete=b=>{const p=G.product(b.product);return G.hasMain(b)&&p.groups.every(g=>!G.groupOn(g,b.sel)||b.sel[g.id].length>=_min(g))};
+G.isComplete=b=>{const p=G.product(b.product);return G.hasMain(b)&&(!p.complete||p.complete(b))&&p.groups.every(g=>!G.groupOn(g,b.sel)||b.sel[g.id].length>=_min(g))};
 G.creamOf=id=>{const c=G.creamPrice(G.product(id));return c?{...G.FREE.cream,name:'קצפת',price:c}:G.FREE.cream};
 G.freeOf=b=>[b.cream&&G.hasMain(b)&&G.creamOf(b.product),b.medal!==false&&G.isComplete(b)&&G.FREE.medal].filter(Boolean);
 G.soldOut=b=>[...new Set(G.product(b.product).groups.flatMap(g=>g.type==='flavors'?b.sel[g.id]:[]))].map(G.flavor).filter(f=>!G.available(f)).map(f=>f.name);
@@ -1454,7 +1467,7 @@ const TAN=Math.tan(13*Math.PI/180),PITCH=.16;
 let snap=null;
 /* what a scene may use. drop and leave are the shared motions; the live stage runs them, a snapshot skips them */
 G.scenes={};
-G.kit={memo,rnd,TIP,K,WHITE,GOLD,coneH,dishH,coneMesh,dishMesh,plate,holder,spoon,rope,pour,tint,mix3,word,DOTS,CREAM,creamAt,medalNode,
+G.kit={memo,rnd,TIP,K,WHITE,GOLD,coneH,dishH,coneMesh,dishMesh,plate,holder,spoon,rope,pour,tint,mix3,word,DOTS,CREAM,creamAt,creamRope,HEM,medalNode,
   ball:(v,id,seed,o)=>v.add(M.scoop(seed),{...o,mat:E.flavorMat(id)}),
   cream:(v,{lod,...o})=>v.add(creamMesh(lod),{...o,mat:CREAM})};
 const context=(v,parent,live)=>{const c={v,root:v.add(null,{parent}),live,wait:0,state:{},tw:[]},calm=()=>!live||G.reduced(),forget=n=>{c.tw=c.tw.filter(t=>t.n!==n)};
@@ -1465,7 +1478,7 @@ const tween=(c,now)=>{for(const t of c.tw.slice()){if(t.t0===null)t.t0=now+t.wai
     const f=e/430;if(f<1){n.pos=[p[0],p[1]+t.h*(1-f*f),p[2]];continue}
     const q=(e-430)/620,a=q<1?t.amp*Math.exp(-3.6*q)*Math.cos(13*q):0;n.pos=p.slice();n.scale=[s[0]*(1+a/2),s[1]*(1-a),s[2]*(1+a/2)];if(q>=1)c.tw.splice(c.tw.indexOf(t),1)}
   return c.tw.length>0};
-const boxCam=({top,width=3.75,pitch=PITCH,near:q},w,h,near)=>{if(near){const{y=top*.7,h:r=1.4}=q||{};return{target:[0,y,0],dist:Math.max((r+.16)/TAN+1,(r+.4)/(TAN*w/h)),pitch:Math.max(.02,pitch-.1)}}
+const boxCam=({top,width=3.75,pitch=PITCH,near:q},w,h,near)=>{if(near){const{y=top*.7,h:r=1.4}=q||{};return{target:[0,y,0],dist:Math.max((r+.16)/TAN+1,((q&&q.w)||r+.4)/(TAN*w/h)),pitch:q&&q.pitch!=null?q.pitch:Math.max(.02,pitch-.1)}}
   const H=top*Math.cos(pitch)+(pitch>PITCH?width*.8*Math.sin(pitch):0)+.45;return{target:[0,top/2-.05,0],dist:Math.max(H/2/TAN,width/2/(TAN*w/h))+1.2,pitch}};
 const camOf=(s,b,w,h,near)=>boxCam(s.box(b),w,h,near);
 const flatBuild=(b,w,h)=>{ /* no WebGL: the chosen colours in a plain cup */
@@ -1499,7 +1512,7 @@ G.stageShot=(b,W,H,box,avoid=[])=>{if(!v||!act)return null;snap=snap||E.createVi
     return snap.shoot(W,H,matchMedia('(pointer:coarse)').matches?1.6:2)}finally{snap.clear()}};
 G.hasModel=()=>!!v;
 /* one product on the stage at a time. Removing the root frees every node; the engine keeps a few idle meshes and frees the rest */
-const camKey=()=>JSON.stringify(act.scene.box(G.getBuild()));
+const camKey=()=>{const b=act.scene.box(G.getBuild());return JSON.stringify(near?b:{...b,near:0})};
 const unmount=()=>{if(!act)return;if(act.scene.unmount)act.scene.unmount(act.ctx);v.remove(act.ctx.root);v.remove(floor);act=null};
 const mount=()=>{if(!v)return;unmount();const b=G.getBuild(),scene=G.scenes[b.product];if(!scene)return;
   floor=v.add(null);addFloor(v,scene,floor);act={scene,ctx:context(v,table,true)};turnBy=0;table.rot=[0,0,0];scene.mount(act.ctx,b);act.key=camKey();refit(true)};
@@ -1515,6 +1528,7 @@ G.addScoop=id=>{const f=G.flavor(id),b=G.getBuild(),g=G.flavorGroup(b);if(!f||!g
   const p=G.product(b.product),cur=b.sel[g.id],max=G.groupMax(g,b);
   if(!p.main.includes(g.id)&&!G.hasMain(b))return refuse(p.first);
   if(g.distinct&&cur.includes(id))return refuse(f.name+' כבר נבחר. כל טעם נכנס פעם אחת.');
+  if(b.product==='cone'&&cur.length>=max)return refuse(max<3?'הגודל שנבחר מיועד ל'+['','כדור אחד','שני כדורים'][max]+'. כדי להוסיף, בוחרים גודל גדול יותר או מסירים כדור.':'שלושה כדורים הם הגודל הגדול ביותר. כדי להוסיף טעם, מסירים כדור.');
   if(cur.length>=max&&max>1)return refuse('אפשר לבחור עד '+max+' טעמים. כדי להחליף, מסירים טעם.');
   delay=reveal();const ok=G.setBuild({sel:{[g.id]:max===1?[id]:[...cur,id]}},{from:'s2'});delay=0;return ok};
 /* a whole build at once: f changes the build, and its parts then come one after another */
@@ -1704,6 +1718,88 @@ const froyo=(c,b)=>{const{v}=c,k=G.sizeIndex(b),q=FRO[k],rim=.17+q.h,key='fr'+k,
     if(has(b,'cream'))L.push({id:'cream',k:key,mv:'drop',pos:[0,rim-.05,0],make:n=>[-1.35,.1,2.55].forEach((a,i)=>{const p=w.out(a,.76*w.r);rosette(v,n,p.p,(i===1?.33:.37)*q.b,1,[.3*Math.cos(a),0,-.3*Math.sin(a)])})});
     if(has(b,'medal'))L.push({id:'medal',k:key,mv:'drop',wait:90,make:n=>wafer(v,n,[-.78*q.b,rim+w.yc*.62,.38*q.b],.72)})}
   return L};
+/* the cone, the cup and the dish: one ball per scoop, stacked in the order of choice, and a crown of additions on the top one */
+const[cone,coneBox]=(()=>{
+const{rnd,TIP,coneH,dishH,coneMesh,dishMesh,holder,creamAt,creamRope,HEM,medalNode}=K,STEP=1.1,SLOPE=K.K,cupH=n=>1.12+.13*n,spoon=K.spoon;
+const isCup=b=>b==='cup'||b==='dish'; /* cup and dish hold the ball inside and get a spoon */
+/* y of the rim and of the first scoop's centre */
+const dims=(base,n)=>base==='dish'?{rim:.1+dishH(n),y0:.1+dishH(n)+.26,s:1.06}:base==='cup'?{rim:.1+cupH(n),y0:.1+cupH(n)+.29,s:1.06}:{rim:TIP+coneH(n),y0:TIP+coneH(n)+.46,s:1.1};
+const cupMesh=n=>memo('cup'+n,()=>{const h=cupH(n);
+  return M.lathe([[0,0],[.86,0],[.88,.03],[1.27,h-.06],[1.33,h-.05],[1.35,h],[1.31,h+.04],[1.26,h],[.84,.08],[0,.08]],56)});
+/* a drop that runs down from ball i and hugs whatever is under it: the next ball, the cone, or its own side in a cup */
+const seedAt=i=>[2,5,0][i],yawAt=i=>[.4,2.7,4.6][i],DROP=[[.35,.44],[5.55,.5],[1.2,.4]];
+const rAt=(i,a,y)=>{let k=y,q;for(let n=0;n<6;n++){q=M.scoopPoint(seedAt(i),[Math.sin(a),k,Math.cos(a)]);k+=(y-q[1])*.9}return Math.hypot(q[0],q[2])};
+const dripMesh=(i,cup,n)=>memo('drip'+i+cup+(i?'':n),()=>{const a=DROP[i][0]-yawAt(i),len=cup?.3:DROP[i][1],p=[],own=rAt(i,a,-.36);
+  for(let k=0;k<=9;k++){const t=k/9,y=cup?.12-.42*t:-.3-(len+.12)*t;let r;
+    if(cup)r=rAt(i,a,y)+.01;
+    else{const under=i?rAt(i-1,a+yawAt(i)-yawAt(i-1),y+STEP):(coneH(n)+.46+1.1*y)*SLOPE/1.1+.03,m=Math.min(1,Math.max(0,(t-.15)/.6));r=t<.15?own-.05:Math.max(under+.035,own-.02-(own-under-.055)*m*m*(3-2*m))}
+    p.push([Math.sin(a)*r,y,Math.cos(a)*r])}
+  return M.tube(p,t=>.075+.05*Math.pow(1-t,2)+.05*Math.pow(t,3),{smooth:true,seg:14})});
+const cap=(seed,n,min,lift,f)=>{const R=rnd(seed*97+n),out=[];for(let i=0;i<n;i++){const y=1-(1-min)*Math.pow((i+.5)/n,.92),a=i*2.39996+R()*.7,r=Math.sqrt(1-y*y),p=M.scoopPoint(seed,[Math.cos(a)*r,y,Math.sin(a)*r]),l=Math.hypot(...p),N=p.map(v=>v/l);
+  out.push(f(p.map((v,j)=>v+N[j]*lift),N,R,i))}return M.merge(out)};
+const nutsMesh=(seed,lift)=>memo('nuts'+seed+lift,()=>{const a=M.box(.2,.09,.13,.03),b=M.sphere(.075),C=['#c79a61','#a87440','#e0bd8a','#8f5c30'];
+  return cap(seed,64,lift?.3:.12,lift+.005,(pos,N,R,i)=>({mesh:i%3?a:b,pos,rot:[R()*6,R()*6,R()*6],scale:[.55+R()*.55,.7+R()*.7,.55+R()*.6],color:C[i%4]}))});
+const sprMesh=(seed,lift)=>memo('spr'+seed+lift,()=>{const m=M.tube([[0,-.075,0],[0,.075,0]],.032,{seg:7}),C=['#e0457b','#f7c62f','#3fa7d6','#ffffff','#6dbb4a','#f07f2e'];
+  return cap(seed,84,lift?.27:.05,lift+.022,(pos,N,R,i)=>{const v=[R()-.5,R()-.5,R()-.5],d=v[0]*N[0]+v[1]*N[1]+v[2]*N[2];return{mesh:m,pos,rot:E.alignY(v.map((q,j)=>q-d*N[j])),color:C[i%6]}})});
+/* crushed pretzel: broken bits of a baked rope with a pale crumb at the breaks and coarse salt. They lie flat, local z points away from the surface */
+const pretzelBits=()=>memo('pbits',()=>{const r=.058,salt=M.cylinder(.021,.018,.034,4),arc=(R,a,b)=>Array.from({length:5},(_,i)=>{const t=a+(b-a)*i/4;return[R*Math.cos(t),R*Math.sin(t),0]});
+  return[[arc(.17,-.3,2.7)],[arc(.42,-.36,.36).map(p=>[p[0]-.4,p[1],0])],[arc(.24,.5,2),[[-.1,.02,.03],[0,.14,.06],[.07,.3,.03]]],[arc(.15,.2,1.9)]].map((ropes,k)=>{const L=[],Q=rnd(31+k*7);
+    ropes.forEach(p=>{const n=p.length,end=(a,b)=>{const d=a.map((x,j)=>x-b[j]),l=Math.hypot(...d);return a.map((x,j)=>x+d[j]/l*.02)};
+      L.push({mesh:M.tube(p,r,{seg:9}),color:'#b86c22'});[end(p[0],p[1]),end(p[n-1],p[n-2])].forEach(pos=>L.push({mesh:M.sphere(r*.93,10),pos,color:'#f2d6a0'}));
+      p.forEach((q,i)=>{for(let j=0;j<2;j++){if(n>3&&(i===0||i===n-1)&&j)continue;const a=(Q()-.5)*2.1,o=Math.hypot(q[0],q[1])||1,w=r*.93;L.push({mesh:salt,pos:[q[0]+q[0]/o*Math.sin(a)*w+(Q()-.5)*.04,q[1]+q[1]/o*Math.sin(a)*w+(Q()-.5)*.04,q[2]+Math.cos(a)*w],rot:[Q()*6,Q()*6,Q()*6],color:'#ffffff'})}})});
+    return M.merge(L)})});
+const lie=(N,spin,tilt)=>[-Math.asin(N[1]/Math.hypot(...N))+tilt,Math.atan2(N[0],N[2]),spin],BAKE=['#ffffff','#ffe6bd','#f3c79a'];
+const pretzelMesh=(seed,lift)=>memo('pretz'+seed+lift,()=>{const B=pretzelBits();return cap(seed,19,lift?.3:.16,lift+.05,(pos,N,R,i)=>({mesh:B[i%4],pos,rot:lie(N,R()*6.3,(R()-.5)*.5),scale:.86+R()*.3,color:BAKE[i%3]}))});
+const creamPretzel=lift=>memo('cpretz'+lift,()=>{const B=pretzelBits(),R=rnd(53),out=[];
+  for(let i=0;i<9;i++){const a=i*2.39996+.5+R()*.4,p=creamAt(a,.14+.5*((i*.618)%1)),t=lift+.02,N=[Math.sin(a),.35,Math.cos(a)];
+    out.push({mesh:B[(i+1)%4],pos:[p[0]+N[0]*t,p[1]+.01,p[2]+N[2]*t],rot:lie(N,R()*6.3,(R()-.5)*.4),scale:.72+R()*.2,color:BAKE[i%3]})}
+  return M.merge(out)});
+const cherryMesh=()=>memo('cherry',()=>{const p=[];for(let i=0;i<=22;i++){const t=Math.PI*(1-i/22);p.push([.3*Math.sin(t),.28*Math.cos(t)-.11*Math.exp(-Math.pow(t/.36,2))])}p[0][0]=p[22][0]=0;return M.lathe(p,36)});
+const stemMesh=()=>memo('stem',()=>M.tube([[0,.13,0],[.03,.36,.01],[.12,.58,.03],[.27,.76,.05]],t=>.021+.014*Math.pow(t,6),{smooth:true,seg:8}));
+const creamSauce=k=>pour('cream',creamRope(),k);
+const creamBits=(kind,lift)=>memo('cbits'+kind+lift,()=>{const nut=kind==='nuts',R=rnd(nut?41:77),m=nut?M.box(.17,.08,.11,.025):M.tube([[0,-.07,0],[0,.07,0]],.03,{seg:7}),C=nut?['#c79a61','#a87440','#e0bd8a','#8f5c30']:['#e0457b','#f7c62f','#3fa7d6','#6dbb4a','#f07f2e'],out=[];
+  for(let i=0;i<(nut?26:40);i++){const a=i*2.39996+R()*.5,p=creamAt(a,.12+.7*((i*.618+R()*.1)%1)),t=lift+.012;
+    out.push({mesh:m,pos:[p[0]+Math.sin(a)*t,p[1]+.01,p[2]+Math.cos(a)*t],rot:nut?[R()*6,R()*6,R()*6]:E.alignY([Math.cos(a)*(R()-.5),R()-.5,-Math.sin(a)*(R()-.5)]),scale:nut?[.6+R()*.5,.8+R()*.5,.6+R()*.5]:1,color:C[i%C.length]})}
+  return M.merge(out)});
+const addBase=(v,base,n,parent)=>{const g=v.add(null,{parent});
+  if(base==='cup')v.add(cupMesh(n),{parent:g,pos:[0,.1,0],mat:{kind:'paper',stripes:18,color:'#fffaf4',accent:'#1d191b'}});
+  else if(base==='dish')v.add(dishMesh(n),{parent:g,pos:[0,.1,0],mat:{kind:'gloss',color:'#a5d387',rough:.2,spec:.65}});
+  if(isCup(base)){const d=dims(base,n),r=(base==='dish'?1.45:1.35)+.07,b=1.5,a=.72,t=v.add(null,{parent:g,rot:[0,a,0]});
+    v.add(spoon(),{parent:t,pos:[0,.15,b],rot:[-Math.atan2(b-r,d.rim-.15),0,-.1],mat:GOLD})}
+  else{v.add(holder(),{parent:g,mat:{kind:'metal',color:'#d9dcdc'}});
+    v.add(coneMesh(n),{parent:g,pos:[0,TIP,0],mat:{kind:'waffle',color:'#dfa75c',accent:base==='choco'?'#3a1d12':'#a86a2c',grid:[14,3.2],dip:base==='choco'?coneH(n)*.6:null}})}
+  return g};
+const addScoopNode=(v,id,i,cup,n,parent)=>{const s=seedAt(i),g=v.add(null,{parent,rot:[0,yawAt(i),0]}),mat=E.flavorMat(id);
+  v.add(M.scoop(s),{parent:g,mat});v.add(dripMesh(i,cup&&i===0?1:0,n),{parent:g,mat});return g};
+/* everything that sits on the top ball: toppings, whipped cream, embossed wafer */
+const addToppings=(v,parent,i,cone)=>{const tops=cone.toppings,fr=cone.free,cream=fr.some(f=>f.id==='cream');const g=v.add(null,{parent}),s=seedAt(i),h=t=>tops.includes(t),cho=h('chocsauce'),car=h('carsauce'),y=yawAt(i);
+  /* meshes that hug this ball keep the ball's own rotation, the rest face the camera */
+  const hug={parent:g,rot:[0,y,0]};
+  if(car)v.add(M.sauce(s,{edge:cho?-.02:.18,drips:cho?9:8,len:.5,thick:.05}),{...hug,mat:{kind:'gloss',color:'#c9771c'}});
+  if(cho)v.add(M.sauce(s,{edge:car?.52:.26,drips:7,len:car?.4:.55,thick:car?.1:.055}),{...hug,mat:{kind:'gloss',color:'#3d1d10'}});
+  const lift=car&&cho?.09:car||cho?.05:0;
+  if(h('nuts'))v.add(nutsMesh(s,lift),{...hug,mat:{kind:'solid',color:'#ffffff',rough:.6,spec:.25}});
+  if(h('sprinkles'))v.add(sprMesh(s,lift),{...hug,mat:{kind:'solid',color:'#ffffff',rough:.3,spec:.5}});
+  if(h('pretzel'))v.add(pretzelMesh(s,lift),{...hug,mat:{kind:'solid',color:'#ffffff',rough:.38,spec:.4}});
+  if(cream){K.cream(v,{parent:g});
+    if(car)v.add(creamSauce(1),{parent:g,pos:[0,HEM,0],mat:{kind:'gloss',color:'#c9771c'}});
+    if(cho)v.add(creamSauce(0),{parent:g,pos:[0,HEM,0],mat:{kind:'gloss',color:'#3d1d10'}});
+    if(h('nuts'))v.add(creamBits('nuts',car||cho?.03:0),{parent:g,mat:{kind:'solid',color:'#ffffff',rough:.6,spec:.25}});
+    if(h('sprinkles'))v.add(creamBits('spr',car||cho?.03:0),{parent:g,mat:{kind:'solid',color:'#ffffff',rough:.3,spec:.5}});
+    if(h('pretzel'))v.add(creamPretzel(car||cho?.03:0),{parent:g,mat:{kind:'solid',color:'#ffffff',rough:.38,spec:.4}})}
+  if(fr.some(f=>f.id==='medal'))medalNode(v,g);
+  if(h('wafer'))v.add(memo('wafer',()=>M.box(.56,1.35,.13,.025)),{parent:g,pos:cream?[.84,.98,-.3]:[.62,.98,-.3],rot:[-.16,.2,-.42],mat:{kind:'waffle',flat:true,color:'#e3b068',accent:'#a9692b',grid:[6,6]}});
+  if(h('cherry')){const c=v.add(null,{parent:g,pos:cream?[.02,1.66+lift*.4,.02]:[-.08,1.1+lift,.1],rot:[.12,0,.1]});
+    v.add(cherryMesh(),{parent:c,mat:{kind:'gloss',color:'#b80f2a'}});v.add(stemMesh(),{parent:c,mat:{kind:'solid',color:'#6f7a33',rough:.5,spec:.3}})}
+  return g};
+const topOf=(base,n)=>{const d=dims(base,n);return d.y0+STEP*d.s*(n-1)+2.72};
+return[(c,b)=>{const{v}=c,base=b.sel.base[0],n=Number(b.sel.size[0]),d=dims(base,n),balls=b.sel.scoops,on=isCup(base),key=(on?base:'cone')+n,at=i=>[0,d.y0+i*STEP*d.s,0],free=G.freeOf(b),tp=b.sel.toppings,last=balls.length-1;
+  const L=[{id:'base',k:base+n,make:g=>addBase(v,base,n,g)},...balls.map((f,i)=>({id:'b'+i,k:f+key,mv:'drop',h:6,amp:.17,pos:at(i),scale:d.s,make:g=>addScoopNode(v,f,i,on,n,g)}))];
+  if(last>=0&&tp.length+free.length)L.push({id:'crown'+last,k:[key,...tp,...free.map(f=>f.id)].join(),mv:'drop',h:6,amp:.17,pos:at(last),scale:d.s,make:g=>addToppings(v,g,last,{toppings:tp,free})});
+  return L},
+ b=>{const n=Number(b.sel.size[0]),d=dims(b.sel.base[0],n),m=Math.max(b.sel.scoops.length,1),f=G.freeOf(b).map(x=>x.id),ch=b.sel.toppings.includes('cherry'),up=f.includes('cream')?(ch?2.7:1.85):ch?2.1:f.length||b.sel.toppings.length?1.85:1.1;
+  /* far: a small one looks small next to a large one. near: the top ball and its crown */
+  return{top:topOf(b.sel.base[0],3),near:{y:d.y0+STEP*d.s*(m-1)+(up-1.75)/2,h:(up+1.75)/2,w:1.8,pitch:-.07}}}]})();
 /* the pack: a takeaway tub, one swath of ice cream per flavour, clockwise from the front in the order of choice */
 const PK=[{R:1.42,h:1.2},{R:1.78,h:1.86}],packUp=R=>.3*R/1.42;
 /* height of the ice cream above the rim line for swath i of n at angle a, radius r: a dome with a groove between neighbours and marks of the spatula */
@@ -1824,6 +1920,7 @@ const lum=h=>{const c=C(h);return .2126*c[0]+.7152*c[1]+.0722*c[2]},done0=b=>b.s
 /* the frame is that of the largest size, so the sizes of a product keep their true proportions */
 const high=(rim,w)=>({top:rim+w.top+.1,width:3.5}),closer=(box,y,h)=>({...box,near:{y,h}});
 const DEF={
+  cone:[cone,coneBox],
   icecream:[icecream,b=>{const{R,h}=PK[G.sizeIndex(b)];return{top:PK[1].h+1.5,width:PK[1].R*2+.5,pitch:.56,near:{y:h+.3,h:1.12*R/1.42}}}],
   softserve:[softserve,b=>{const g=softGeo(b),l=softGeo(b,2),w=swirl(g.key,g.o);return closer(high(l.rim,swirl(l.key,l.o)),g.rim+w.top*.46,.95*Math.max(.8,g.f))}],
   froyo:[froyo,b=>{const k=G.sizeIndex(b);return closer(high(.05+FRO[1].h,froSwirl(1)),.05+FRO[k].h+froSwirl(k).top*.46,.95*FRO[k].b/1.12)}],
@@ -1848,6 +1945,8 @@ const FPAIRS='pretzelchoc carpretzel 14|pistachio belgian 13.5|passion dark 14|r
 const RULES={
  icecream:{one:'מארז',the:'המארז',pl:'מארזים',core:['scoops'],base:[],add:['toppings'],aim:1.1,k:.5,flat:5,fresh:0,ease:0,fl:1,rep:0,mixed:'טעמים במרקמים שונים',bud:[70,120],kc:[1500,3000],
   pairs:'*pecan dulces 6.5|*strawban hazel 5.5|*vanilla dulces 5|*oreo hazel 4.6|*cherrycream hazel 5.2|*carpretzel hazel 5.4|*marsh hazel 4.4|*gum sprinkles 3.7'},
+ cone:{one:'גביע',the:'הגביע',pl:'גביעים',core:['scoops'],base:['base'],add:['toppings'],aim:1.1,k:.5,flat:5,fresh:0,ease:0,fl:1,rep:0,mixed:'מרקמים שונים בכדורים',bud:30,kc:400,
+  pairs:'*pecan carsauce 6.5|*belgian nuts 6|*strawban chocsauce 5.5|*vanilla carsauce 5|*oreo chocsauce 4.6|*cheesecake cherry 4.8|*raffaello cherry 4.3|*dark cherry 5.7|*cherrycream chocsauce 5.2|*carpretzel chocsauce 5.4|*espresso wafer 4|*passion wafer 3.4|*marsh chocsauce 4.4|*gum sprinkles 3.7|*dulce nuts 6.2|*belgian pretzel 5.3|*dulce pretzel 5.6|*peanut pretzel 4.9'},
  softserve:{one:'גלידה אמריקאית',the:'הגלידה',fem:true,pl:'הרכבות',core:['flavor'],base:['base'],add:['sauce','toppings'],aim:2.3,k:.45,mass:.3,flat:3,fresh:.6,ease:1,room:2,pw:1.35,fl:0,rep:3,bud:[20,25,30],kc:[400,500,650],
   nm:{'flavor.vanilla':'גלידת וניל','flavor.chocolate':'גלידת שוקולד','flavor.twist':'גלידה מעורבבת'},
   pairs:'vanilla carsauce 9|vanilla chocsauce 8.2|vanilla berrysauce 9.6|vanilla strawberry 8.8|vanilla cookies 7.4|vanilla sprinkles 4.1|vanilla pecans 7.9|chocolate nuts 8.6|chocolate whitesauce 7.1|chocolate strawberry 9.9|chocolate berrysauce 8.4|chocolate pecans 6.9|chocolate cookies 5.7|twist chocsauce 6.6|twist choccubes 5.2|twist nuts 7.7|twist carsauce 7.2|twist strawberry 6.1|carsauce pecans 6.3|carsauce nuts 5.4|chocsauce strawberry 7.5|berrysauce whitesauce 5.9|chocsauce nuts 4.8'},
@@ -1901,7 +2000,7 @@ const curves=(r,c,d)=>{const n=c.n,m=n+1+(r.mass||0)*d.t,L=c.sw/n+(.4*d.bs+r.k*d
   return{L,A,d:x,over,balance:24*Math.exp(-((x-r.aim)/1.6)*((x-r.aim)/1.6))-8-over,
     texture:16*(1-Math.exp(-(.7*(c.cr+d.bc)+.5*d.tc+1.2*c.chunky/n+d.bite)/3.2))-r.flat+c.mix,crowd:3*u*(u-1)/((r.room||n)+1)}};
 const squash=x=>100/(1+Math.exp(-x/TUNE));
-const KINDS=n=>n===1?'טעם אחד':n===2?'שני טעמים':n+' טעמים',TNUM=n=>['','תוספת אחת','שתי תוספות','שלוש תוספות','ארבע תוספות','חמש תוספות','שש תוספות','שבע תוספות','שמונה תוספות','תשע תוספות'][n]||n+' תוספות';
+const BALLS=['','כדור אחד','שני כדורים','שלושה כדורים'],KINDS=n=>n===1?'טעם אחד':n===2?'שני טעמים':n+' טעמים',TNUM=n=>['','תוספת אחת','שתי תוספות','שלוש תוספות','ארבע תוספות','חמש תוספות','שש תוספות','שבע תוספות','שמונה תוספות','תשע תוספות'][n]||n+' תוספות';
 const times=n=>n===2?'פעמיים':n===3?'שלוש פעמים':n===4?'ארבע פעמים':n+' פעמים';
 const why={
   balance:({v,r,ice})=>v.balance>=0?(v.A>=2?'מתוק וחמוץ מאזנים זה את זה.':v.d>r.aim+1.1?'המתיקות נעימה, קצת חמיצות הייתה משפרת.':'מתיקות מאוזנת ולא כבדה.')
@@ -1911,13 +2010,13 @@ const why={
   pairs:({r,all})=>{let o=r.list.filter(([a,b])=>all.has(a)&&all.has(b));o.sort((a,b)=>b[2]-a[2]);const more=Math.max(0,o.length-3);if(more)o=o.slice(0,3);
     return(o.length>1?'צירופים קלאסיים: ':'צירוף קלאסי: ')+o.map(([a,b])=>r.items[a].name+' עם '+r.items[b].name).join(', ')+(more?more===1?', ועוד אחד':', ועוד '+more:'')+'.'},
   load:({v,r,c,d,all,ice})=>{const fam={};all.forEach(i=>{const f=r.rep&&r.items[i].fam;if(f)fam[f]=(fam[f]||0)+1});
-    return[v.crowd>0&&(ice?TNUM(d.t)+' על '+KINDS(c.n)+(d.t>c.n+1?', זה עמוס.':', קצת עמוס.'):TNUM(d.t)+' ביחד'+(v.crowd>8?', זה עמוס.':', קצת עמוס.')),c.rep&&'אותו טעם חוזר '+(c.rep===1?'פעמיים.':'שלוש פעמים.'),
+    return[v.crowd>0&&(ice?TNUM(d.t)+' על '+(r.p.id==='cone'?BALLS[c.n]:KINDS(c.n))+(d.t>c.n+1?', זה עמוס.':', קצת עמוס.'):TNUM(d.t)+' ביחד'+(v.crowd>8?', זה עמוס.':', קצת עמוס.')),c.rep&&'אותו טעם חוזר '+(c.rep===1?'פעמיים.':'שלוש פעמים.'),
       ...Object.keys(fam).filter(f=>fam[f]>1).map(f=>times(fam[f])+' '+FAMILY[f]+', זה קצת חוזר על עצמו.')].filter(Boolean).join(' ')}
 };
 const LABEL={balance:'מתוק וחמוץ',texture:'מרקם',pairs:'צירופים',load:'עומס וחזרות'};
 const picked=(r,b,roles)=>roles.flatMap(role=>r[role].flatMap(gid=>gid==='fixed'?[r.at['fixed.'+r.p.fixed.id]]:b.sel[gid].map(id=>r.at[(groupOf(r.p,gid).type==='flavors'?'*':gid+'.')+id]))).filter(i=>r.items[i].real||r.items[i].role!=='core').sort((a,b)=>a-b);
 /* -> {value: number | null while the main choice is missing, parts:[{key,label,raw,points,text}], text}. Size, dedication, cream and medal do not count */
-G.scoreBuild=b=>{const ice=b.product==='icecream',r=rulesOf(b.product);
+G.scoreBuild=b=>{const ice=(p=>(p.of||p.id)==='icecream')(G.product(b.product)),r=rulesOf(b.product);
   if(!G.hasMain(b))return{value:null,parts:[],text:r.p.first};
   const core=picked(r,b,['core']),add=picked(r,b,['base','add']),c=coreOf(r,core),d=addsOf(r,add),v=curves(r,c,d);let pair=c.pair+d.pair,q=c.q+d.q;
   for(const i of c.u)for(const j of add){pair+=r.W[i][j];q+=r.Q[i][j]}
@@ -1958,7 +2057,7 @@ const cores=(r,k,{ban=0,ok,all,only},fn)=>{const sel=Object.fromEntries(r.p.grou
     if(gid==='fixed'){const i=r.at['fixed.'+r.p.fixed.id];if(may(i))push([i]);return}
     const g=groupOf(r.p,gid);if(!G.groupOn(g,sel))return walk(n+1);
     if(g.type!=='flavors'){for(const s of choices(r,g))if(s.every(may)){sel[gid]=s.map(i=>r.items[i].id);push(s);sel[gid]=[]}return}
-    const av=G.FLAVORS.map(f=>r.at['*'+f.id]).filter(may),hi=num(g.incl==null?g.max:g.incl,k),lo=least(g),s=[]; /* included flavours only */
+    const av=G.FLAVORS.map(f=>r.at['*'+f.id]).filter(may),hi=num(g.incl==null?g.max:g.incl,k),lo=r.p.complete?hi:least(g),s=[]; /* included flavours only */
     const pick=from=>{if(s.length>=lo)push(s.slice());if(s.length===hi)return;for(let i=from;i<av.length;i++){s.push(av[i]);pick(g.distinct?i+1:i);s.pop()}};pick(0)};walk(0)};
 /* -> {core, add} (item numbers) or null. Equal scores (within 1e-9): the cheaper, then the first */
 const search=(r,k,lim)=>{const g=r.p.groups.find(g=>g.id==='kind');if(!g)return seek(r,k,lim);
@@ -2069,7 +2168,7 @@ const lacks=b=>R.p.groups.filter(g=>G.groupOn(g,b.sel)&&g.type!=='text'&&b.sel[g
 const sections=(b,L)=>{const p=R.p,out=[],ul=(t,li,tag='ul')=>li.length&&out.push(el('h3',null,t),el(tag,null,li));
   const single=g=>g.type==='single',of=g=>L.filter(l=>l.group===g.id);
   ul(p.fixed?'בסיס':p.groups.some(g=>g.id==='kind')?'סוג וגודל':p.groups.some(g=>g.id==='base')?'בסיס וגודל':'גודל',[...L.filter(l=>l.group==='fixed').map(l=>line(l)),...p.groups.filter(single).flatMap(g=>of(g).map(l=>line(l,g.prefix?l.label:g.label+': '+l.label)))]);
-  for(const g of p.groups)if(!single(g))ul(g.label,of(g).map(l=>line(l,g.type==='text'?el('bdi',null,b.sel[g.id].trim()):l.label)),b.sel[g.id].length>1&&g.type!=='text'?'ol':'ul');
+  for(const g of p.groups)if(!single(g))ul(g.label+(p.id==='cone'&&g.id==='scoops'&&b.sel.scoops.length>1?', מלמטה למעלה':''),of(g).map(l=>line(l,g.type==='text'?el('bdi',null,b.sel[g.id].trim()):l.label)),b.sel[g.id].length>1&&g.type!=='text'?'ol':'ul');
   return out};
 const REAL=G.priceNote({real:true}),DEMO=G.priceNote({}),MIN=5000,under=x=>x<MIN?`חסרים עוד ${G.ils(MIN-x)} למינימום ההזמנה, ${G.ils(MIN)}.`:'';
 /* a toast is hidden behind an open dialog: point at the note that says why, and let it be read out */
@@ -2086,6 +2185,7 @@ const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),need=lacks(c),low
     el('div',{class:'s3-prod'},el('b',null,p.he),el('span',{class:'en',lang:'en'},p.en),share),why,
     inB>0&&el('p',{class:'muted'},`בסל יש כבר ${inBag()}. הסיכום כאן הוא רק של ${R.the} ${mf('הזה','הזאת')}.`),
     need.length&&el('p',{class:'s3-note'},'עוד אי אפשר להזמין. '+need.join(' ')),
+    !need.length&&p.complete&&!p.complete(c)&&el('p',{class:'s3-note'},`בחרת גודל של ${BALLS[c.sel.size[0]]}, ובגביע יש ${BALLS[c.sel.scoops.length]}. אפשר להוסיף או להמשיך כך.`),
     el('div',{class:'s3-lines'},sections(c,t.lines.filter(l=>!l.free)),
       creamLines(p,c,t)),
     el('p',{class:'s3-tot'},el('span',null,'מחיר סופי'),el('span',{class:'num'},G.ils(t.price))),
@@ -2244,6 +2344,8 @@ G.on('build',({build,prev,meta})=>{if(edit&&meta.from==='branch'&&JSON.stringify
 const READY={
  icecream:{best:'scoops=pistachio,belgian,cherrycream;toppings=hazel',kids:'scoops=strawban,vanilla,straw;toppings=sprinkles',parve:'scoops=dark,passion,straw',free:'scoops=cherrycream,belgian,straw;toppings=hazel',
   here:['scoops=belgian,pistachio,cherrycream|scoops=vanilla,raffaello,lotus|scoops=triple,mint,peanut|scoops=berries,cheesecake,mango|scoops=vanilla,lotus,oreo|scoops=passion,mango,berries|scoops=belgian,ferrero,bueno|scoops=pecan,dulce,vanilla|scoops=dark,straw,passion|scoops=espresso,toffee,rum|scoops=vanilla,raffaello,oreo|scoops=belgian,cherrycream,straw|scoops=belgian,pistachio,ferrero|scoops=pretzelchoc,carpretzel,dulce|scoops=berries,mango,passion|scoops=cheesecake,berries,vanilla','size=600|toppings=hazel|toppings=dulces|toppings=berryjam']},
+ cone:{best:'scoops=pistachio,belgian;toppings=nuts',kids:'size=1;scoops=straw;toppings=sprinkles',parve:'scoops=dark,passion;toppings=cherry',free:'base=cup;scoops=cherrycream,belgian;toppings=chocsauce',
+  here:['scoops=belgian,pistachio|scoops=vanilla,raffaello|scoops=triple,mint|scoops=berries,cheesecake|scoops=vanilla,lotus|scoops=passion,mango|scoops=belgian,ferrero|scoops=vanilla,oreo|scoops=pecan,dulce|scoops=belgian,cherrycream|scoops=dark,straw|scoops=berries,mango|scoops=espresso,toffee|scoops=triple,peanut|scoops=dark,passion|scoops=belgian,cheesecake|scoops=straw,vanilla','toppings=nuts|toppings=wafer|base=dish;toppings=cherry,nuts|toppings=chocsauce,nuts']},
  softserve:{best:'flavor=twist;sauce=chocsauce;toppings=nuts',kids:'flavor=vanilla;size=s;toppings=sprinkles,strawberry',free:'flavor=chocolate;base=cup;sauce=berrysauce;toppings=strawberry',
   here:['flavor=vanilla;sauce=carsauce|flavor=vanilla;sauce=berrysauce|flavor=chocolate;sauce=whitesauce|flavor=twist;sauce=chocsauce|flavor=vanilla;sauce=chocsauce|flavor=chocolate;sauce=berrysauce|flavor=twist;sauce=carsauce|flavor=chocolate|flavor=vanilla','toppings=strawberry|toppings=pecans|toppings=nuts|toppings=strawberry,nuts|toppings=strawberry,pecans|toppings=strawberry,cookies|toppings=cookies']},
  froyo:{best:'base=mango;toppings=berries,passion,granola',kids:'base=berry;toppings=flakewhite,marshm',free:'base=plain;toppings=berries,mangofruit,walnuts',
@@ -2313,20 +2415,25 @@ dress();render(G.getBuild());bar();deal();
 })();
 (()=>{
 const $=id=>document.getElementById(id),el=G.el,dlg=$('pk-dlg'),list=$('pk-list');let want=null;
-const pills=G.PRODUCTS.map(p=>({p,n:el('button',{type:'button','data-id':p.id,onclick:()=>G.askProduct(p.id)},el('span',{class:'en',lang:'en'},p.en),el('b',null,p.he))}));
+const home=()=>{const p=G.product(G.getProduct());return p.of?G.product(p.of):p};
+const pills=G.PRODUCTS.filter(p=>!p.of).map(p=>({p,n:el('button',{type:'button','data-id':p.id,onclick:()=>{if(p!==home())G.askProduct(p.id)}},el('span',{class:'en',lang:'en'},p.en),el('b',null,p.he))}));
 list.append(...pills.map(x=>el('li',null,x.n)));
-const paint=jump=>pills.forEach(({p,n})=>{const on=p.id===G.getProduct();n.setAttribute('aria-pressed',String(on));if(!on)return;const a=n.getBoundingClientRect(),b=list.getBoundingClientRect();
+const paint=jump=>pills.forEach(({p,n})=>{const on=p===home();n.setAttribute('aria-pressed',String(on));if(!on)return;const a=n.getBoundingClientRect(),b=list.getBoundingClientRect();
   list.scrollBy({left:a.left+a.width/2-b.left-b.width/2,behavior:jump||G.reduced()?'instant':'smooth'})});
+/* two ways to serve one product, each a product of its own with its prices, score and combinations */
+const forms=G.PRODUCTS.filter(p=>p.form).map(p=>({p,n:el('button',{type:'button','data-id':p.id,onclick:()=>G.askProduct(p.id)},el('b',null,p.form),el('span',null,p.real?'מחירי וולט':'מחירים להמחשה'))}));
+$('s2-form').append(...forms.map(x=>x.n));
+const paintForms=()=>{$('s2-form').hidden=!forms.some(x=>x.p===G.product(G.getProduct()));forms.forEach(({p,n})=>n.setAttribute('aria-pressed',String(p.id===G.getProduct())))};
 /* a composition that was not ordered is never dropped silently */
 G.askProduct=id=>{const p=G.product(id),cur=G.product(G.getProduct());if(!p||p===cur)return;const ed=G.editing();
   if(ed&&!ed.changed){ed.stop();return G.askProduct(id)}
   if(!ed&&!G.isPending()){G.setProduct(id);return}
-  want=id;$('pk-h').textContent='לעבור ל'+p.he+'?';$('pk-go').textContent=ed?'לעבור בלי לשמור':'לעבור ולמחוק';
+  want=id;$('pk-h').textContent='לעבור ל'+(p.form&&cur.form?p.form:p.he)+'?';$('pk-go').textContent=ed?'לעבור בלי לשמור':'לעבור ולמחוק';
   $('pk-d').textContent=ed?'השינויים של '+ed.name+' עוד לא נשמרו. אם עוברים, הם יימחקו, וההרכבה בסל תישאר כמו שהייתה.':cur.my[1]+' עוד לא בהזמנה. אם עוברים, ההרכבה הזאת תימחק. הסניף והקצפת החינם נשמרים.';dlg.showModal();$('pk-h').focus()};
 $('pk-stay').onclick=()=>dlg.close();
 $('pk-go').onclick=()=>{const id=want,ed=G.editing();dlg.close();if(ed){ed.stop();G.askProduct(id)}else G.setProduct(id)};
-dlg.addEventListener('close',()=>{if(dlg.open)return;const x=pills.find(q=>q.p.id===want);want=null;if(x)x.n.focus({preventScroll:true})});
-G.on('product',()=>paint());paint(true);
+dlg.addEventListener('close',()=>{if(dlg.open)return;const x=[...(G.product(G.getProduct()).form?forms:[]),...pills].find(q=>q.p.id===want);want=null;if(x)x.n.focus({preventScroll:true})});
+G.on('product',()=>{paint();paintForms()});paint(true);paintForms();
 })();
 (()=>{
 const $=id=>document.getElementById(id),el=G.el,dlg=$('br-dlg'),head=$('br-h'),change=$('br-change'),cancel=$('br-cancel'),find=$('br-q');
