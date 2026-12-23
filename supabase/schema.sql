@@ -11,6 +11,16 @@
 --    סניף בלי קוד לא מחובר. סניף חדש מתחיל סגור להזמנות, עד שלוחצים בו "פתוח" בלוח "עומס וזמנים".
 -- 2. בקובץ live.js, בשורות הראשונות: ב־url את כתובת הפרויקט (Project URL),
 --    וב־key את המפתח הציבורי (Publishable key). לעולם לא מפתח סודי (secret או service_role).
+--
+-- מלאי, לאחמ״ש ולמנהל סניף בלבד. אחרי שלסניף יש קוד רגיל, מריצים בחלון ריק:
+--      select * from katsefet.new_manager_codes();
+--    מתקבל קוד אחמ״ש אקראי של 6 ספרות לכל סניף מחובר שעוד אין לו כזה. גם הוא מוצג פעם אחת בלבד.
+--    נותנים אותו רק לאחמ״ש ולמנהל. נכנסים עם קוד הסניף הרגיל, לוחצים "אחמ״ש" ומקלידים אותו.
+--    להחלפת קוד אחמ״ש של סניף אחד (מסך המלאי הפתוח נסגר, ההזמנות נשארות פתוחות, ואחר כך מוחקים את השורה):
+--      select katsefet.set_manager_code('benyehuda', 'PUT-CODE-HERE');
+--    לצפייה במלאי מכאן:
+--      select * from katsefet.stock_list where branch = 'benyehuda' and state <> 'new';
+--    כל עוד לא נספר בסניף אף פריט שמופיע באתר, הלקוחות רואים את האתר בדיוק כמו קודם.
 
 begin;
 
@@ -76,6 +86,78 @@ create table if not exists katsefet.hits(
 create index if not exists hits_branch on katsefet.hits(kind, branch_id, at);
 create index if not exists hits_ip on katsefet.hits(kind, ip, at);
 
+/* ---------- stock, for the shift manager ----------
+   Item ids: 'flavor:<id>' the ids of G.FLAVORS in index.html. 'topping:<id>' the option ids of its groups of type 'multi'
+   (toppings, sauces, decor and the fruits of a shake); one id is one item, also when products spell it differently.
+   'base:', 'cup:' and 'raw:' are ours. 'own:<hex>' is an item that a branch added for itself.
+   keys = what soldOut in kz_branch lists, so that the customer page only compares texts:
+     'flavor:<id>', 'topping:<id>'         as above
+     'option:<product>/<group>/<option>'   an option of any other group in G.PRODUCTS, for example 'option:cone/base/waffle'
+     'extra:<name>'                        a thing sold on its own, by its name in EXTRAS
+   An item may have several keys, and a key is sold out when any item that has it is. An item without keys is never seen by customers. */
+alter table katsefet.branches add column if not exists manager_hash text;
+alter table katsefet.branches add column if not exists stock_rev bigint not null default 0;
+create table if not exists katsefet.manager_sessions(
+  token_hash bytea primary key,
+  session_hash bytea not null references katsefet.sessions(token_hash) on delete cascade, -- ends with the staff login
+  branch_id text not null references katsefet.branches(id) on delete cascade,
+  name text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index if not exists manager_sessions_session on katsefet.manager_sessions(session_hash);
+create table if not exists katsefet.stock_items(
+  id text primary key,
+  branch_id text references katsefet.branches(id) on delete cascade, -- null = in every branch
+  cat text not null check (cat in ('flavor','topping','cup','raw')),
+  name text not null,
+  unit text not null,
+  step numeric(8,2) not null check (step > 0),
+  min numeric(8,2) not null check (min >= 0),
+  keys text[] not null default '{}',
+  ord int not null default 0
+);
+create index if not exists stock_items_branch on katsefet.stock_items(branch_id);
+-- How an item is named in the order items, and how much of it one portion takes. product '' = in any product
+-- that has no line of its own for that word.
+create table if not exists katsefet.stock_words(
+  field text not null check (field in ('name','size','flavors','toppings','extras')),
+  word text not null,
+  product text not null default '',
+  item_id text not null references katsefet.stock_items(id) on delete cascade,
+  amount numeric not null,
+  primary key (field, word, product, item_id)
+);
+-- A row is made when a branch first touches an item. qty null = never counted. min and step null = as in the catalogue.
+create table if not exists katsefet.stock(
+  branch_id text not null references katsefet.branches(id) on delete cascade,
+  item_id text not null references katsefet.stock_items(id) on delete cascade,
+  qty numeric(8,2) check (qty >= 0),
+  min numeric(8,2) check (min >= 0),
+  step numeric(8,2) check (step > 0),
+  hidden boolean not null default false,
+  updated_by text,
+  updated_at timestamptz,
+  primary key (branch_id, item_id)
+);
+create table if not exists katsefet.stock_log(
+  id bigint generated always as identity primary key,
+  branch_id text not null references katsefet.branches(id) on delete cascade,
+  item_id text not null references katsefet.stock_items(id) on delete cascade,
+  at timestamptz not null default now(),
+  by text not null,
+  kind text not null check (kind in ('count','set','add','use','out','min','step','hide','show','new','undo')),
+  before numeric(8,2),
+  after numeric(8,2)
+);
+create index if not exists stock_log_day on katsefet.stock_log(branch_id, at);
+create table if not exists katsefet.stock_requests(
+  branch_id text not null references katsefet.branches(id) on delete cascade,
+  request_hash bytea not null,
+  at timestamptz not null default now(),
+  primary key (branch_id, request_hash)
+);
+
 insert into katsefet.settings(secret) values (extensions.gen_random_bytes(32)) on conflict do nothing;
 -- The ids are those of G.BRANCHES in index.html. A branch starts closed, until its staff opens it.
 insert into katsefet.branches(id, name, state) values
@@ -116,11 +198,135 @@ insert into katsefet.branches(id, name, state) values
   ('rehovot', 'רחובות', 'closed')
 on conflict (id) do update set name = excluded.name;
 
+-- The stock catalogue: names, ids and scoop weights (kg) as in index.html. Running this again renews it and keeps every count.
+delete from katsefet.stock_words;
+with seed(id, name, kg) as (values
+  ('pretzelchoc', 'שוקולד בייגלה', 0.068), ('pistachio', 'פיסטוק', 0.066), ('carpretzel', 'קרמל פרעצל', 0.068),
+  ('belgian', 'שוקולד בלגי', 0.068), ('dulce', 'ריבת חלב', 0.067), ('bueno', 'קינדר בואנו', 0.067),
+  ('oreo', 'קרם עוגיות אוריאו', 0.068), ('ferrero', 'פררו רושה', 0.068), ('strawban', 'תות־בננה', 0.065),
+  ('lotus', 'קרם עוגיות לוטוס', 0.068), ('cheesecake', 'עוגת גבינה ניו יורקית', 0.068), ('rum', 'רום צימוקים', 0.066),
+  ('peanut', 'חמאת בוטנים ובראוניז', 0.069), ('marsh', 'מרשמלו', 0.062), ('pecan', 'פקאן סיני', 0.067),
+  ('raffaello', 'רפאלו', 0.066), ('mint', 'מנטה צ׳יפ', 0.065), ('gum', 'מסטיק', 0.064),
+  ('toffee', 'טופי קרמל ואגוזי לוז', 0.068), ('triple', 'טריפל שוקולד', 0.069), ('vanilla', 'וניל איטלקי', 0.065),
+  ('espresso', 'אספרסו שוקולד פאדג׳', 0.067), ('cherrycream', 'דובדבנים בשמנת', 0.065), ('vanchip', 'וניל שוקולד צ׳יפ', 0.066),
+  ('berries', 'סורבה פירות יער', 0.063), ('mango', 'סורבה מנגו', 0.064), ('straw', 'סורבה תות', 0.063),
+  ('passion', 'סורבה פסיפלורה', 0.063), ('cookieparve', 'קרם עוגיות פרווה', 0.067), ('dark', 'שוקולד מריר', 0.067),
+  ('ferreroparve', 'פררו רושה פרווה', 0.067)),
+i as (insert into katsefet.stock_items(id, cat, name, unit, step, min, keys, ord)
+  select 'flavor:' || id, 'flavor', name, 'ק״ג', 1, 2, array['flavor:' || id], row_number() over () from seed
+  on conflict (id) do update set cat = excluded.cat, name = excluded.name, unit = excluded.unit, step = excluded.step, min = excluded.min,
+    keys = excluded.keys, ord = excluded.ord)
+insert into katsefet.stock_words(field, word, item_id, amount) select 'flavors', name, 'flavor:' || id, kg from seed;
+with seed(id, name, words) as (values -- words = how the orders spell it, when it is not just the name
+  ('hazel', 'שוקולד אגוזים', null::text[]), ('whitechoc', 'שוקולד לבן', null), ('oreowhite', 'אוריאו לבן', null),
+  ('raffs', 'רפאלו (רוטב)', '{רפאלו}'), ('ferrs', 'פררו רושה (רוטב)', '{"פררו רושה"}'), ('buenos', 'קינדר בואנו (רוטב)', '{"קינדר בואנו"}'),
+  ('lotuss', 'לוטוס (רוטב)', '{לוטוס}'), ('marshs', 'מרשמלו (רוטב)', '{מרשמלו}'), ('pistwhite', 'פיסטוק שוקולד לבן', null),
+  ('strawjam', 'ריבת תות', null), ('berryjam', 'ריבת פירות יער', null), ('peanutb', 'חמאת בוטנים', null),
+  ('maple', 'מייפל', null), ('silan', 'סילאן', null), ('tahini', 'טחינה גולמית', null),
+  ('dulces', 'ריבת חלב (רוטב)', '{"ריבת חלב"}'), ('sprinkles', 'סוכריות צבעוניות', null), ('chocsauce', 'רוטב שוקולד', null),
+  ('carsauce', 'רוטב קרמל', null), ('nuts', 'אגוזים קצוצים', null), ('wafer', 'ופל קטן', null),
+  ('cherry', 'דובדבן', null), ('pretzel', 'בייגלה גרוס', null), ('whitesauce', 'רוטב שוקולד לבן', null),
+  ('berrysauce', 'רוטב פירות יער', null), ('pecans', 'פקאן סיני (תוספת)', '{"פקאן מסוכר","פקאן סיני"}'), ('choccubes', 'קוביות שוקולד', null),
+  ('cookies', 'עוגיות סנדוויץ׳', null), ('strawberry', 'תות', null), ('flakebrown', 'מקופלת חומה', null),
+  ('flakewhite', 'מקופלת לבנה', null), ('oreos', 'עוגיות אוריאו', '{אוריאו,"עוגיות אוריאו"}'), ('lotusb', 'לוטוס (עוגיות)', '{לוטוס}'),
+  ('marshm', 'מרשמלו (ממתק)', '{מרשמלו}'), ('granola', 'גרנולה', null), ('sugarnuts', 'בוטנים מסוכרים', null),
+  ('coconut', 'קוקוס קלוי', null), ('walnuts', 'אגוזי מלך', null), ('halva', 'חלבה', null),
+  ('berries', 'פירות יער', null), ('passion', 'פסיפלורה', null), ('apple', 'תפוח ירוק', null),
+  ('mangofruit', 'מנגו', null), ('clickballs', 'קליק כדורים מיקס', null), ('lentils', 'עדשים', null),
+  ('milkcoins', 'מטבעות שוקולד חלב', null), ('whitecoins', 'מטבעות שוקולד לבן', null), ('cornflakes', 'קליק קורנפלקס', null),
+  ('kukiman', 'עוגיות קוקימן', null), ('banana', 'בננה', null), ('blueberry', 'אוכמניות', null),
+  ('grape', 'ענבים', null), ('kiwi', 'קיווי', null)),
+i as (insert into katsefet.stock_items(id, cat, name, unit, step, min, keys, ord)
+  select 'topping:' || id, 'topping', name, 'ק״ג', 0.5, 0.5, array['topping:' || id], row_number() over () from seed
+  on conflict (id) do update set cat = excluded.cat, name = excluded.name, unit = excluded.unit, step = excluded.step, min = excluded.min,
+    keys = excluded.keys, ord = excluded.ord)
+insert into katsefet.stock_words(field, word, product, item_id, amount)
+  select 'toppings', w, case when id in ('lotusb', 'marshm') then 'פרוזן יוגורט' else '' end, 'topping:' || id, 0.02 from seed, unnest(coalesce(words, array[name])) w;
+insert into katsefet.stock_items(cat, id, name, unit, step, min, keys, ord)
+select cat, id, name, unit, step, min, keys::text[], 100 + row_number() over () from (values
+  ('flavor', 'base:froyo-plain', 'פרוזן טבעי', 'ק״ג', 1, 2, '{option:froyo/base/plain}'),
+  ('flavor', 'base:froyo-mango', 'פרוזן מנגו', 'ק״ג', 1, 2, '{option:froyo/base/mango}'),
+  ('flavor', 'base:froyo-berry', 'פרוזן פירות יער', 'ק״ג', 1, 2, '{option:froyo/base/berry}'),
+  ('flavor', 'base:froyo-cookies', 'פרוזן עוגיות', 'ק״ג', 1, 2, '{option:froyo/base/cookies}'),
+  ('flavor', 'base:yogurt', 'יוגורט טבעי', 'ק״ג', 1, 2, '{option:yogurt/base/plain}'),
+  ('flavor', 'base:soft-vanilla', 'גלידה אמריקאית וניל', 'ק״ג', 1, 2, '{option:softserve/flavor/vanilla,option:softserve/flavor/twist}'),
+  ('flavor', 'base:soft-chocolate', 'גלידה אמריקאית שוקולד', 'ק״ג', 1, 2, '{option:softserve/flavor/chocolate,option:softserve/flavor/twist}'),
+  ('cup', 'cup:pack-600', 'מארז גלידה 0.6 ק״ג', 'יח׳', 10, 30, '{option:icecream/size/600}'),
+  ('cup', 'cup:pack-1200', 'מארז גלידה 1.2 ק״ג', 'יח׳', 10, 30, '{option:icecream/size/1200}'),
+  ('cup', 'cup:froyo-600', 'כוס פרוזן 0.6 ק״ג', 'יח׳', 10, 30, '{option:froyo/size/600}'),
+  ('cup', 'cup:froyo-1200', 'כוס פרוזן 1.2 ק״ג', 'יח׳', 10, 30, '{option:froyo/size/1200}'),
+  ('cup', 'cup:yogurt-500', 'כוס יוגורט 0.5 ק״ג', 'יח׳', 10, 30, '{option:yogurt/size/500}'),
+  ('cup', 'cup:yogurt-1000', 'כוס יוגורט 1 ק״ג', 'יח׳', 10, 30, '{option:yogurt/size/1000}'),
+  ('cup', 'cup:cone', 'גביע ופל', 'יח׳', 10, 50, '{option:cone/base/waffle,option:softserve/base/cone,extra:גביע}'),
+  ('cup', 'cup:cone-choco', 'גביע מצופה שוקולד', 'יח׳', 10, 30, '{option:cone/base/choco}'),
+  ('cup', 'cup:cup', 'כוס גלידה', 'יח׳', 10, 50, '{option:cone/base/cup,option:softserve/base/cup}'),
+  ('cup', 'cup:dish', 'גביע הגשה ירוק', 'יח׳', 10, 10, '{option:cone/base/dish}'),
+  ('cup', 'cup:shake', 'כוס שייק', 'יח׳', 10, 50, '{option:shake/kind/milk,option:shake/kind/fruit}'),
+  ('cup', 'cup:coffee-s', 'כוס אייס קפה קטנה', 'יח׳', 10, 50, '{option:shake/size/s}'),
+  ('cup', 'cup:coffee-m', 'כוס אייס קפה בינונית', 'יח׳', 10, 50, '{option:shake/size/m}'),
+  ('cup', 'cup:coffee-l', 'כוס אייס קפה גדולה', 'יח׳', 10, 50, '{option:shake/size/l}'),
+  ('cup', 'cup:cream-s', 'כוס קצפת קטן', 'יח׳', 10, 30, '{"extra:כוס קצפת קטן"}'),
+  ('cup', 'cup:cream-l', 'כוס קצפת גדול', 'יח׳', 10, 30, '{"extra:כוס קצפת גדול"}'),
+  ('cup', 'cup:medal', 'וופל קצפת', 'יח׳', 10, 50, '{}'),
+  ('cup', 'cup:crepe', 'אריזה לקרפ', 'יח׳', 10, 30, '{}'),
+  ('cup', 'cup:waffle', 'אריזה לוופל', 'יח׳', 10, 30, '{}'),
+  ('cup', 'cup:cake', 'קופסה לעוגת גלידה', 'יח׳', 10, 10, '{}'),
+  ('cup', 'cup:spoons', 'כפיות', 'יח׳', 10, 100, '{}'),
+  ('cup', 'cup:napkins', 'מפיות', 'יח׳', 10, 100, '{}'),
+  ('cup', 'cup:straws', 'קשיות', 'יח׳', 10, 50, '{}'),
+  ('cup', 'cup:bags', 'שקיות', 'יח׳', 10, 50, '{}'),
+  ('raw', 'raw:milk', 'חלב', 'ליטר', 1, 10, '{}'),
+  ('raw', 'raw:cream', 'שמנת מתוקה', 'ליטר', 1, 5, '{}'),
+  ('raw', 'raw:yogurt', 'בסיס יוגורט', 'ק״ג', 1, 5, '{}'),
+  ('raw', 'raw:froyo', 'תערובת פרוזן יוגורט', 'ק״ג', 1, 3, '{}'),
+  ('raw', 'raw:soft', 'תערובת גלידה אמריקאית', 'ק״ג', 1, 3, '{}'),
+  ('raw', 'raw:crepe', 'תערובת קרפ', 'ק״ג', 1, 3, '{}'),
+  ('raw', 'raw:waffle', 'תערובת וופל בלגי', 'ק״ג', 1, 3, '{}'),
+  ('raw', 'raw:sugar', 'סוכר', 'ק״ג', 1, 5, '{}'),
+  ('raw', 'raw:coffee', 'קפה', 'ק״ג', 1, 1, '{}'),
+  ('raw', 'raw:juice', 'מיץ תפוזים', 'ליטר', 1, 5, '{}'),
+  ('raw', 'raw:coating', 'שוקולד לציפוי', 'ק״ג', 1, 2, '{}'),
+  ('raw', 'raw:drink', 'שתייה קלה', 'יח׳', 1, 12, '{"extra:שתייה קלה"}'),
+  ('raw', 'raw:water', 'מים', 'יח׳', 1, 12, '{extra:מים}'),
+  ('raw', 'raw:soda', 'סודה', 'יח׳', 1, 12, '{extra:סודה}'),
+  ('raw', 'raw:syringe', 'מזרק שוקולד', 'יח׳', 1, 5, '{"extra:מזרק שוקולד"}'),
+  ('raw', 'raw:doll', 'בובת הפתעה לילדים', 'יח׳', 1, 5, '{"extra:בובת הפתעה לילדים"}'),
+  ('raw', 'raw:card', 'כרטיס ברכה', 'יח׳', 1, 5, '{"extra:כרטיס ברכה"}')) v(cat, id, name, unit, step, min, keys)
+on conflict (id) do update set cat = excluded.cat, name = excluded.name, unit = excluded.unit, step = excluded.step, min = excluded.min,
+  keys = excluded.keys, ord = excluded.ord;
+insert into katsefet.stock_words(field, word, product, item_id, amount) values
+  ('flavors', 'טבעי', 'פרוזן יוגורט', 'base:froyo-plain', 1), ('flavors', 'מנגו', 'פרוזן יוגורט', 'base:froyo-mango', 1),
+  ('flavors', 'פירות יער', 'פרוזן יוגורט', 'base:froyo-berry', 1), ('flavors', 'עוגיות', 'פרוזן יוגורט', 'base:froyo-cookies', 1),
+  ('size', '0.5 ק״ג', 'יוגורט טבעי', 'base:yogurt', 0.5), ('size', '1 ק״ג', 'יוגורט טבעי', 'base:yogurt', 1),
+  ('flavors', 'וניל', 'גלידה אמריקאית', 'base:soft-vanilla', 1), ('flavors', 'שוקולד', 'גלידה אמריקאית', 'base:soft-chocolate', 1),
+  ('flavors', 'מעורבב', 'גלידה אמריקאית', 'base:soft-vanilla', 0.5), ('flavors', 'מעורבב', 'גלידה אמריקאית', 'base:soft-chocolate', 0.5),
+  ('flavors', 'תות', 'שייק פירות', 'topping:strawberry', 0.09), ('flavors', 'מנגו', 'שייק פירות', 'topping:mangofruit', 0.09),
+  ('flavors', 'בננה', 'שייק פירות', 'topping:banana', 0.09), ('flavors', 'אוכמניות', 'שייק פירות', 'topping:blueberry', 0.09),
+  ('flavors', 'ענבים', 'שייק פירות', 'topping:grape', 0.09), ('flavors', 'קיווי', 'שייק פירות', 'topping:kiwi', 0.09),
+  ('size', 'מארז 0.6 ק״ג', 'גלידות', 'cup:pack-600', 1), ('size', 'מארז 1.2 ק״ג', 'גלידות', 'cup:pack-1200', 1),
+  ('size', '0.6 ק״ג', 'פרוזן יוגורט', 'cup:froyo-600', 1), ('size', '1.2 ק״ג', 'פרוזן יוגורט', 'cup:froyo-1200', 1),
+  ('size', '0.5 ק״ג', 'יוגורט טבעי', 'cup:yogurt-500', 1), ('size', '1 ק״ג', 'יוגורט טבעי', 'cup:yogurt-1000', 1),
+  ('size', 'גביע ופל', '', 'cup:cone', 1), ('name', 'גביע', '', 'cup:cone', 1), ('size', 'גביע מצופה שוקולד', '', 'cup:cone-choco', 1),
+  ('size', 'כוס', '', 'cup:cup', 1), ('size', 'גביע הגשה ירוק', '', 'cup:dish', 1),
+  ('name', 'מילקשייק על חלב', '', 'cup:shake', 1), ('name', 'שייק פירות', '', 'cup:shake', 1),
+  ('size', 'קטן', 'אייס קפה', 'cup:coffee-s', 1), ('size', 'בינוני', 'אייס קפה', 'cup:coffee-m', 1), ('size', 'גדול', 'אייס קפה', 'cup:coffee-l', 1),
+  ('name', 'כוס קצפת קטן', '', 'cup:cream-s', 1), ('name', 'כוס קצפת גדול', '', 'cup:cream-l', 1), ('extras', 'וופל קצפת', '', 'cup:medal', 1),
+  ('name', 'קרפ צרפתי', '', 'cup:crepe', 1), ('name', 'וופל בלגי', '', 'cup:waffle', 1), ('name', 'עוגת גלידה', '', 'cup:cake', 1),
+  ('name', 'שתייה קלה', '', 'raw:drink', 1), ('name', 'מים', '', 'raw:water', 1), ('name', 'סודה', '', 'raw:soda', 1),
+  ('name', 'מזרק שוקולד', '', 'raw:syringe', 1), ('name', 'בובת הפתעה לילדים', '', 'raw:doll', 1), ('name', 'כרטיס ברכה', '', 'raw:card', 1);
+update katsefet.branches set stock_rev = stock_rev + 1; -- open stock screens read the renewed catalogue
+
 alter table katsefet.settings enable row level security;
 alter table katsefet.branches enable row level security;
 alter table katsefet.orders enable row level security;
 alter table katsefet.sessions enable row level security;
 alter table katsefet.hits enable row level security;
+alter table katsefet.manager_sessions enable row level security;
+alter table katsefet.stock_items enable row level security;
+alter table katsefet.stock_words enable row level security;
+alter table katsefet.stock enable row level security;
+alter table katsefet.stock_log enable row level security;
+alter table katsefet.stock_requests enable row level security;
 
 /* ---------- helpers, not reachable from the API ---------- */
 
@@ -278,6 +484,95 @@ language sql stable set search_path = '' as $$
     'readyAt', katsefet.ms(o.ready_at), 'items', o.items, 'note', o.note, 'total', o.total,
     'branch', o.branch_id, 'name', coalesce(o.name, '')) $$;
 
+/* ---------- stock helpers ---------- */
+
+create or replace function katsefet.is_num(p jsonb, p_min numeric, p_max numeric) returns boolean
+language plpgsql immutable set search_path = '' as $$
+begin
+  if p is null or jsonb_typeof(p) <> 'number' then return false; end if;
+  return p::text ~ '^-?[0-9]{1,6}(\.[0-9]{1,2})?$' and p::text::numeric between p_min and p_max;
+end $$;
+
+create or replace function katsefet.stock_state(p_qty numeric, p_min numeric) returns text
+language sql immutable set search_path = '' as $$
+  select case when p_qty is null then 'new' when p_qty <= 0 then 'out' when p_qty <= p_min then 'low' else 'ok' end $$;
+
+-- Every item of every branch as it is now. Also for the owner, in the SQL editor.
+create or replace view katsefet.stock_list as
+  select b.id as branch, i.id as item_id, i.cat as category, i.name as item, s.qty as quantity, i.unit, coalesce(s.min, i.min) as minimum,
+    katsefet.stock_state(s.qty, coalesce(s.min, i.min)) as state, s.updated_by, s.updated_at,
+    coalesce(s.step, i.step) as step, coalesce(s.hidden, false) as hidden, i.branch_id is not null as own, i.keys,
+    array_position(array['flavor','topping','cup','raw'], i.cat) * 100000 + i.ord as ord
+  from katsefet.branches b join katsefet.stock_items i on i.branch_id is null or i.branch_id = b.id
+  left join katsefet.stock s on s.branch_id = b.id and s.item_id = i.id;
+
+-- What the items of an order take: one line for each word that a stock item is known by. Counter sales are not seen here,
+-- so this is only a forecast and never changes a quantity.
+create or replace function katsefet.stock_uses(p_items jsonb) returns table(item_id text, amount numeric, word text)
+language sql stable set search_path = '' as $$
+  with i as (select n, e->>'name' as product, coalesce(e->>'size', '') as size, (e->>'qty')::numeric as qty,
+      greatest(1, jsonb_array_length(e->'flavors')) as many, substring(e->>'size' from '([0-9](?:\.[0-9]{1,2})?) ק״ג')::numeric as kg, e
+    from jsonb_array_elements(p_items) with ordinality t(e, n)),
+  w as (select i.*, 'name' as field, product as word from i
+    union all select i.*, 'size', s from i, regexp_split_to_table(size, ', ') s
+    union all select i.*, 'flavors', regexp_replace(f, '^שכבה (תחתונה|עליונה): ', '') from i, jsonb_array_elements_text(e->'flavors') f
+    union all select i.*, 'toppings', x from i, jsonb_array_elements_text(e->'toppings') x
+    union all select i.*, 'extras', x from i, jsonb_array_elements_text(e->'extras') x)
+  select l.item_id, w.qty * case
+      when w.field <> 'flavors' then l.amount
+      when w.kg is not null then w.kg / w.many              -- a pack, shared by its flavours
+      when w.product = 'מילקשייק על חלב' then 3 * l.amount  -- the scoops in it
+      when w.product = 'עוגת גלידה' then l.amount * case w.size when 'קטן' then 4 when 'גדול' then 9 else 6 end
+      when w.product = 'גלידה אמריקאית' then l.amount * case when w.size like '%קטן' then 0.11 when w.size like '%גדול' then 0.21 else 0.16 end
+      else l.amount end,
+    case when w.field = 'size' then (select name from katsefet.stock_items where id = l.item_id) else w.word end
+  from w join katsefet.stock_words l on l.field = w.field and l.word = w.word and (l.product = w.product
+    or (l.product = '' and not exists (select 1 from katsefet.stock_words x where x.field = w.field and x.word = w.word and x.product = w.product)))
+  order by w.n $$;
+
+-- The stock of a branch with the forecast of its waiting orders. need = what brings the item above its minimum after them, in whole steps.
+create or replace function katsefet.stock_now(p_branch text) returns table(id text, cat text, hidden boolean, need numeric, ord int, item jsonb)
+language sql stable set search_path = '' as $$
+  with d as (select u.item_id, round(sum(u.amount), 2) as demand from katsefet.orders o, katsefet.stock_uses(o.items) u
+    where o.branch_id = p_branch and o.status in ('new','prep') and o.created_at > now() - interval '6 hours' group by u.item_id),
+  a as (select l.*, coalesce(d.demand, 0) as demand from katsefet.stock_list l left join d on d.item_id = l.item_id where l.branch = p_branch),
+  f as (select a.*, quantity > minimum and quantity - demand <= minimum as soon,
+    case when quantity - demand <= minimum then (floor((minimum + demand - quantity) / step) + 1) * step else 0 end as need from a)
+  select item_id, category, f.hidden, f.need, f.ord, jsonb_build_object('id', item_id, 'cat', category, 'name', f.item, 'unit', unit,
+    'step', trim_scale(step), 'qty', trim_scale(quantity), 'min', trim_scale(minimum), 'state', state, 'demand', trim_scale(demand),
+    'need', trim_scale(f.need), 'soon', coalesce(soon, false), 'by', updated_by, 'at', katsefet.ms(updated_at), 'own', own, 'hidden', f.hidden)
+  from f $$;
+
+-- The keys that customers cannot order, or null while the branch has counted nothing that the site shows.
+create or replace function katsefet.sold_out(p_branch text) returns jsonb
+language sql stable set search_path = '' as $$
+  select case when count(*) > 0 then coalesce(jsonb_agg(distinct k order by k) filter (where s.qty <= 0), '[]') end
+  from katsefet.stock s join katsefet.stock_items i on i.id = s.item_id, unnest(i.keys) k
+  where s.branch_id = p_branch and s.qty is not null $$;
+
+-- The board and the stock screen share a topic. Customers are told only when what they can order has changed.
+create or replace function katsefet.stock_changed(b katsefet.branches, p_sold jsonb) returns void
+language plpgsql set search_path = '' as $$
+begin
+  update katsefet.branches set stock_rev = stock_rev + 1 where id = b.id;
+  perform katsefet.signal('kz-board-' || b.topic);
+  if katsefet.sold_out(b.id) is distinct from p_sold then perform katsefet.signal('kz-branch-' || b.id); end if;
+end $$;
+
+-- The manager's login, only while the staff login under it lasts.
+create or replace function katsefet.manager(p_token text) returns katsefet.manager_sessions
+language sql stable set search_path = '' as $$
+  select m.* from katsefet.manager_sessions m join katsefet.sessions s on s.token_hash = m.session_hash and s.branch_id = m.branch_id
+  where m.token_hash = katsefet.hash(p_token) and m.expires_at > now() and s.expires_at > now() $$;
+
+create or replace function katsefet.stock_clean() returns void
+language plpgsql set search_path = '' as $$
+begin
+  delete from katsefet.stock_log where id in (select id from katsefet.stock_log where at < now() - interval '91 days' limit 500 for update skip locked);
+  delete from katsefet.stock_requests where at < now() - interval '7 days';
+  delete from katsefet.manager_sessions where expires_at < now();
+end $$;
+
 /* ---------- for the owner, in the SQL editor only ---------- */
 
 create or replace function katsefet.easy(c text) returns boolean
@@ -315,9 +610,44 @@ begin
   end loop;
 end $$;
 
+-- The shift manager's code: 6 digits, so it is never equal to a branch code. It ends the open stock screens of the branch and not its board.
+create or replace function katsefet.set_manager_code(p_branch text, p_code text) returns text
+language plpgsql set search_path = '' as $$
+declare c text := btrim(coalesce(p_code, '')); v_hash text;
+begin
+  if upper(c) in ('PUT-CODE-HERE', 'CODE-HERE') then raise exception 'צריך לכתוב קוד אמיתי במקום PUT-CODE-HERE'; end if;
+  if c !~ '^[0-9]{6}$' then raise exception 'קוד אחמ״ש צריך להיות בדיוק 6 ספרות'; end if;
+  if katsefet.easy(c) then raise exception 'הקוד קל מדי לניחוש, צריך לבחור אחר'; end if;
+  select code_hash into v_hash from katsefet.branches where id = p_branch;
+  if not found then raise exception 'אין סניף כזה: %', p_branch; end if;
+  if v_hash is null then raise exception 'לסניף הזה אין עדיין קוד כניסה רגיל. קודם נותנים לו קוד סניף'; end if;
+  update katsefet.branches set manager_hash = extensions.crypt(c, extensions.gen_salt('bf', 10)), rev = rev + 1 where id = p_branch;
+  delete from katsefet.manager_sessions where branch_id = p_branch;
+  delete from katsefet.hits where kind = 'manager' and branch_id = p_branch;
+  return 'הקוד נשמר';
+end $$;
+
+-- A random manager code for every connected branch that has none. Seen once, like the branch codes.
+create or replace function katsefet.new_manager_codes() returns table(branch text, code text)
+language plpgsql set search_path = '' as $$
+declare b record; used text[] := '{}';
+begin
+  for b in select id, name from katsefet.branches where code_hash is not null and manager_hash is null order by name loop
+    loop
+      code := lpad((('x' || encode(extensions.gen_random_bytes(6), 'hex'))::bit(48)::bigint % 1000000)::text, 6, '0');
+      exit when not katsefet.easy(code) and code <> all (used);
+    end loop;
+    used := used || code;
+    perform katsefet.set_manager_code(b.id, code);
+    branch := b.name;
+    return next;
+  end loop;
+end $$;
+
 /* ---------- the API ---------- */
 
 -- A branch without a code cannot see orders, so for customers it is not connected.
+-- soldOut: the keys of the stock catalogue that are out, never a quantity. null = the branch does not count its stock.
 create or replace function public.kz_branch(p_branch text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare b katsefet.branches; w int;
@@ -327,13 +657,14 @@ begin
   if not found then return katsefet.err('notfound'); end if;
   w := katsefet.waiting(b.id);
   return jsonb_build_object('id', b.id, 'state', b.state, 'estimate', katsefet.estimate(b, w),
-    'base', b.base_minutes, 'extra', b.extra_minutes, 'waiting', w, 'now', katsefet.ms(clock_timestamp()));
+    'base', b.base_minutes, 'extra', b.extra_minutes, 'waiting', w,
+    'soldOut', katsefet.sold_out(b.id), 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
 create or replace function public.kz_send(p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare b katsefet.branches; o katsefet.orders; v_name text; v_phone text; v_note text; v_items jsonb; v_total bigint;
-  v_req text; v_token text; v_ip text; v_day date := katsefet.today(); v_num int; v_est int; v_at timestamptz;
+  v_req text; v_token text; v_ip text; v_day date := katsefet.today(); v_num int; v_est int; v_at timestamptz; v_out text;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then return katsefet.err('invalid'); end if;
   if octet_length(p::text) > 40000 then return katsefet.err('invalid', 'items'); end if;
@@ -361,6 +692,9 @@ begin
     if v_items is null then return katsefet.err('invalid', 'items'); end if;
     select sum((i->>'qty')::bigint * (i->>'price')::bigint) into v_total from jsonb_array_elements(v_items) i;
     if v_total not between 5000 and 2000000 then return katsefet.err('invalid', 'total'); end if;
+    select u.word into v_out from katsefet.stock_uses(v_items) u join katsefet.stock s on s.branch_id = b.id and s.item_id = u.item_id and s.qty <= 0
+      join katsefet.stock_items i on i.id = u.item_id and i.cat in ('flavor','topping') limit 1;
+    if found then return katsefet.err('soldout', v_out); end if;
 
     v_ip := katsefet.ip();
     if (select count(*) from katsefet.orders where phone = v_phone and created_at > now() - interval '1 hour') >= 5
@@ -458,7 +792,8 @@ begin
   from katsefet.orders o where o.branch_id = b.id and (o.day = v_day
     or (o.status in ('new','prep','ready') and o.created_at > now() - interval '6 hours'));
   return jsonb_build_object('branch', jsonb_build_object('id', b.id, 'name', b.name, 'state', b.state, 'base', b.base_minutes, 'extra', b.extra_minutes,
-      'perOrder', b.per_order_minutes, 'estimate', katsefet.estimate(b, katsefet.waiting(b.id))),
+      'perOrder', b.per_order_minutes, 'estimate', katsefet.estimate(b, katsefet.waiting(b.id)))
+      || case when b.manager_hash is not null then '{"manager":true}'::jsonb else '{}'::jsonb end,
     'orders', v_orders, 'topic', 'kz-board-' || b.topic, 'rev', v_rev, 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
@@ -538,18 +873,229 @@ begin
     'estimate', katsefet.estimate(n, katsefet.waiting(b.id)), 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
+/* ---------- the API of the stock screen: only with a manager's token ---------- */
+
+-- 'auth' alone = the staff login ended. 'auth' with the field 'code' = a wrong manager code.
+create or replace function public.kz_stock_login(p_token text, p_code text, p_name text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare s katsefet.sessions; b katsefet.branches; v_name text := katsefet.tidy_text(p_name); v_token text; v_end timestamptz;
+begin
+  perform katsefet.stock_clean();
+  select * into s from katsefet.sessions where token_hash = katsefet.hash(p_token) and expires_at > now() for key share;
+  if not found then return katsefet.err('auth'); end if;
+  select * into b from katsefet.branches where id = s.branch_id and manager_hash is not null;
+  if not found then return katsefet.err('notfound'); end if;
+  if v_name is null or length(v_name) not between 2 and 20 then return katsefet.err('invalid', 'name'); end if;
+
+  -- Wrong codes: 8 in 10 minutes and 30 in a day for the branch. As in kz_login, a refused try is not counted
+  -- and only one is checked at a time.
+  if not pg_try_advisory_xact_lock(hashtextextended('kz-manager:' || b.id, 0)) then return katsefet.err('limit'); end if;
+  delete from katsefet.hits where kind = 'manager' and at < now() - interval '1 day';
+  if (select count(*) from katsefet.hits where kind = 'manager' and branch_id = b.id and at > now() - interval '10 minutes') >= 8
+    or (select count(*) from katsefet.hits where kind = 'manager' and branch_id = b.id) >= 30
+    then return katsefet.err('limit'); end if;
+  if p_code is null or octet_length(btrim(p_code)) > 72 or extensions.crypt(btrim(p_code), b.manager_hash) <> b.manager_hash then
+    insert into katsefet.hits(kind, branch_id, ip) values ('manager', b.id, katsefet.ip());
+    return katsefet.err('auth', 'code');
+  end if;
+  perform 1 from katsefet.branches where id = b.id and manager_hash = b.manager_hash for share; -- the code was not changed meanwhile
+  if not found then return katsefet.err('auth', 'code'); end if;
+  v_token := encode(extensions.gen_random_bytes(32), 'hex');
+  v_end := least(now() + interval '12 hours', s.expires_at);
+  insert into katsefet.manager_sessions(token_hash, session_hash, branch_id, name, expires_at) values (katsefet.hash(v_token), s.token_hash, b.id, v_name, v_end);
+  return jsonb_build_object('token', v_token, 'name', v_name, 'expiresAt', katsefet.ms(v_end), 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
+create or replace function public.kz_stock_logout(p_token text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from katsefet.manager_sessions where token_hash = katsefet.hash(p_token);
+  return '{}'::jsonb;
+end $$;
+
+-- The number of waiting orders is part of rev: an order that passes the 6 hours changes only that.
+create or replace function public.kz_stock(p_token text, p_rev text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m katsefet.manager_sessions := katsefet.manager(p_token); b katsefet.branches; v_rev text; v_items jsonb;
+begin
+  select * into b from katsefet.branches where id = m.branch_id;
+  if not found then return katsefet.err('auth'); end if;
+  v_rev := b.rev || '-' || b.stock_rev || '-' || katsefet.waiting(b.id);
+  if v_rev = p_rev then return jsonb_build_object('same', true, 'now', katsefet.ms(clock_timestamp())); end if;
+  select jsonb_agg(item order by ord) into v_items from katsefet.stock_now(b.id);
+  return jsonb_build_object('items', v_items, 'topic', 'kz-board-' || b.topic, 'rev', v_rev, 'name', m.name, 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
+-- p = {requestId, kind: 'count' (the morning count) | 'update', changes: [{id, one of qty | add | out: true, min, step, hidden}]}.
+-- All the changes or none. add works on the quantity of this moment, so two tablets add up. qty null = not counted again.
+-- Taking from an item that was never counted does nothing.
+create or replace function public.kz_stock_set(p_token text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m katsefet.manager_sessions := katsefet.manager(p_token); b katsefet.branches; c jsonb; s katsefet.stock; i katsefet.stock_items; v_sold jsonb;
+  v_req text; v_max constant numeric := 99999.99; v_new numeric; v_kind text; v_ids text[] := '{}'; v_items jsonb; v_repeat boolean; v_any boolean := false;
+begin
+  select * into b from katsefet.branches where id = m.branch_id for update; -- one change at a time in a branch, also against kz_send
+  if not found then return katsefet.err('auth'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 60000 then return katsefet.err('invalid'); end if;
+  v_req := p->>'requestId';
+  if jsonb_typeof(p->'requestId') is distinct from 'string' or v_req !~ '^[A-Za-z0-9-]{20,64}$' then return katsefet.err('invalid', 'requestId'); end if;
+  if coalesce(p->>'kind', 'update') not in ('count', 'update', 'undo') then return katsefet.err('invalid', 'kind'); end if;
+  if jsonb_typeof(p->'changes') is distinct from 'array' or jsonb_array_length(p->'changes') not between 1 and 200 then return katsefet.err('invalid', 'changes'); end if;
+  for c in select value from jsonb_array_elements(p->'changes') loop
+    if jsonb_typeof(c) <> 'object' or jsonb_typeof(c->'id') is distinct from 'string' then return katsefet.err('invalid', 'changes'); end if;
+    if not exists (select 1 from katsefet.stock_items x where x.id = c->>'id' and (x.branch_id is null or x.branch_id = b.id)) then return katsefet.err('notfound', 'id'); end if;
+    if (c ? 'qty')::int + (c ? 'add')::int + (c ? 'out')::int > 1 or not c ?| array['qty','add','out','min','step','hidden'] then return katsefet.err('invalid', 'changes'); end if;
+    if c ? 'qty' and jsonb_typeof(c->'qty') <> 'null' and not katsefet.is_num(c->'qty', 0, v_max) then return katsefet.err('invalid', 'qty'); end if;
+    if c ? 'add' and not katsefet.is_num(c->'add', -v_max, v_max) then return katsefet.err('invalid', 'add'); end if;
+    if c ? 'out' and c->'out' <> 'true'::jsonb then return katsefet.err('invalid', 'out'); end if;
+    if c ? 'min' and not katsefet.is_num(c->'min', 0, v_max) then return katsefet.err('invalid', 'min'); end if;
+    if c ? 'step' and not katsefet.is_num(c->'step', 0.01, 1000) then return katsefet.err('invalid', 'step'); end if;
+    if c ? 'hidden' and jsonb_typeof(c->'hidden') <> 'boolean' then return katsefet.err('invalid', 'hidden'); end if;
+    v_ids := v_ids || (c->>'id');
+  end loop;
+
+  insert into katsefet.stock_requests(branch_id, request_hash) values (b.id, katsefet.hash(v_req)) on conflict do nothing;
+  v_repeat := not found;
+  if not v_repeat then
+    v_sold := katsefet.sold_out(b.id);
+    for c in select value from jsonb_array_elements(p->'changes') loop
+      select * into i from katsefet.stock_items where id = c->>'id';
+      insert into katsefet.stock(branch_id, item_id) values (b.id, i.id) on conflict do nothing;
+      select * into s from katsefet.stock where branch_id = b.id and item_id = i.id;
+      v_kind := null;
+      if c ? 'qty' then
+        v_new := (c->>'qty')::numeric;
+        v_kind := case when p->>'kind' = 'undo' then 'undo' when p->>'kind' = 'count' and v_new is not null then 'count' else 'set' end; -- undo = an addition is taken back
+      elsif c ? 'out' then
+        v_new := 0;
+        v_kind := 'out';
+      elsif c ? 'add' and (s.qty is not null or (c->>'add')::numeric > 0) then
+        v_new := least(v_max, greatest(0, coalesce(s.qty, 0) + (c->>'add')::numeric));
+        v_kind := case when (c->>'add')::numeric > 0 then 'add' else 'use' end;
+      end if;
+      -- a count is kept also when it found the same quantity: somebody checked
+      if v_kind = 'count' or (v_kind is not null and v_new is distinct from s.qty) then
+        update katsefet.stock set qty = v_new, updated_by = m.name, updated_at = now() where branch_id = b.id and item_id = i.id;
+        insert into katsefet.stock_log(branch_id, item_id, by, kind, before, after) values (b.id, i.id, m.name, v_kind, s.qty, v_new);
+        v_any := true;
+      end if;
+      if c ? 'min' and (c->>'min')::numeric <> coalesce(s.min, i.min) then
+        update katsefet.stock set min = (c->>'min')::numeric, updated_by = m.name, updated_at = now() where branch_id = b.id and item_id = i.id;
+        insert into katsefet.stock_log(branch_id, item_id, by, kind, before, after) values (b.id, i.id, m.name, 'min', coalesce(s.min, i.min), (c->>'min')::numeric);
+        v_any := true;
+      end if;
+      if c ? 'step' and (c->>'step')::numeric <> coalesce(s.step, i.step) then
+        update katsefet.stock set step = (c->>'step')::numeric, updated_by = m.name, updated_at = now() where branch_id = b.id and item_id = i.id;
+        insert into katsefet.stock_log(branch_id, item_id, by, kind, before, after) values (b.id, i.id, m.name, 'step', coalesce(s.step, i.step), (c->>'step')::numeric);
+        v_any := true;
+      end if;
+      if c ? 'hidden' and (c->>'hidden')::boolean <> s.hidden then
+        update katsefet.stock set hidden = not s.hidden, updated_by = m.name, updated_at = now() where branch_id = b.id and item_id = i.id;
+        insert into katsefet.stock_log(branch_id, item_id, by, kind) values (b.id, i.id, m.name, case when s.hidden then 'show' else 'hide' end);
+        v_any := true;
+      end if;
+    end loop;
+    if v_any then perform katsefet.stock_changed(b, v_sold); end if;
+    perform katsefet.stock_clean();
+  end if;
+  select jsonb_agg(item order by ord) into v_items from katsefet.stock_now(b.id) where id = any (v_ids);
+  return jsonb_build_object('items', v_items, 'repeat', v_repeat, 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
+-- An item of this branch only: p = {requestId, name, cat, unit, step, min, qty}. step, min and qty may be left out.
+create or replace function public.kz_stock_add(p_token text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m katsefet.manager_sessions := katsefet.manager(p_token); b katsefet.branches; v_req text; v_id text; v_name text; v_unit text;
+  v_step numeric; v_min numeric; v_qty numeric; v_repeat boolean := true; v_item jsonb;
+begin
+  select * into b from katsefet.branches where id = m.branch_id for update;
+  if not found then return katsefet.err('auth'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 4000 then return katsefet.err('invalid'); end if;
+  v_req := p->>'requestId';
+  if jsonb_typeof(p->'requestId') is distinct from 'string' or v_req !~ '^[A-Za-z0-9-]{20,64}$' then return katsefet.err('invalid', 'requestId'); end if;
+  v_id := 'own:' || left(katsefet.keyed('stock:' || b.id || ':' || v_req), 24); -- a repeated request finds its item
+  if not exists (select 1 from katsefet.stock_items where id = v_id) then
+    v_name := case when jsonb_typeof(p->'name') = 'string' then katsefet.tidy_text(p->>'name') end;
+    if v_name is null or length(v_name) not between 2 and 40 then return katsefet.err('invalid', 'name'); end if;
+    if jsonb_typeof(p->'cat') is distinct from 'string' or p->>'cat' not in ('flavor','topping','cup','raw') then return katsefet.err('invalid', 'cat'); end if;
+    v_unit := case when jsonb_typeof(p->'unit') = 'string' then katsefet.tidy_text(p->>'unit') end;
+    if v_unit is null or length(v_unit) not between 1 and 12 then return katsefet.err('invalid', 'unit'); end if;
+    if coalesce(jsonb_typeof(p->'step'), 'null') <> 'null' and not katsefet.is_num(p->'step', 0.01, 1000) then return katsefet.err('invalid', 'step'); end if;
+    if coalesce(jsonb_typeof(p->'min'), 'null') <> 'null' and not katsefet.is_num(p->'min', 0, 99999.99) then return katsefet.err('invalid', 'min'); end if;
+    if coalesce(jsonb_typeof(p->'qty'), 'null') <> 'null' and not katsefet.is_num(p->'qty', 0, 99999.99) then return katsefet.err('invalid', 'qty'); end if;
+    v_step := coalesce((p->>'step')::numeric, 1);
+    v_min := coalesce((p->>'min')::numeric, 0);
+    v_qty := (p->>'qty')::numeric;
+    if exists (select 1 from katsefet.stock_items where (branch_id is null or branch_id = b.id) and cat = p->>'cat' and lower(name) = lower(v_name))
+      then return katsefet.err('exists', 'name'); end if;
+    if (select count(*) from katsefet.stock_items where branch_id = b.id) >= 200 then return katsefet.err('limit'); end if;
+    insert into katsefet.stock_items(id, branch_id, cat, name, unit, step, min, ord)
+      values (v_id, b.id, p->>'cat', v_name, v_unit, v_step, v_min, 10000 + (select count(*) from katsefet.stock_items where branch_id = b.id));
+    insert into katsefet.stock(branch_id, item_id, qty, updated_by, updated_at) values (b.id, v_id, v_qty, m.name, now());
+    insert into katsefet.stock_log(branch_id, item_id, by, kind, after) values (b.id, v_id, m.name, 'new', v_qty);
+    perform katsefet.stock_changed(b, katsefet.sold_out(b.id));
+    v_repeat := false;
+  end if;
+  select item into v_item from katsefet.stock_now(b.id) where id = v_id;
+  return jsonb_build_object('item', v_item, 'repeat', v_repeat, 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
+-- One day by the clock of Israel, 'YYYY-MM-DD', of the last 90. null = today. What to prepare and to order is
+-- the state of this moment, so another day has null there.
+create or replace function public.kz_stock_day(p_token text, p_day text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m katsefet.manager_sessions := katsefet.manager(p_token); v_day date := katsefet.today(); v_a timestamptz; v_z timestamptz; r jsonb; v_now jsonb;
+begin
+  if m.branch_id is null then return katsefet.err('auth'); end if;
+  if p_day is not null then
+    begin
+      if p_day !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return katsefet.err('invalid', 'day'); end if;
+      v_day := p_day::date;
+    exception when others then return katsefet.err('invalid', 'day'); end;
+    if v_day not between katsefet.today() - 89 and katsefet.today() then return katsefet.err('invalid', 'day'); end if;
+  end if;
+  v_a := v_day::timestamp at time zone 'Asia/Jerusalem';
+  v_z := (v_day + 1)::timestamp at time zone 'Asia/Jerusalem';
+  with l as materialized (select g.*, i.name, i.cat, i.unit from katsefet.stock_log g join katsefet.stock_items i on i.id = g.item_id
+      where g.branch_id = m.branch_id and g.at >= v_a and g.at < v_z),
+    q as (select * from l where kind in ('count','set','add','use','out','new','undo'))
+  select jsonb_build_object('day', v_day, 'total', (select count(*) from l),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('at', katsefet.ms(at), 'by', by, 'id', item_id, 'name', name, 'cat', cat, 'unit', unit, 'kind', kind,
+      'before', trim_scale(before), 'after', trim_scale(after)) order by at desc, id desc) from (select * from l order by at desc, id desc limit 1000) x), '[]'),
+    'summary', jsonb_build_object(
+      'people', coalesce((select jsonb_agg(jsonb_build_object('name', by, 'count', n, 'first', katsefet.ms(a), 'last', katsefet.ms(z)) order by z desc)
+        from (select by, count(*) as n, min(at) as a, max(at) as z from l group by by) x), '[]'),
+      -- ended = it was still out when the day ended, or is now
+      'ranOut', coalesce((select jsonb_agg(jsonb_build_object('id', item_id, 'name', name, 'cat', cat, 'at', katsefet.ms(at), 'by', by,
+        'ended', (select after from q z where z.item_id = x.item_id order by z.at desc, z.id desc limit 1) is not distinct from 0) order by at)
+        from (select distinct on (item_id) * from q where after = 0 and before is distinct from 0 order by item_id, at desc, id desc) x), '[]'),
+      'prepared', coalesce((select jsonb_agg(jsonb_build_object('id', item_id, 'name', name, 'cat', cat, 'unit', unit, 'qty', trim_scale(n)) order by cat, name)
+        from (select item_id, name, cat, unit, sum(coalesce(after, 0) - coalesce(before, 0)) as n from l where kind in ('add', 'undo') group by 1, 2, 3, 4) x where n > 0), '[]'))) into r;
+  if v_day = katsefet.today() then
+    select jsonb_build_object('prepare', coalesce(jsonb_agg(item order by ord) filter (where cat in ('flavor','topping')), '[]'),
+      'order', coalesce(jsonb_agg(item order by ord) filter (where cat in ('cup','raw')), '[]')) into v_now
+      from katsefet.stock_now(m.branch_id) where need > 0 and not hidden;
+  else v_now := '{"prepare":null,"order":null}'; end if;
+  return jsonb_set(r, '{summary}', (r->'summary') || v_now) || jsonb_build_object('now', katsefet.ms(clock_timestamp()));
+end $$;
+
 /* ---------- who may do what ---------- */
 
 revoke all on schema katsefet from public, anon, authenticated, service_role;
 revoke all on all tables in schema katsefet from public, anon, authenticated, service_role;
+revoke all on all sequences in schema katsefet from public, anon, authenticated, service_role;
 revoke all on all functions in schema katsefet from public, anon, authenticated, service_role;
 
 revoke all on function public.kz_branch(text), public.kz_send(jsonb), public.kz_order(text), public.kz_login(text, text),
-  public.kz_logout(text), public.kz_board(text, text), public.kz_status(text, text, text), public.kz_set(text, jsonb)
+  public.kz_logout(text), public.kz_board(text, text), public.kz_status(text, text, text), public.kz_set(text, jsonb),
+  public.kz_stock_login(text, text, text), public.kz_stock_logout(text), public.kz_stock(text, text),
+  public.kz_stock_set(text, jsonb), public.kz_stock_add(text, jsonb), public.kz_stock_day(text, text)
   from public, anon, authenticated, service_role;
 grant usage on schema public to anon;
 grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.kz_order(text), public.kz_login(text, text),
-  public.kz_logout(text), public.kz_board(text, text), public.kz_status(text, text, text), public.kz_set(text, jsonb) to anon;
+  public.kz_logout(text), public.kz_board(text, text), public.kz_status(text, text, text), public.kz_set(text, jsonb),
+  public.kz_stock_login(text, text, text), public.kz_stock_logout(text), public.kz_stock(text, text),
+  public.kz_stock_set(text, jsonb), public.kz_stock_add(text, jsonb), public.kz_stock_day(text, text) to anon;
 
 commit;
 
