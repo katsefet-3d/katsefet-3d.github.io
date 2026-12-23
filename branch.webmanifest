@@ -1,0 +1,18 @@
+{
+  "id": "/branch.html",
+  "name": "קצפת, מסך סניף",
+  "short_name": "קצפת סניף",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./branch.html",
+  "scope": "./branch.html",
+  "display": "standalone",
+  "background_color": "#0e0c0d",
+  "theme_color": "#0e0c0d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
