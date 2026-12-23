@@ -1378,7 +1378,7 @@ VIEW.stock={bar:true,
     const h=all().length-a.length;refs.hid.hidden=!h&&!filter.hidden;set(refs.hid,filter.hidden?'בלי המוסתרים':'הצגת מוסתרים ('+h+')');
     refs.none.hidden=!!nodes.size;set(refs.none,S.loaded?'אין פריטים כאלה.':'טוען את המלאי')}};
 
-/* ---------- the morning count ---------- */
+/* ---------- the count at closing ---------- */
 const countRow=k=>{const id=k.slice(2),r={},i0=get(id);
   const inp=el('input',{class:'st-in st-num',id:'ct-'+id,inputmode:'decimal',enterkeyhint:'next',autocomplete:'off',maxlength:8,'aria-label':'כמות, '+i0.name+', '+i0.unit,
     oninput:()=>{const i=get(id),d=draft.get(id);if(inp.value.trim())draft.set(id,{text:inp.value,was:d?d.was:i.qty,at:d?d.at:i.at});else draft.delete(id);draftAt=Date.now();inp.removeAttribute('aria-invalid');set(refs.msg,'');paint()},
@@ -1616,18 +1616,26 @@ const mark=(id,on,quiet,day)=>{const c=checks(),i=c&&c.items.find(x=>x.id===id);
     apply:d=>{const x=d.check&&d.check.day===day&&d.check.items.find(x=>x.id===id);if(x)Object.assign(x,{done:on,by:on?d.name:null,at:on?at:null})},
     done:r=>{if(r.check.day!==day)alert_('יום העבודה כבר התחלף. ״'+text+'״ נרשם ביום הקודם.')}});
   if(quiet)set($('st-say'),text+', הפעולה בוטלה');else offer((on?'סומן: ':'הסימון ירד: ')+text,()=>mark(id,!on,true,day))};
+/* the quick check of the opening: how many are low or sold out, the same items as in "צריך טיפול" of the stock */
+const lowText=()=>{if(!S.loaded)return[0,'טוען את המלאי'];const a=active(),n=a.filter(i=>i.state==='out'||i.state==='low').length,u=a.filter(i=>i.state==='new').length;
+  return[n,n===1?'פריט אחד נמוך או שנגמר.':n?n+' פריטים נמוכים או שנגמרו.':u===a.length?'המלאי עוד לא נספר.':'אין פריטים נמוכים.'+(u?' עוד לא נספרו: '+u+'.':'')]};
+const goLow=()=>{filter={cat:'',state:'',text:'',hidden:false};go('stock')};
 const checkRow=i=>{const r={};let at=-1e9;
-  const tap=()=>{const x=checks().items.find(x=>x.id===i.id);if(performance.now()-at<600)return;at=performance.now();mark(i.id,!x.done)}; /* a double tap counts once */
+  const tap=()=>{const x=checks().items.find(x=>x.id===i.id);if(!x||performance.now()-at<600)return;at=performance.now();mark(i.id,!x.done)}; /* a double tap counts once */
   r.box=el('div',{class:'ck-row'},r.b=el('button',{type:'button',class:'btn ck','data-id':i.id,onclick:tap},el('i',{'aria-hidden':'true'}),el('span',null,el('b',null,i.name),r.by=el('small',{class:'num'}))),
-    i.id==='open:count'?btn('לספירה',()=>go('count'),'',{'aria-label':'מעבר לספירת הבוקר'}):null,i.id==='close:orders'?r.o=el('p',{class:'num'}):null);
+    i.id==='close:count'?btn('לספירה',()=>go('count'),'',{'aria-label':'מעבר לספירת הסגירה'}):null,i.id==='open:low'?btn('לבדיקה',goLow,'',{'aria-label':'מעבר לפריטים הנמוכים במלאי'}):null,
+    i.id==='close:orders'?r.o=el('p',{class:'num'}):null,i.id==='open:low'?r.low=el('p',{class:'num'}):null);
   r.paint=x=>{const busy=S.jobs.some(j=>j.check===i.id),bad=busy&&S.jobBad;r.b.setAttribute('aria-pressed',String(x.done));r.by.classList.toggle('bad',bad);
     set(r.by,bad?'עוד לא נשמר':x.done?x.by+', '+when(x.at):'עוד לא סומן');
-    if(r.o){const n=B.orders.filter(o=>!B.closed(o)).length;r.o.classList.toggle('has',n>0);set(r.o,!n?'אין הזמנות פתוחות.':n===1?'הזמנה אחת עוד פתוחה.':n+' הזמנות עוד פתוחות.')}};
+    if(r.o){const n=B.orders.filter(o=>!B.closed(o)).length;r.o.classList.toggle('has',n>0);set(r.o,!n?'אין הזמנות פתוחות.':n===1?'הזמנה אחת עוד פתוחה.':n+' הזמנות עוד פתוחות.')}
+    if(r.low){const[n,t]=lowText();r.low.classList.toggle('has',n>0);set(r.low,t)}};
   return r};
 VIEW.check={bar:true,shift:true,
   open(b){b.append(refs.day=el('p',{class:'ck-day num'}),refs.two=el('div',{class:'st-two'}),refs.none=el('p',{class:'st-none',role:'status'}))},
   paint(){const c=checks(),no=c?'':shiftNone()||OLDER;refs.none.hidden=!no;set(refs.none,no);refs.day.hidden=refs.two.hidden=!!no;if(no)return;
-    if(!refs.rows){refs.rows=new Map();refs.box={};for(const[l,t]of LISTS){const h={};refs.two.append(h.b=el('section',{class:'st-box ck-box','aria-label':t},el('h3',null,t+', משמרת '+SHIFTS[LISTOF[l]][0],h.n=el('span',{class:'num'})),
+    /* the server got another list while the screen was open: build again, not under the finger */
+    const ids=c.items.map(i=>i.id).join();if(refs.rows&&refs.ids!==ids&&!held&&performance.now()-touched>=B.cfg.settleMs){refs.two.replaceChildren();refs.rows=refs.first=null}
+    if(!refs.rows){refs.ids=ids;refs.rows=new Map();refs.box={};for(const[l,t]of LISTS){const h={};refs.two.append(h.b=el('section',{class:'st-box ck-box','aria-label':t},el('h3',null,t+', משמרת '+SHIFTS[LISTOF[l]][0],h.n=el('span',{class:'num'})),
       c.items.filter(i=>i.list===l).map(i=>{const r=checkRow(i);refs.rows.set(i.id,r);return r.box})));refs.box[l]=h}}
     if(refs.was&&refs.was!==c.day)offer('יום חדש, הרשימות התחילו מחדש.');refs.was=c.day;
     set(refs.day,'הרשימה של יום העבודה '+c.day.slice(8)*1+'/'+c.day.slice(5,7)*1+'. ב־04:00 בלילה היא מתחילה מחדש לבד.');
@@ -1648,9 +1656,11 @@ const hands=()=>{const d=shiftNow();return d&&d.handover||[]},handOf=id=>hands()
 const handWho=h=>(h.shift?'משמרת '+SHIFTS[h.shift][0]+', ':'')+h.by+', '+when(h.at);
 /* the shift of the form: as it was chosen, or as it was when the writing began. Until then it follows the clock */
 const handShift=()=>refs.sh||shiftAt(LATE);
+/* an older handover has the count under its old name */
+const checkName=n=>n==='ספירת בוקר'?'ספירת מלאי':n;
 const handBody=(c,note)=>{const part=(t,a,none)=>el('section',null,el('h4',null,t),el('ul',null,(a.length?a:[none]).map(x=>el('li',{class:'num'},x)))),least=x=>x.need?', לפחות '+amount(x.need,x.unit):'';
   return el('div',{class:'hd-b'},note?el('section',{class:'hd-n'},el('h4',null,'הערה'),el('p',{class:'hd-note'},note)):null,
-    part('מה נשאר פתוח',[...c.tasks.map(t=>t.text+least(t)+(t.worker?' ('+t.worker+')':'')),...LISTS.map(([l,t])=>[t,c.checks.filter(x=>x.list===l)]).filter(x=>x[1].length).map(([t,a])=>'לא סומן ב'+t+': '+a.map(x=>x.name).join(', '))],'הכול סגור.'),
+    part('מה נשאר פתוח',[...c.tasks.map(t=>t.text+least(t)+(t.worker?' ('+t.worker+')':'')),...LISTS.map(([l,t])=>[t,c.checks.filter(x=>x.list===l)]).filter(x=>x[1].length).map(([t,a])=>'לא סומן ב'+t+': '+a.map(x=>checkName(x.name)).join(', '))],'הכול סגור.'),
     part('מה נגמר',c.out,'שום דבר.'),part('מה להזמין מחר',c.order.map(x=>x.name+least(x)),'אין מה להזמין.'))};
 /* the same rules as shift_hand_content on the server, which fills in the saved one */
 const handNow=()=>({tasks:tasks().filter(t=>!t.done),checks:checks().items.filter(i=>!i.done),out:active().filter(i=>i.state==='out').map(i=>i.name),order:active().filter(i=>i.need>0&&!made(i.cat))});
@@ -1748,7 +1758,7 @@ const askNew=()=>{const c=el('select',{class:'st-in'},CATS.map(([v,t])=>el('opti
     name.box,el('div',{class:'st-two2'},el('label',null,'קטגוריה',c),unit.box),el('datalist',{id:'sd-u'},['ק״ג','יח׳','ליטר','חבילה'].map(u=>el('option',{value:u}))),el('div',{class:'st-two2'},step.box,min.box),qty.box,msg,el('button',{type:'submit',class:'btn main'},'הוספה')),name.i)};
 
 /* ---------- the screen ---------- */
-const TABS=[['משמרת',[['tasks','משימות'],['check','פתיחה וסגירה'],['hand','העברת משמרת'],['day','סיכום יום']]],['מלאי',[['stock','מלאי'],['count','ספירת בוקר'],['prep','מה להכין']]]],tab={};
+const TABS=[['משמרת',[['tasks','משימות'],['check','פתיחה וסגירה'],['hand','העברת משמרת'],['day','סיכום יום']]],['מלאי',[['stock','מלאי'],['count','ספירת סגירה'],['prep','מה להכין']]]],tab={};
 for(const[name,a]of TABS){const g=el('div',{class:'st-grp',role:'group','aria-label':name});for(const[v,t]of a)if(VIEW[v]){g.append(tab[v]=btn(t,()=>go(v)));tab[v].append(el('b',{class:'num'}))}
   g.style.flexGrow=g.children.length;$('st-tabs').append(g)}
 const empty=()=>{clearTimeout(planT);if(dayS)clearTimeout(dayS.t);dayS=null;nodes.clear();wasAt.clear();held=skip=false;shown=null;refs={};$('st-body').replaceChildren()};

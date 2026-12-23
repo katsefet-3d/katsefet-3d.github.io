@@ -997,7 +997,7 @@ begin
   return jsonb_build_object('items', v_items, 'topic', 'kz-board-' || b.topic, 'rev', v_rev, 'name', m.name, 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
--- p = {requestId, kind: 'count' (the morning count) | 'update', changes: [{id, one of qty | add | out: true, min, step, hidden}]}.
+-- p = {requestId, kind: 'count' (the count at closing) | 'update', changes: [{id, one of qty | add | out: true, min, step, hidden}]}.
 -- All the changes or none. add works on the quantity of this moment, so two tablets add up. qty null = not counted again.
 -- Taking from an item that was never counted does nothing.
 create or replace function public.kz_stock_set(p_token text, p jsonb) returns jsonb
@@ -1238,10 +1238,11 @@ language sql stable set search_path = '' as $$
 /* ==/6== */
 
 /* ==7 CHECK== helpers */
+-- The stock is counted at closing, so that it is true in the morning. Marks with an id that is no longer here (open:count) are not shown.
 create or replace function katsefet.check_items() returns table(id text, list text, name text, ord int)
 language sql immutable set search_path = '' as $$
-  values ('open:count', 'open', 'ספירת בוקר', 1), ('open:display', 'open', 'ויטרינה', 2), ('open:cash', 'open', 'קופה', 3), ('open:clean', 'open', 'ניקיון', 4),
-    ('close:orders', 'close', 'סגירת הזמנות', 5), ('close:display', 'close', 'ויטרינה', 6), ('close:cash', 'close', 'קופה', 7), ('close:clean', 'close', 'ניקיון', 8) $$;
+  values ('open:low', 'open', 'בדיקה מהירה של פריטים נמוכים', 1), ('open:display', 'open', 'ויטרינה', 2), ('open:cash', 'open', 'קופה', 3), ('open:clean', 'open', 'ניקיון', 4),
+    ('close:orders', 'close', 'סגירת הזמנות', 5), ('close:count', 'close', 'ספירת סגירה', 6), ('close:display', 'close', 'ויטרינה', 7), ('close:cash', 'close', 'קופה', 8), ('close:clean', 'close', 'ניקיון', 9) $$;
 
 -- The lists of a branch on a day: {day, items: [{id, list: 'open' | 'close', name, done, by, at}]}.
 create or replace function katsefet.shift_check_day(p_branch text, p_day date) returns jsonb
