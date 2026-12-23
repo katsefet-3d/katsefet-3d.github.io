@@ -348,8 +348,8 @@ html.tk-open{overflow:hidden}
     <select id="gt-br" aria-describedby="gt-err"><option value="">בחירת סניף</option>
       <optgroup label="ירושלים"><option value="benyehuda">בן יהודה</option><option value="yafo">יפו</option><option value="mahane">מחנה יהודה</option><option value="malha">קניון מלחה</option><option value="hadar">קניון הדר</option><option value="yovel">קריית היובל</option><option value="rova">הרובע היהודי</option><option value="sarei">שרי ישראל</option><option value="cinema">סינמה סיטי</option><option value="ramot">קניון רמות</option><option value="eshkol">רמת אשכול</option><option value="rehavia">רחביה</option><option value="pisgat">קניון פסגת זאב</option><option value="shaul">גבעת שאול</option><option value="kerem">בית הכרם</option><option value="hevron">דרך חברון</option><option value="shefa">קניון רב שפע</option></optgroup>
       <optgroup label="ערים נוספות"><option value="ofakim">אופקים</option><option value="efrat">אפרת</option><option value="ashdod">אשדוד</option><option value="kishon">בית שמש, נחל קישון</option><option value="shaarhair">בית שמש, קניון שער העיר</option><option value="beitar">ביתר עלית</option><option value="bneibrak">בני ברק</option><option value="geva">גבע בנימין</option><option value="shmuel">גבעת שמואל</option><option value="etzion">כפר עציון</option><option value="mevaseret">מבשרת ציון</option><option value="modiin">מודיעין</option><option value="dcity">מישור אדומים, DCITY</option><option value="magic">מישור אדומים, מג׳יק קאס</option><option value="adumim">מעלה אדומים</option><option value="nessziona">נס ציונה</option><option value="gat">קריית גת</option><option value="rehovot">רחובות</option></optgroup></select>
-    <label for="gt-code">קוד הסניף</label>
-    <div class="in"><input id="gt-code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="72" aria-describedby="gt-err" data-1p-ignore data-lpignore="true"><button type="button" class="btn" id="gt-eye" aria-pressed="false" aria-label="הצגת הקוד">הצגה</button></div>
+    <label for="gt-code">קוד הסניף, 5 ספרות</label>
+    <div class="in"><input id="gt-code" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="12" aria-describedby="gt-err" data-1p-ignore data-lpignore="true"><button type="button" class="btn" id="gt-eye" aria-pressed="false" aria-label="הצגת הקוד">הצגה</button></div>
     <p class="err" id="gt-err" role="alert"></p>
     <button type="submit" class="btn main" id="gt-go">כניסה</button>
   </form>
@@ -806,7 +806,7 @@ const error=t=>{set($('gt-err'),t);$('gt-br').removeAttribute('aria-invalid');$(
 const hidePass=()=>{$('gt-code').type='password';$('gt-eye').setAttribute('aria-pressed','false');set($('gt-eye'),'הצגה')};
 $('gt-eye').addEventListener('click',()=>{const v=$('gt-code').type==='password';if(!v)hidePass();else{$('gt-code').type='text';$('gt-eye').setAttribute('aria-pressed','true');set($('gt-eye'),'הסתרה')}});
 let trying=false;
-const WHY={auth:'הקוד לא מתאים לסניף שנבחר. כדאי לבדוק ולנסות שוב.',limit:'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',offline:'אין חיבור לשרת, והקוד לא נבדק. כדאי לבדוק את האינטרנט ולנסות שוב.'};
+const WHY={auth:'הקוד לא מתאים לסניף שנבחר. כדאי לבדוק ולנסות שוב.',limit:'יותר מדי ניסיונות. אפשר לנסות שוב מאוחר יותר.',offline:'אין חיבור לשרת, והקוד לא נבדק. כדאי לבדוק את האינטרנט ולנסות שוב.'};
 $('gt').addEventListener('submit',async e=>{e.preventDefault();if(trying)return;if(!on)return location.reload();
   const br=$('gt-br').value;if(!br){error('צריך לבחור סניף.');$('gt-code').setAttribute('aria-invalid','false');$('gt-br').setAttribute('aria-invalid','true');return $('gt-br').focus()}
   const code=$('gt-code').value.trim();if(!code){error('צריך להקליד את קוד הסניף.');return $('gt-code').focus()}
