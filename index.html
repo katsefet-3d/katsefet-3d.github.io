@@ -19,6 +19,15 @@ const paint=()=>{const dark=own==='dark'||own!=='light'&&q.matches;h.dataset.the
 paint();if(q.addEventListener)q.addEventListener('change',paint);addEventListener('DOMContentLoaded',paint);
 addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('.thm'))return;own=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem(K,own)}catch(x){}paint()})})();
 /* ==/THEME== */
+/* ==A11Y== the accessibility settings, set before the first paint. Both pages keep them together in kz-a11y: z text size, calm less motion, high contrast, links, read plain font.
+   Without a choice the device decides on motion and contrast. On <html>: --z, data-calm, data-high, data-links, data-read, data-big (larger or wider text: layouts with more room). A change sends the event a11y */
+(()=>{const K='kz-a11y',h=document.documentElement,Z=[1,1.15,1.3,1.5],Q={calm:matchMedia('(prefers-reduced-motion:reduce)'),high:matchMedia('(prefers-contrast:more)')};let s={};
+const load=()=>{try{const x=JSON.parse(localStorage.getItem(K));s=x&&typeof x==='object'?x:{}}catch(e){/* no storage: until the page closes */}},get=k=>k==='z'?Z.includes(s.z)?s.z:1:typeof s[k]==='boolean'?s[k]:!!Q[k]&&Q[k].matches;
+const paint=()=>{h.style.setProperty('--z',get('z'));for(const k of['calm','high','links','read'])h.toggleAttribute('data-'+k,get(k));h.toggleAttribute('data-big',get('z')>1||get('read'));dispatchEvent(new Event('a11y'))};
+const keep=()=>{try{if(Object.keys(s).length)localStorage.setItem(K,JSON.stringify(s));else localStorage.removeItem(K)}catch(e){}paint()};
+window.A11Y={sizes:Z,get,set(k,v){s[k]=v;keep()},reset(){s={};keep()}};
+load();paint();for(const k in Q)if(Q[k].addEventListener)Q[k].addEventListener('change',paint);addEventListener('storage',e=>{if(e.key===K||e.key===null){if(e.newValue===null)s={};load();paint()}})})();
+/* ==/A11Y== */
 </script>
 <style>
 :root{
@@ -56,13 +65,13 @@ addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('.thm'))ret
 .thm[aria-checked=true] i{background:var(--pink)}.thm[aria-checked=true] i::before{background:var(--on);transform:translateX(-12px)}
 /* ==/THEME== */
 *,*::before,*::after{box-sizing:border-box}
-html{background:var(--bg);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html{font-size:calc(100%*var(--z,1));background:var(--bg);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 /* room for the fixed bar: --bar the bar itself, --ex the undo strip, --ed the editing line */
 html{--bar:96px;--ex:0px;--ed:0px}
 @media(max-width:699px){html{--bar:146px}}
 html:has(.s3-undo:not([hidden])){--ex:52px}
 html:has(#bk-edit:not([hidden])){--ed:30px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);padding-bottom:calc(var(--bar) + var(--ex) + var(--ed) + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 var(--font);padding-bottom:calc(var(--bar) + var(--ex) + var(--ed) + env(safe-area-inset-bottom))}
 /* room for the notch: borders, so each block keeps its own padding */
 .top,.pk,.main,.s3-bar>div{border:0 solid transparent;border-right-width:env(safe-area-inset-right);border-left-width:env(safe-area-inset-left)}
 .brand{padding-top:env(safe-area-inset-top)}
@@ -147,7 +156,6 @@ button{cursor:pointer;touch-action:manipulation}
 .br-row:disabled{background:var(--off);cursor:not-allowed;color:var(--ink)}
 .br-info{display:grid;gap:2px;margin-top:12px;font-size:.86rem;line-height:1.4;color:var(--muted)}
 @media(min-width:700px){.br-line{grid-column:2/-1;justify-self:start;gap:2px 22px}.top h1{grid-row:span 3!important}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 #s1{min-width:0}
 .s1-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .s1-heat{padding-inline:14px;font-size:.9rem;white-space:nowrap}
@@ -169,7 +177,7 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-lab.out .p{color:var(--err);font-weight:700;letter-spacing:-.02em}
 .s1-lab:has(.s1-chip){padding-top:5px}
 .s1-chips{position:absolute;bottom:calc(100% - 5px);left:50%;transform:translateX(-50%);display:flex;gap:2px}
-.s1-chip{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;font-weight:700;font-style:normal;box-shadow:0 0 0 1px var(--surface)}
+.s1-chip{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:.6875rem;line-height:1;font-weight:700;font-style:normal;box-shadow:0 0 0 1px var(--surface)}
 .s1-chip.v{background:#a5d387;color:#171416}.s1-chip.s{background:#b0ddeb;color:#171416}.s1-chip.n{background:#7a3d12;color:#fff}.s1-chip.g{background:#f4cc6b;color:#171416}
 .s1-find{position:relative;margin-bottom:8px}
 .s1-find input{display:block;width:100%;min-height:48px;border:1.5px solid var(--field);border-radius:99px;background:var(--surface);padding:8px 18px;padding-inline-end:56px;-webkit-appearance:none;appearance:none}
@@ -193,7 +201,7 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-card .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .s1-card .tags li{border-radius:99px;padding:1px 9px;font-size:.8rem;font-weight:600;background:#eceeed;white-space:nowrap}
 .s1-card .tags .v{background:#d3e3b5}.s1-card .tags .s{background:#b0ddeb}.s1-card .tags .n,.s1-card .tags .b{background:#7a3d12;color:#fff}.s1-card .tags .g{background:#f8e4b7}
-.s1-lab .q{position:absolute;bottom:calc(100% + 11px);left:50%;transform:translateX(-50%);min-width:32px;padding:1px 7px;border-radius:99px;background:var(--ink);color:var(--inv);font-size:12px;line-height:1.35}
+.s1-lab .q{position:absolute;bottom:calc(100% + 11px);left:50%;transform:translateX(-50%);min-width:32px;padding:1px 7px;border-radius:99px;background:var(--ink);color:var(--inv);font-size:.75rem;line-height:1.35}
 .s1-legend{position:absolute;top:8px;inset-inline:0;margin:auto;width:fit-content;display:flex;align-items:center;gap:7px;background:var(--surface);border-radius:99px;padding:4px 14px;font-size:.8rem;pointer-events:none}
 .s1-legend i{width:104px;height:10px;border-radius:99px}
 .s1-card{position:absolute;z-index:3;inset-inline:8px;bottom:8px;background:var(--surface);border-radius:var(--r-m);box-shadow:var(--shadow);padding:10px 12px 12px;font-size:.88rem;line-height:1.35}
@@ -411,7 +419,7 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .bk-open.bad b{background:var(--err);color:var(--inv)}
 .bk-open.bump b{animation:bk-bump .5s}
 @keyframes bk-bump{40%{transform:scale(1.35)}}
-.s3-bar .bk-edit{display:block;max-width:none;padding-block:4px;background:var(--pink);font-size:.92rem;line-height:22px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s3-bar .bk-edit{display:block;max-width:none;padding-block:4px;background:var(--pink);font-size:.92rem;line-height:1.375rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .bk-hd .btn,.bk-acts .btn{padding-inline:12px;font-size:.92rem;line-height:1.2}
 .bk-hd .btn{flex:none}
@@ -570,11 +578,91 @@ html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
 @keyframes sp-fade{from{opacity:0}}
 .sp-on dialog{opacity:0}.sp-on dialog::backdrop{opacity:0}
 .sp-off dialog,.sp-off dialog::backdrop{transition:opacity .3s}
-@media(prefers-reduced-motion:reduce){#sp{transition:opacity .3s!important}#sp.now{transition-duration:.1s!important}}
+/* ==A11Y== the button, the menu, the statement and what the choices change */
+/* high contrast: the same roles again, text at 7:1 */
+:root[data-theme=light][data-high]{--ink:#000;--on:#000;--muted:#2b2729;--bg:#fff;--panel:#fff;--line:#6b6366;--edge:#171416;--field:#000;--focus:#000;--pink-edge:#5a1c3c;--off-ink:#3a3539;--track:#4a4549;--good:#0b3a24;--good-dot:#0b5a38;--err:#7d0022;--warn:#4d2900;--warn-ink:#4d2900;--st-new:#6b6366;--shadow:0 0 0 1.5px #6b6366}
+:root[data-theme=dark][data-high]{--on:#000;--muted:#efe9eb;--bg:#000;--surface:#0e0c0d;--head:#0e0c0d;--panel:#000;--line:#a39a9e;--edge:#e0d9dc;--field:#e0d9dc;--off:#1c191a;--off-ink:#d6cfd2;--track:#6b6366;--good:#c6f0ab;--good-dot:#c6f0ab;--err:#ffc4be;--warn:#ffe08a;--warn-ink:#ffe9b0;--shadow:0 0 0 1.5px #a39a9e}
+#a11,.skip,.a11-foot{--a11-t:var(--ink);--a11-b:var(--surface);--a11-k:var(--track)}
+[data-links]{--a11-t:var(--ink)}
+.a11-open{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 14px;border-color:var(--ink);font-size:.92rem;line-height:1.2;white-space:nowrap}
+.a11-open.in{float:left;width:44px;padding:0;justify-content:center;margin:0 10px 6px 0}.bk-hd .a11-open.in{float:none;margin:0;padding:0}
+#a11 .btn{border-radius:12px}#a11 .thm i{width:44px;height:26px}#a11 .thm i::before{width:20px;height:20px}#a11 .thm[aria-checked=true] i::before{transform:translateX(-18px)}
+@media(max-width:699px){.tools .thm span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:420px){.slogan .en{white-space:normal}}
+.a11-foot{max-width:1280px;margin:auto;padding:0 16px 20px}.a11-foot .a11-st{border-top:1px solid var(--line)}.a11-foot .a11-say{max-width:70ch}
+.a11-open svg{flex:none}
+#a11{overflow-wrap:anywhere}
+.a11-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#a11 .a11-hd h2{margin:0;font-size:1.5rem;line-height:1.25}#a11 h2:focus{outline:none}
+#a11 h3{margin:0 0 6px;font-size:1.06rem;line-height:1.3}
+#a11 .btn{min-height:48px}
+.a11-z{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+[data-big] .a11-z{grid-template-columns:repeat(2,minmax(0,1fr))}
+#a11 .a11-z .btn{padding:4px 2px;border-radius:12px;line-height:1.2}
+#a11 .a11-z [aria-pressed=true]{background:var(--pink);border-color:var(--on);box-shadow:0 0 0 1px var(--on);color:var(--on)}
+.a11-l{display:grid;gap:8px;margin:14px 0}
+.a11-sw,#a11 .thm{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;border:2px solid var(--edge);border-radius:12px;background:var(--a11-b);color:var(--a11-t);font:inherit;font-weight:600;line-height:1.25;text-align:start;white-space:normal;cursor:pointer}
+.a11-sw small{display:block;font-size:.9rem;font-weight:400}
+.a11-sw i{flex:none;width:44px;height:26px;padding:3px;border-radius:99px;background:var(--a11-k)}
+.a11-sw i::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#fff}
+.a11-sw[aria-checked=true] i{background:var(--pink);box-shadow:inset 0 0 0 2px var(--on)}.a11-sw[aria-checked=true] i::before{background:var(--on);transform:translateX(-18px)}
+#a11-r{width:100%}
+.a11-st{margin-top:12px}
+.a11-st summary{min-height:48px;padding-inline:4px;display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px;list-style:none}
+.a11-st summary::-webkit-details-marker{display:none}
+.a11-st summary::before{content:"";width:8px;height:8px;flex:none;border:solid;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.a11-st[open] summary::before{transform:translateY(2px) rotate(225deg)}
+.a11-say{display:grid;gap:8px;font-size:1rem;line-height:1.5}.a11-say p{color:inherit}
+.a11-say a{display:inline-block;padding-block:4px;color:inherit}
+.skip{position:fixed;z-index:90;top:8px;inset-inline-start:8px;padding:12px 18px;border-radius:12px;background:var(--a11-t);color:var(--a11-b);font-weight:700;outline-offset:2px}
+.skip:not(:focus){clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
+/* the choices */
+[data-calm] *,[data-calm] *::before,[data-calm] *::after,[data-calm] ::backdrop{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+[data-calm] #sp{transition:opacity .3s!important}[data-calm] #sp.now{transition-duration:.1s!important}
+[data-read] *{font-family:Arial,"Arial Hebrew","Noto Sans Hebrew",sans-serif!important;font-stretch:normal!important;letter-spacing:.035em!important;word-spacing:.12em!important}
+[data-read] body{line-height:1.6}
+[data-links] :is(a,button,summary,select,input),[data-links] label:has(input[type=radio]){outline:2px solid var(--a11-t);outline-offset:1px}
+[data-links] :is(a,button,summary),[data-links] label:has(input[type=radio]){text-decoration:underline;text-underline-offset:3px}
+[data-links] :is(a,button,summary,select,input,div):focus-visible,[data-links] label:has(input:focus-visible),[data-high] :focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+:is([data-links],[data-high]) :is(.s1-stage,.s2-stage,#od-bar button):focus-visible{outline-offset:-5px}
+/* on pink, mint and yellow */
+[data-high] :is(.br-row[aria-current=true],.s2-opt:has(input:checked),.s2-form button[aria-pressed=true],.rc button[aria-pressed=true],.vs-all,.save,.od-time.ready){--good:#0b3a24;--err:#6d0022}
+[data-high] .bk-open:not(.has,.bad) b{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--edge)}
+[data-high] .s2-tog[aria-pressed=true] i{background:#000!important;color:#fff!important}
+/* larger or wider text: fewer columns, words may break into lines, the bars stay low */
+[data-big] :is(.btn,h2,.thm,.kosher,.slogan,.slogan .en,.hd2 .en,.hd2 h2,.s1-pager p,.s2-data #s2-price,.s3-why li>b,.s3-info dd,.s1-card .hd .muted,.s1-card .tags li,.s1-tag,.bk-row span,.wo :is(s,b),.vs-sum>span,.nw,.br-st strong){white-space:normal}
+[data-big] .s1-flat .s1-labels{grid-template-columns:repeat(auto-fill,minmax(min(9rem,100%),1fr))}
+[data-big] .s1-labels li{transform:none!important}
+[data-big] .s1-lab{letter-spacing:0;overflow-wrap:anywhere}
+[data-big] .s1-chip{width:1.15rem;height:1.15rem;font-size:.8rem}
+[data-big] .s1-lab :is(.s1-chips,.q){position:static;transform:none}[data-big] .s1-lab:has(.s1-chip){padding-top:2px}[data-big] .s1-lab .s1-chip{box-shadow:none}
+[data-big] .s1-flat .s1-labels:not(:has(li:not([hidden]))){min-height:0}
+[data-big] .s1-none{position:static;transform:none;margin:8px auto}
+[data-big] :is(#s3-dlg .s3-foot,.bk-foot){position:static}
+[data-big] .s3-bar dt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-big] .s3-bar :is(.btn,.s3-undo){line-height:1.15}
+[data-big] .s3-bar .btn{padding-block:4px}
+[data-big] :is(.s1-bar,.s2-bar,.bk-hd,.vs,.s3-tot,.bk-row,.s3-info dl div){flex-wrap:wrap}
+[data-big] .s2-top{grid-template-columns:minmax(0,1fr) 11rem}
+@media(min-width:1000px){[data-big] .pk ul{display:flex}[data-big] .pk button{padding-inline:18px}}
+@media(min-width:1000px) and (max-width:1399px){[data-big] .s2-top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:699px){
+  [data-big] :is(.s2-top,.s2-free,.s2-tops,.s3-cmp,.rc ul,.bk-acts,.s1-card dl){grid-template-columns:minmax(0,1fr)}
+  [data-big] :is(.s2-opts,.s3-seg,.s1-filt){grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-big] .top{grid-template-columns:auto minmax(0,1fr)}[data-big] .kosher.stamp{grid-column:1/-1;width:fit-content;flex-direction:row}
+  [data-big] .br-line{grid-template-columns:minmax(0,1fr)}
+  [data-big] .tools{flex-wrap:wrap}[data-big] .top .demo{flex:1 0 100%}
+  [data-big] :is(.s1-bar,.s2-bar) .hd2{flex-basis:100%}
+  [data-big] .s3-bar dl{gap:12px}[data-big] .s3-bar dd{font-size:1.02rem}[data-big] .s3-bar .s3-row{gap:8px 10px}[data-big] .bk-open{padding-inline:10px 6px}
+  [data-big] .s2-stage{height:340px}
+  [data-big] .s3-slot{grid-row:auto;grid-template-rows:none}
+}
+@media print{.a11-open,.skip,.a11-foot{display:none!important}}
+/* ==/A11Y== */
 </style>
 <noscript><style>#sp{display:none}</style></noscript>
 </head>
 <body>
+<a class="skip" href="#main">דילוג לתוכן</a>
 <div id="sp" aria-hidden="true"><svg viewBox="28 26 144 92"><g transform="translate(100 52) scale(1.14) skewX(-7.4) translate(0 -17)" fill="none" stroke="#fff" stroke-width="9.8" stroke-linecap="round" stroke-linejoin="round"><g class="sp-w"><path transform="translate(32.750)" d="M2 3C13 1.500 24 2.500 24 12 24 19 20 23 15 26M4 16V41"/><path transform="translate(2.250)" d="M2 2 22 32H1M23 2C23 10 20 15 14 18"/><path transform="translate(-28.250)" d="M13 18C6 18 2 14 2 9.500 2 4 7 2 13 2 21 2 25 6 25 13V21C25 29 20 33 12 33H1"/><path transform="translate(-58.750)" d="M1 2H13C21 2 24 6 24 13V33M7 3V24C7 30 4 32-2 32"/></g></g><circle cx="112" cy="93" r="7.4" fill="#fcef31"/><circle cx="88" cy="93" r="7.4" fill="#fcb2ce"/><circle cx="100" cy="107.500" r="7.4" fill="#a5d387"/></svg><p>לונה פארק של טעמים</p></div>
 <script>
 /* the opening screen leaves about a second after it is first seen, or later, once the page and its first pictures are ready. A touch or a key skips it and does nothing else */
@@ -602,7 +690,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </svg></h1>  <p class="slogan">לונה פארק של טעמים <span class="en" lang="en">Luna Park of Flavors</span></p>
   <p class="kosher stamp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>כשר למהדרין</p>
   <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state" role="status"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span><p class="od-eta" id="br-live" hidden></p></div>
-  <div class="tools"><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg>מצב כהה<i aria-hidden="true"></i></button></div>
+  <div class="tools"><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
 </div></header>
 <dialog class="s3-dlg br-dlg" id="br-dlg" aria-labelledby="br-h" aria-describedby="br-d">
   <h2 id="br-h" tabindex="-1">מאיזה סניף מזמינים?</h2>
@@ -618,7 +706,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   <h2 id="pk-h" tabindex="-1"></h2><p id="pk-d"></p>
   <div class="s3-foot"><button type="button" class="btn primary" id="pk-stay">להישאר</button><button type="button" class="btn" id="pk-go">לעבור ולמחוק</button></div>
 </dialog>
-<main class="main">
+<main class="main" id="main">
 <section id="s1" aria-label="ויטרינת הטעמים">
   <div class="s1-bar">
     <div class="hd2"><span class="en" lang="en" aria-hidden="true">Flavors</span><h2>הטעמים</h2></div>
@@ -743,7 +831,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     <div class="s3-row">
       <dl><div><dt class="ill" id="s3-b-src">מחירי איסוף מהסניף, להשוואה מחירי וולט</dt><dd class="num" id="s3-b-price"></dd></div><div id="s3-b-sc"><dt>ציון</dt><dd class="num" id="s3-b-score"></dd></div></dl>
       <span class="sr" id="s3-b-why"></span>
-      <button type="button" class="btn bk-open" id="bk-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4z"/><path d="M8.500 8V7a3.500 3.500 0 0 1 7 0v1"/></svg>הסל<b class="num" id="bk-n">0</b></button>
+      <button type="button" class="btn bk-open" id="bk-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4z"/><path d="M8.500 8V7a3.500 3.500 0 0 1 7 0v1"/></svg>הסל<b class="num" id="bk-n" aria-hidden="true">0</b></button>
       <div class="s3-go">
         <button type="button" class="btn primary" id="s3-add" aria-describedby="s3-b-why">הוסף להזמנה</button>
         <button type="button" class="btn" id="s3-order" aria-haspopup="dialog" aria-describedby="s3-b-why">סיכום והזמנה</button>
@@ -775,8 +863,56 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </dialog>
 </section>
 </main>
+<footer class="a11-foot"><details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details></footer>
+<!-- ==A11Y== the menu and the statement. Every .a11-open opens it, also those that the script puts in the dialogs -->
+<dialog id="a11" class="s3-dlg" aria-labelledby="a11-h">
+  <div class="a11-hd"><h2 id="a11-h" tabindex="-1">נגישות</h2><button type="button" class="btn" id="a11-x">סגירה</button></div>
+  <div role="group" aria-labelledby="a11-zh"><h3 id="a11-zh">גודל הטקסט</h3><div class="a11-z" id="a11-z"></div></div>
+  <div class="a11-l"><button type="button" class="a11-sw" role="switch" aria-checked="false" data-k="high"><span>ניגודיות גבוהה<small>צבעים חזקים וקווים ברורים</small></span><i aria-hidden="true"></i></button><button type="button" class="a11-sw" role="switch" aria-checked="false" data-k="calm"><span>הפחתת אנימציות<small>בלי תנועה ובלי קפיצות</small></span><i aria-hidden="true"></i></button><button type="button" class="a11-sw" role="switch" aria-checked="false" data-k="links"><span>הדגשת קישורים וכפתורים<small>מסגרת וקו תחתון</small></span><i aria-hidden="true"></i></button><button type="button" class="a11-sw" role="switch" aria-checked="false" data-k="read"><span>גופן קריא<small>אותיות פשוטות ומרווחות</small></span><i aria-hidden="true"></i></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
+  <button type="button" class="btn" id="a11-r">איפוס</button>
+  <p class="sr" id="a11-m" role="status"></p>
+  <details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details>
+</dialog>
+<!-- ==/A11Y== -->
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="live.js?v=afbddde3"></script>
+<script>
+/* ==A11Y== the menu, the buttons that open it, the statement */
+{
+/* who to turn to about accessibility. Empty: the staff of the branch. Filled: shown in the statement as links */
+const CONTACT={name:'',phone:'',email:''};
+const $=id=>document.getElementById(id),A=window.A11Y,dlg=$('a11'),seen=n=>!!n&&n.isConnected&&n.getClientRects().length>0&&!n.closest('[inert]');let from=null;
+const add=(p,tag,t,o)=>{const n=document.createElement(tag);if(t)n.textContent=t;Object.assign(n,o);p.append(n);return n};
+document.querySelectorAll('.a11-say').forEach(b=>{
+  add(b,'p','אנחנו רוצים שלכל אחד יהיה נוח להשתמש בדף הזה.');
+  add(b,'p','מה הותאם: תפריט נגישות עם טקסט גדול עד 150%, ניגודיות גבוהה, הפחתת אנימציות, הדגשת קישורים וכפתורים וגופן קריא. אפשר להפעיל את הדף במקלדת, ויש תוויות לקורא מסך.');
+  add(b,'p','מה עוד חסר: התצוגות התלת ממדיות הן תמונות, וקורא מסך לא מתאר אותן. מה שבחרתם, המחיר והאלרגנים כתובים לידן. בטקסט גדול או בגופן קריא הטעמים מוצגים כרשימה במקום ויטרינה.');
+  add(b,'p','הדף נבדק בכלים אוטומטיים ובמקלדת. הוא עוד לא נבדק בידי מומחה נגישות, ולכן ייתכן שנשארו בעיות.');
+  const p=add(b,'p',CONTACT.phone||CONTACT.email?'נתקלתם בבעיה? אפשר לפנות '+(CONTACT.name?'אל '+CONTACT.name:'אלינו')+': ':'נתקלתם בבעיה? אפשר לפנות לצוות הסניף.');
+  if(CONTACT.phone)add(p,'a',CONTACT.phone,{href:'tel:'+CONTACT.phone.replace(/[^+\d]/g,''),dir:'ltr'});if(CONTACT.phone&&CONTACT.email)p.append(', ');if(CONTACT.email)add(p,'a',CONTACT.email,{href:'mailto:'+CONTACT.email,dir:'ltr'});
+  add(b,'p','עודכן: דצמבר 2026.')});
+const sizes=A.sizes.map(z=>add($('a11-z'),'button',z===1?'רגיל':Math.round(z*100)+'%',{type:'button',className:'btn',onclick(){A.set('z',z)}}));
+const paint=()=>{sizes.forEach((b,i)=>b.setAttribute('aria-pressed',String(A.sizes[i]===A.get('z'))));dlg.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-checked',String(A.get(b.dataset.k))))};
+dlg.querySelectorAll('[data-k]').forEach(b=>{b.onclick=()=>A.set(b.dataset.k,!A.get(b.dataset.k))});
+addEventListener('a11y',()=>{$('a11-m').textContent='';paint()});paint();
+$('a11-r').onclick=()=>{A.reset();$('a11-m').textContent='הגדרות הנגישות אופסו.'};
+/* behind an open dialog nothing can be reached, so each one gets a button of its own */
+const icon=()=>{const b=document.querySelector('.a11-open').cloneNode(true);b.classList.add('in');b.lastChild.className='sr';return b};
+for(const d of document.querySelectorAll('.s3-dlg:not(#a11)')){const t=d.querySelector('.bk-hd');if(t)t.append(icon());else d.prepend(icon())}
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.a11-open');if(!b||dlg.open)return;from=b;$('a11-m').textContent='';dlg.showModal();dlg.scrollTop=0;$('a11-h').focus()});
+$('a11-x').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>{if(dlg.open)return;const f=[from,...document.querySelectorAll('dialog[open] .a11-open,.a11-open')].find(seen);from=null;if(f)f.focus({preventScroll:true})});
+let down=null;dlg.addEventListener('pointerdown',e=>{down=e.target});
+dlg.addEventListener('click',e=>{if(e.target!==dlg||down!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()});
+dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key!=='Tab')return;const b=[...dlg.querySelectorAll('button,summary,a')].filter(seen),i=b.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===b.length-1){e.preventDefault();b[e.shiftKey?b.length-1:0].focus()}});
+/* to the content. It takes the focus only for this, so a tap beside a button never moves it */
+document.querySelector('.skip').onclick=e=>{e.preventDefault();const m=[...document.querySelectorAll('#main')].find(seen);if(!m)return;if(!m.hasAttribute('tabindex')){m.tabIndex=-1;m.addEventListener('blur',()=>m.removeAttribute('tabindex'),{once:true})}m.focus({preventScroll:true});m.scrollIntoView({block:'start'})};
+/* with large text the bottom bar has its own height, so the page asks how much room to leave */
+const h=document.documentElement,bar=$('s3-bar'),room=()=>{const big=h.hasAttribute('data-big');for(const[k,v]of[['--bar',bar.offsetHeight+10+'px'],['--ex','0px'],['--ed','0px']])if(big)h.style.setProperty(k,v);else h.style.removeProperty(k)};
+if(window.ResizeObserver)new ResizeObserver(room).observe(bar);addEventListener('a11y',room);room();
+}
+/* ==/A11Y== */
+</script>
 <script>
 (()=>{'use strict';
 const G={};
@@ -920,8 +1056,7 @@ G.branchHours=(b,date=new Date())=>{const t=+date,w=_wall(t),today=w-w%DAY,st=G.
   const fri=new Date(today).getUTCDay()===5;
   return out(T,'מ־'+clock(s.a)+(s.about&&!fri?' בערך, אחרי צאת השבת':'')+(s.sure?(s.about&&!fri?',':'')+' עד '+clock(s.z)+(s.about&&fri?' בערך, לקראת שבת':''):', והסגירה '+s.by)+(t>=s.z?next:''))};
 G.ils=a=>{const s=Math.abs(a);return (a<0?'\u2212':'')+Math.floor(s/100)+'.'+String(s%100).padStart(2,'0')+' ₪'};
-const _rm=matchMedia('(prefers-reduced-motion: reduce)');
-G.reduced=()=>_rm.matches;
+G.reduced=()=>document.documentElement.hasAttribute('data-calm'); /* the device or the accessibility menu */
 const _ev={};
 G.on=(e,f)=>{(_ev[e]=_ev[e]||[]).push(f)};
 G.emit=(e,d)=>{(_ev[e]||[]).forEach(f=>f(d))};
@@ -1446,8 +1581,8 @@ E.createView=(canvas,opts={})=>{if(!gl)return null;
     matrices(w/h);shDirty=true;draw(a,b,true);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,0,cv.height-b,a,b,0,0,w,h);return gl.isContextLost()?null:c}}
   finally{cv.width=W;cv.height=H;if(!lost&&!gl.isContextLost())shadowMap(1024)}};
  v._frame=(dt,now,gap)=>{if(!v.w)return v._need=false;if(!compiled()){for(const f of dr)f();return v._need=true}v._need=false;let more=false;
-  if(fly){if(fly.t0===null)fly.t0=now;const t=clamp((now-fly.t0)/fly.ms,0,1),k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;mixCam(fly.a,fly.b,k);if(t>=1)land();else more=true}
-  else if(!ptrs.size&&(vy||vp)){turn(vy*dt,vp*dt);const d=Math.exp(-6*dt);vy*=d;vp*=d;if(Math.abs(vy)+Math.abs(vp)<.02)vy=vp=0;else more=true}
+  if(fly){if(fly.t0===null)fly.t0=now;const t=G.reduced()?1:clamp((now-fly.t0)/fly.ms,0,1),k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;mixCam(fly.a,fly.b,k);if(t>=1)land();else more=true}
+  else if(!ptrs.size&&(vy||vp)&&!G.reduced()){turn(vy*dt,vp*dt);const d=Math.exp(-6*dt);vy*=d;vp*=d;if(Math.abs(vy)+Math.abs(vp)<.02)vy=vp=0;else more=true}
   for(const f of fr)if(f(dt,now)){more=true;shDirty=true}
   /* while moving, a slow device draws fewer pixels; the last frame of every movement is sharp again */
   const busy=more||(moved&&ptrs.size>0);if(!busy)ran=false;else if(!ran){ran=true;slow=17;q=Math.min(1,q*1.12)}else if(gap&&gap<250){slow+=(gap-slow)*.2;if(slow>23&&q>.5){q=Math.max(.5,q*.82);slow=17}}
@@ -1506,6 +1641,8 @@ const RAMP=['#fff0c2','#fdc373','#f0805a','#bd3d78','#5a1a7e'];
 const ramp=t=>{t=Math.max(0,Math.min(1,t))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(t)),k=t-i;return'#'+[1,3,5].map(j=>Math.round(parseInt(RAMP[i].substr(j,2),16)*(1-k)+parseInt(RAMP[i+1].substr(j,2),16)*k).toString(16).padStart(2,'0')).join('')};
 const heatCol=f=>ramp((f.sold-lo)/(hi-lo||1));
 let heat=false,focus=null,opener=null,view=null;
+/* a plain list of the flavours: without WebGL, and with larger or wider text, which has no room on the pans */
+const plain=()=>!view||document.documentElement.hasAttribute('data-big');
 /* [class, letter on the tub, full wording] */
 const tags=f=>{const has=a=>f.allergens.includes(a);return[f.kind==='parve'?['v','פ','פרווה']:['d','','חלבי'],f.sorbet&&['s','ס','סורבה'],has('אגוזים')&&['n','א','מכיל אגוזים'],has('בוטנים')&&['b','','מכיל בוטנים'],has('גלוטן')&&['g','ג','מכיל גלוטן']].filter(Boolean)};
 /* twelve labels, one per pan; paint() gives them the flavours of the current page */
@@ -1517,8 +1654,8 @@ const cost=f=>{const g=G.flavorGroup(G.getBuild());return!g||g.extra!=null||g.pr
 const paint1=(b,i)=>{const f=shown[i];b._li.hidden=!f;if(!f){b.dataset.id='';return}
  const ok=G.available(f),t=tags(f),c=cost(f),st=ok?c==null?'':G.ils(c):'נגמר היום';b.dataset.id=f.id;b.classList.toggle('out',!ok);
  b.setAttribute('aria-label',[f.name,st,...t.map(x=>x[2]),heat&&'נמכרו היום '+f.sold].filter(Boolean).join(', '));b.setAttribute('aria-expanded',String(focus===f.id));
- b.replaceChildren(...[el('span',{class:'s1-chips'},t.filter(x=>x[1]).map(x=>el('i',{class:'s1-chip '+x[0]},x[1]))),el('span',{class:'n'},f.name),st&&el('span',{class:'p num'},st),heat&&el('span',{class:'q num'},f.sold)].filter(Boolean));
- b.style.borderColor=heat&&!view?heatCol(f):''},paint=()=>labs.forEach(paint1);
+ b.replaceChildren(...[el('span',{class:'s1-chips','aria-hidden':'true'},t.filter(x=>x[1]).map(x=>el('i',{class:'s1-chip '+x[0]},x[1]))),el('span',{class:'n'},f.name),st&&el('span',{class:'p num'},st),heat&&el('span',{class:'q num'},f.sold)].filter(Boolean));
+ b.style.boxShadow=heat&&plain()?'inset 0 -7px 0 '+heatCol(f):''},paint=()=>labs.forEach(paint1);
 const fbs=FILT.map(x=>el('button',{type:'button',class:'btn','aria-pressed':String(x===filt),onclick:()=>{filt=x;turnTo(0);if(found)tell()}},x[1]+' ',el('span',{class:'num'})));
 $('s1-filt').append(...fbs);
 const prevB=$('s1-prev'),nextB=$('s1-next');
@@ -1576,7 +1713,9 @@ G.on('branch',ill);
 const fit=keep=>{const off=!G.flavorGroup(G.getBuild());if(off===root.hidden)return;const a=keep&&document.activeElement,y=a&&a.getBoundingClientRect().top;
  if(off&&focus)close(false);root.hidden=off;if(a)scrollBy({top:a.getBoundingClientRect().top-y,behavior:'instant'})};
 G.on('product',()=>{if(focus)close(false);ill();paint();fit(false)});G.on('build',({meta})=>{if(meta.from!=='product')fit(true)});
-if(!E.supported){refresh(0);root.classList.add('s1-flat');stage.removeAttribute('tabindex');stage.setAttribute('aria-label','רשימת הטעמים');$('s1-help').textContent='לחיצה על טעם פותחת פרטים.';return}
+const NAMED=stage.getAttribute('aria-label'),HELP=$('s1-help').textContent,shape=()=>{const f=plain();if(f===root.classList.contains('s1-flat'))return;root.classList.toggle('s1-flat',f);if(f)stage.removeAttribute('tabindex');else stage.tabIndex=0;
+ stage.setAttribute('aria-label',f?'רשימת הטעמים, עד 12 טעמים בעמוד':NAMED);$('s1-help').textContent=f?'לחיצה על טעם פותחת פרטים.':HELP;paint();if(view)view.resize()};
+if(!E.supported){refresh(0);shape();return}
 /* scene: a stepped, gently concave marble counter */
 const R=22,arc=(s,z,y)=>{const a=s/R;return[(R-z)*Math.sin(a),y,R-(R-z)*Math.cos(a)]},M=E.mesh,END=3.16;
 const UP=.26; /* extra height of the back step: room for its labels and tags */
@@ -1605,7 +1744,7 @@ const lidMesh=(()=>{const L=[[.012,.012],[0,.03],[.012,.052],[.05,.062],[.38,.07
  return M.merge([{mesh:top},{mesh:M.box(.14,.02,D-.7,.008),pos:[0,.068,0]},{mesh:M.tube([[0,.05,-.2],[0,.15,-.17],[0,.17,-.08],[0,.17,.08],[0,.15,.17],[0,.05,.2]],.028,{seg:10})}])})();
 const home0={target:[0,.40,.05],yaw:0,pitch:.74,shift:[0,0]},FOV=22,tanF=Math.tan(FOV*Math.PI/360);
 view=E.createView(stage.querySelector('canvas'),{...home0,dist:16,fov:FOV,controlEl:stage,rotateSpeed:.6,softness:.10,light:[-.45,.86,.40],limits:{yaw:[-.6,.6],pitch:[.42,1.2],dist:[4,30]},
- onTap:n=>{if(n)choose(n.data)},onResize:layout});
+ onTap:n=>{if(n&&!plain())choose(n.data)},onResize:layout});
 const add3=(m,mat,o)=>view.add(m,{mat,...o});
 const marble={kind:'marble',color:'#f6f2ee',accent:'#cdc6c8',rough:.28,spec:.35},steel={kind:'metal',color:'#dfe2e3',rough:.3},well={kind:'metal',color:'#b9bfc1',rough:.5};
 add3(sweep([[2.02,-.46],[2.02,.07],[2.34,.07],[2.34,-.80],[2.26,-.80]],.07),marble);
@@ -1645,7 +1784,7 @@ view.onDraw(()=>marks.forEach((m,i)=>{const c=view.project(m.at,m.c),a=view.proj
 $('s1-in').addEventListener('click',()=>view.zoomBy(.8));$('s1-out').addEventListener('click',()=>view.zoomBy(1.25));
 $('s1-reset').addEventListener('click',()=>{if(focus)close(false);else view.reset(600)});
 stage.addEventListener('keydown',e=>{if(e.target!==stage)return;const s={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(s){e.preventDefault();view.rotateBy(...s)}else if(e.key==='+'||e.key==='=')view.zoomBy(.85);else if(e.key==='-')view.zoomBy(1.18)});
-view.resize();
+view.resize();shape();addEventListener('a11y',shape);
 })();
 (()=>{
 const E=G.engine,M=E.mesh,$=i=>document.getElementById(i),stage=$('s2-stage'),canvas=stage.querySelector('canvas');
@@ -1737,7 +1876,7 @@ G.kit={memo,rnd,TIP,K,WHITE,GOLD,coneH,dishH,coneMesh,dishMesh,plate,holder,spoo
 const context=(v,parent,live)=>{const c={v,root:v.add(null,{parent}),live,wait:0,state:{},tw:[]},calm=()=>!live||G.reduced(),forget=n=>{c.tw=c.tw.filter(t=>t.n!==n)};
   c.drop=(n,{h=5,wait=0,amp=.17}={})=>{if(calm())return;forget(n);const s=typeof n.scale==='number'?[n.scale,n.scale,n.scale]:n.scale.slice(),p=n.pos.slice();c.tw.push({n,s,p,h,amp,wait:wait+c.wait,t0:null});n.pos=[p[0],p[1]+h,p[2]]};
   c.leave=n=>{forget(n);if(calm()){v.remove(n);return}c.tw.push({n,s:typeof n.scale==='number'?[n.scale,n.scale,n.scale]:n.scale.slice(),p:n.pos.slice(),out:true,wait:0,t0:null})};return c};
-const tween=(c,now)=>{for(const t of c.tw.slice()){if(t.t0===null)t.t0=now+t.wait;const e=Math.max(0,now-t.t0),{n,s,p}=t;if(!t.out)n.visible=now>=t.t0;
+const tween=(c,now)=>{for(const t of c.tw.slice()){if(t.t0===null)t.t0=now+t.wait;const calm=G.reduced(),e=calm?1e9:Math.max(0,now-t.t0),{n,s,p}=t;if(!t.out)n.visible=calm||now>=t.t0;
     if(t.out){const k=e/190;if(k>=1){c.v.remove(n);c.tw.splice(c.tw.indexOf(t),1)}else{n.scale=s.map(x=>x*(1-k*k));n.pos=[p[0],p[1]+.7*k,p[2]]}continue}
     const f=e/430;if(f<1){n.pos=[p[0],p[1]+t.h*(1-f*f),p[2]];continue}
     const q=(e-430)/620,a=q<1?t.amp*Math.exp(-3.6*q)*Math.cos(13*q):0;n.pos=p.slice();n.scale=[s[0]*(1+a/2),s[1]*(1-a),s[2]*(1+a/2)];if(q>=1)c.tw.splice(c.tw.indexOf(t),1)}
