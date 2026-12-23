@@ -4,9 +4,9 @@
 -- אחרי ההרצה, שני צעדים:
 -- 1. קודי כניסה לסניפים. מריצים בחלון ריק ב־SQL Editor:
 --      select * from katsefet.new_branch_codes();
---    מתקבלת טבלה עם קוד אקראי לכל סניף שעוד אין לו קוד. היא מוצגת פעם אחת בלבד, כי בשרת נשמר רק גיבוב.
+--    מתקבלת טבלה עם קוד אקראי של 5 ספרות לכל סניף שעוד אין לו קוד. היא מוצגת פעם אחת בלבד, כי בשרת נשמר רק גיבוב.
 --    מעתיקים אותה למקום שמור, ונותנים לכל סניף רק את הקוד שלו.
---    להחלפת קוד של סניף אחד, עם קוד של 6 תווים לפחות (הקוד החדש מנתק את מי שמחובר, ואחר כך מוחקים את השורה):
+--    להחלפת קוד של סניף אחד, עם קוד אחר של 5 ספרות (הקוד החדש מנתק את מי שמחובר, ואחר כך מוחקים את השורה):
 --      select katsefet.set_branch_code('benyehuda', 'PUT-CODE-HERE');
 --    סניף בלי קוד לא מחובר. סניף חדש מתחיל סגור להזמנות, עד שלוחצים בו "פתוח" בלוח "עומס וזמנים".
 -- 2. בקובץ live.js, בשורות הראשונות: ב־url את כתובת הפרויקט (Project URL),
@@ -280,14 +280,17 @@ language sql stable set search_path = '' as $$
 
 /* ---------- for the owner, in the SQL editor only ---------- */
 
+create or replace function katsefet.easy(c text) returns boolean
+language sql immutable set search_path = '' as $$
+  select c ~ '^(.)\1*$' or position(c in '01234567890123456789') > 0 or position(c in '98765432109876543210') > 0 $$;
+
 create or replace function katsefet.set_branch_code(p_branch text, p_code text) returns text
 language plpgsql set search_path = '' as $$
 declare c text := btrim(coalesce(p_code, ''));
 begin
   if upper(c) in ('PUT-CODE-HERE', 'CODE-HERE') then raise exception 'צריך לכתוב קוד אמיתי במקום PUT-CODE-HERE'; end if;
-  if length(c) < 6 or octet_length(c) > 72 then raise exception 'הקוד צריך להיות באורך 6 תווים לפחות, ולא ארוך מדי'; end if;
-  if c ~ '^(.)\1*$' or position(c in '01234567890123456789') > 0 or position(c in '98765432109876543210') > 0
-    or lower(c) in (p_branch, 'katsefet', 'password', 'qwerty') then raise exception 'הקוד קל מדי לניחוש, צריך לבחור אחר'; end if;
+  if c !~ '^[0-9]{5}$' then raise exception 'הקוד צריך להיות בדיוק 5 ספרות'; end if;
+  if katsefet.easy(c) then raise exception 'הקוד קל מדי לניחוש, צריך לבחור אחר'; end if;
   update katsefet.branches set code_hash = extensions.crypt(c, extensions.gen_salt('bf', 10)), rev = rev + 1 where id = p_branch;
   if not found then raise exception 'אין סניף כזה: %', p_branch; end if;
   delete from katsefet.sessions where branch_id = p_branch;
@@ -298,11 +301,14 @@ end $$;
 -- A random code for every branch that has none. Only the hashes are kept, so the answer is seen once.
 create or replace function katsefet.new_branch_codes() returns table(branch text, code text)
 language plpgsql set search_path = '' as $$
-declare b record; r bytea;
+declare b record; used text[] := '{}';
 begin
   for b in select id, name from katsefet.branches where code_hash is null order by name loop
-    r := extensions.gen_random_bytes(8);
-    select string_agg(substr('23456789abcdefghijkmnpqrstuvwxyz', get_byte(r, n) % 32 + 1, 1), '' order by n) into code from generate_series(0, 7) n;
+    loop
+      code := lpad((('x' || encode(extensions.gen_random_bytes(6), 'hex'))::bit(48)::bigint % 100000)::text, 5, '0');
+      exit when not katsefet.easy(code) and code <> all (used);
+    end loop;
+    used := used || code;
     perform katsefet.set_branch_code(b.id, code);
     branch := b.name;
     return next;
@@ -400,14 +406,17 @@ begin
   select * into b from katsefet.branches where id = p_branch and code_hash is not null;
   if not found then return katsefet.err('auth'); end if;
 
-  -- 8 wrong codes from one address, 30 for the branch, in 10 minutes. An address that logged in here
+  -- The codes are short, so wrong ones are limited: 8 from one address and 30 for the branch in 10 minutes,
+  -- 30 and 150 in a day. An address that logged in here
   -- lately is not held by the branch limit, so strangers cannot lock the shop out. A refused try is not
   -- counted, so a block always ends. One try at a time, so that parallel tries cannot pass the limit.
   v_known := v_ip is not null and exists (select 1 from katsefet.hits where kind = 'known' and branch_id = b.id and ip = v_ip);
   if not pg_try_advisory_xact_lock(hashtextextended('kz-login:' || b.id || ':' || case when v_known then v_ip else '' end, 0))
     then return katsefet.err('limit'); end if;
   if (v_ip is not null and (select count(*) from katsefet.hits where kind = 'login' and ip = v_ip and at > now() - interval '10 minutes') >= 8)
+    or (v_ip is not null and (select count(*) from katsefet.hits where kind = 'login' and ip = v_ip and at > now() - interval '1 day') >= 30)
     or (not v_known and (select count(*) from katsefet.hits where kind = 'login' and branch_id = b.id and at > now() - interval '10 minutes') >= 30)
+    or (not v_known and (select count(*) from katsefet.hits where kind = 'login' and branch_id = b.id and at > now() - interval '1 day') >= 150)
     then return katsefet.err('limit'); end if;
 
   if p_code is null or octet_length(btrim(p_code)) > 72 or extensions.crypt(btrim(p_code), b.code_hash) <> b.code_hash then
