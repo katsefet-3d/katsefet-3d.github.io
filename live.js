@@ -12,7 +12,8 @@ const secret=k=>{if(/^sb_secret_/.test(k))return true;try{return JSON.parse(atob
 let on=/^https?:\/\/\S+$/.test(URL_)&&!!KEY;
 if(on&&secret(KEY)){on=false;console.error('live.js: this is a secret key. Only the publishable key may be here.')}
 
-const POLL=12000,CALM=30000,GAP=500,WAIT=10000,BEAT=20000;
+/* with +-10%: a customer page reads its branch at least every 30 seconds also while the socket is up */
+const POLL=12000,CALM=27000,GAP=500,WAIT=10000,BEAT=20000;
 const fail=(code,field,count)=>{const e=new Error('live: '+code+(field?' '+field:''));e.code=code;if(field)e.field=field;if(count!=null)e.count=count;return e};
 let skew=0;
 

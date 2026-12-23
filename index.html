@@ -87,6 +87,7 @@ button{cursor:pointer;touch-action:manipulation}
 .br-st strong{color:#1d5a41;white-space:nowrap}.br-st strong::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#2f9a68;margin-inline-end:5px}
 .br-st.shut strong{color:var(--warn)}.br-st.shut strong::before{background:none;box-shadow:inset 0 0 0 2px var(--warn)}
 .br-st.unk strong{color:var(--ink)}.br-st.unk strong::before{background:none;border-radius:2px;height:2px;vertical-align:middle;background:var(--muted)}
+#br-state.shut strong{font-size:1.02rem}.br-st.info strong{color:var(--ink)}.br-st.info strong::before{content:none}
 .br-k{display:block;font-size:.82rem;line-height:1.3;color:var(--muted)}
 #br-kosher{grid-column:1/-1}
 .br-dlg h2{font-size:1.4rem;margin-bottom:4px}
@@ -545,7 +546,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     <circle cx="89" cy="91" r="6.300" fill="#fcb2ce"/><circle cx="111" cy="91" r="6.300" fill="#fcef31"/><circle cx="100" cy="103.500" r="6.300" fill="#a5d387"/>
   </svg></h1>  <p class="slogan">לונה פארק של טעמים <span class="en" lang="en">Luna Park of Flavors</span></p>
   <p class="kosher stamp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>כשר למהדרין</p>
-  <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span><p class="od-eta" id="br-live" hidden></p></div>
+  <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state" role="status"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span><p class="od-eta" id="br-live" hidden></p></div>
   <p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p>
 </div></header>
 <dialog class="s3-dlg br-dlg" id="br-dlg" aria-labelledby="br-h" aria-describedby="br-d">
@@ -717,7 +718,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="live.js?v=80d0d8f9"></script>
+<script src="live.js?v=afbddde3"></script>
 <script>
 (()=>{'use strict';
 const G={};
@@ -850,6 +851,16 @@ G.branchStatus=(b,date=new Date())=>{const t=+date,w=_wall(t),today=w-w%DAY,DN=[
     const wa=_wall(s.a),n=Math.round((wa-wa%DAY-today)/DAY);
     return{...shut,change:new Date(s.a),text:'נפתח '+(n===0?'היום':n===1?'מחר':'ביום '+DN[new Date(wa).getUTCDay()])+' ב־'+clock(s.a)+(s.about&&!fri?' בערך, אחרי צאת השבת':'')}}
   return{open:null,change:null,label:_NP,text:''}};
+/* the published hours of today as information only, for branches that take orders from the site: there the server says whether orders are taken.
+   -> {label, text, full, known: hours are published}. After midnight the evening that is still running counts */
+G.branchHours=(b,date=new Date())=>{const t=+date,w=_wall(t),today=w-w%DAY,st=G.branchStatus(b,date),clock=ms=>new Date(_wall(ms)).toISOString().slice(11,16),out=(label,text,known=true)=>({label,text,known,full:label+(label.endsWith(':')?' ':text&&', ')+text});
+  if(b.soon||b.week==='?')return out(st.label,st.text,false);
+  const y=_day(b,today-DAY),s=_day(b,today),T='שעות הפתיחה היום:',next=st.open===false&&/^נפתח /.test(st.text)?', '+st.text.replace(/^נפתח/,'הפתיחה הבאה'):'';
+  if(y&&y.sure&&t>=y.a&&t<y.z)return out('שעות הפתיחה הלילה:','עד '+clock(y.z));
+  if(!s||s.z<=s.a)return out('שעות הפתיחה:','היום לא פותחים'+next);
+  if(!s.sure&&!s.known)return out(T,'לא מפורסמות',false);
+  const fri=new Date(today).getUTCDay()===5;
+  return out(T,'מ־'+clock(s.a)+(s.about&&!fri?' בערך, אחרי צאת השבת':'')+(s.sure?(s.about&&!fri?',':'')+' עד '+clock(s.z)+(s.about&&fri?' בערך, לקראת שבת':''):', והסגירה '+s.by)+(t>=s.z?next:''))};
 G.ils=a=>{const s=Math.abs(a);return (a<0?'\u2212':'')+Math.floor(s/100)+'.'+String(s%100).padStart(2,'0')+' ₪'};
 const _rm=matchMedia('(prefers-reduced-motion: reduce)');
 G.reduced=()=>_rm.matches;
@@ -2119,23 +2130,29 @@ const $=id=>document.getElementById(id),el=G.el,L=window.Live&&window.Live.on?wi
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){/* no storage: the page works, a reload forgets */}return null};
 const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),clock=ms=>fmt.format(new Date(ms)),mins=n=>n<=1?'כדקה':n===2?'כשתי דקות':'כ־'+n+' דקות',now=()=>L.now();
 const LV=G.live={server:L,store,info:null,on:()=>!!LV.info,eta:()=>L?paintEta(el('p',{class:'od-eta'})):null};
-/* the branch: info = {state, estimate...} or null when it is not connected, or not known yet */
-let stop=null,key='';
-LV.shut=()=>{if(!LV.info)return'';const s=G.branchStatus(G.getBranch(),new Date(now()));
-  return s.open===false?`הסניף סגור עכשיו${s.text?', '+s.text:''}. אפשר להרכיב כבר עכשיו, ולשלוח את ההזמנה כשהסניף פתוח.`:LV.info.state==='closed'?'הסניף לא מקבל כרגע הזמנות מהאתר. אפשר להשאיר את הסל פתוח ולנסות שוב מאוחר יותר.':''};
+/* the branch: info = {state, estimate...} or null when it is not connected, or not known yet: known tells these two apart.
+   Only this state decides whether orders are taken. The opening hours are shown as information and never block */
+let stop=null,key='',was=null;LV.known=false;
+LV.shut=()=>{if(!LV.info||LV.info.state!=='closed')return'';const h=G.branchHours(G.getBranch(),new Date(now()));
+  return`הסניף סגור להזמנות. ${h.known?h.full+'. ':''}הסל נשאר כאן, והשליחה תתאפשר לבד כשהסניף ייפתח להזמנות.`};
+/* the line under the name of a branch: the state of the server for the chosen one, hours for the others. Without a server, or in a branch that is not connected, by the hours */
+const line=b=>{const d=new Date(L?now():Date.now()),s=G.branchStatus(b,d),mine=b===G.getBranch(),i=mine&&LV.info;if(!L||(mine&&!i&&LV.known))return[s.open===false?'shut':s.open===null?'unk':'',s.label,s.text];
+  const h=G.branchHours(b,d);return i?i.state==='closed'?['shut','הסניף סגור להזמנות',h.full]:['','פתוח להזמנות',h.full]:['info',h.label,h.text]};
+LV.paintLine=(n,b)=>{const[c,t,x]=line(b),k=c+t+x;if(n._k===k)return n;n._k=k;for(const y of['shut','unk','info'])n.classList.toggle(y,y===c);n.replaceChildren(el('strong',null,t),el('span',null,x));return n};
 const paintEta=n=>{const i=LV.info;n.replaceChildren(...(!i||LV.shut()?[]:[i.state==='busy'&&el('span',{class:'od-busy'},'עמוס עכשיו'),'מוכן בעוד '+mins(i.estimate)].filter(Boolean)));return n};
 const demo=$('demo').textContent;
-const news=()=>{const i=LV.info,k=JSON.stringify([i,LV.shut(),G.managed()]);if(k===key)return;key=k;document.querySelectorAll('.od-eta:not(#br-live)').forEach(paintEta);
-  const h=$('br-live');h.hidden=!i;if(i)LV.shut()?h.textContent=LV.shut().split('. ')[0]+'.':paintEta(h);if(i&&G.branchStatus(G.getBranch(),new Date(now())).open===false)h.textContent='שליחת הזמנות מהאתר אפשרית כשהסניף פתוח.';
-  $('demo').textContent=i?'הזמנה מהסל נשלחת לסניף, והתשלום באיסוף. '+(G.managed()?'מכירות להמחשה בלבד.':'זמינות ומכירות להמחשה בלבד.'):demo;G.emit('live')};
-const put=i=>{LV.info=i&&{state:i.state,estimate:i.estimate};news()};
+const news=()=>{const i=LV.info,k=JSON.stringify([i,LV.known,LV.shut(),G.managed()]);if(k===key)return;key=k;
+  const shut=i&&i.state==='closed',turned=i&&was!==null&&was!==shut?shut?'shut':'open':'';was=i?shut:null;document.querySelectorAll('.od-eta:not(#br-live)').forEach(paintEta);
+  const h=$('br-live');h.hidden=!i;if(i)shut?h.textContent='אפשר להרכיב כבר עכשיו. השליחה תתאפשר לבד כשהסניף ייפתח להזמנות.':paintEta(h);
+  $('demo').textContent=i?'הזמנה מהסל נשלחת לסניף, והתשלום באיסוף. '+(G.managed()?'מכירות להמחשה בלבד.':'זמינות ומכירות להמחשה בלבד.'):demo;G.emit('live',{turned})};
+const put=(i,known=true)=>{LV.known=known;LV.info=i&&{state:i.state,estimate:i.estimate};news()};
 /* what ran out comes with the state. A server or a branch without a stock has no list. No answer at all: what was known stays */
 const take=(id,i)=>G.setStock(id,i&&Array.isArray(i.soldOut)?i.soldOut:null);
 const watch=id=>{if(stop)stop();const end=stop=L.watchBranch(id,i=>{take(id,i);put(i);if(!i)end()},k=>{if(k==='offline')G.setStock(id)})};
 G.asks=()=>!!L;
 /* what a send found out. answer = i came from the server as it is, with the stock. The watch starts over, because it tells only what is new to it */
 LV.set=(i,answer)=>{const id=G.getBranch().id,all=()=>JSON.stringify([LV.info,G.FLAVORS.map(f=>f.left>0),G.orderOut()]),was=all();if(answer)take(id,i);put(i);if(all()!==was)watch(id)};
-if(L)G.on('branch',({branch})=>{put(null);watch(branch.id)});
+if(L)G.on('branch',({branch})=>{put(null,false);watch(branch.id)});
 /* the orders: {t: token, n: number, b: branch, at, st: status, end} are kept on the device, o is the last answer of the server */
 const A=[],dlg=$('od-dlg'),bar=$('od-bar'),STEP=[['new','התקבלה','#fcef31'],['prep','בהכנה','#fcb2ce'],['ready','מוכנה לאיסוף','#a5d387']],over=a=>a.st==='done'||a.st==='cancelled',left=o=>Math.ceil((o.pickupAt-now())/MIN);
 let cur=null,back=null,drawn='',first=true;const gone=new Set();
@@ -2444,14 +2461,14 @@ const REAL=G.priceNote({real:true}),DEMO=G.priceNote({}),MIN=5000,under=x=>x<MIN
 /* a toast is hidden behind an open dialog: point at the note that says why, and let it be read out */
 const look=id=>{$(id).scrollIntoView({block:'nearest'});$(id).focus({preventScroll:true})};
 const creamLines=(p,c,t)=>{const x=G.creamPrice(p),f=k=>t.lines.filter(l=>l.free===k),L=[x===0?el('li',null,el('span',null,'קצפת חינם: '+(c.cream?'כן':'לא'))):x&&(c.cream?line(f('cream')[0]):el('li',null,el('span',null,'קצפת: לא'))),f('medal').map(l=>line(l))].flat().filter(Boolean);return L.length?[el('h3',null,x===0?'חינם מקצפת':x?'קצפת ווופל קטן':'וופל קטן'),el('ul',null,L)]:[]};
-const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),w=G.woltOf(c),need=lacks(c),low=under(t.price),b=G.getBranch(),st=G.branchStatus(b),live=G.live.on();
+const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),w=G.woltOf(c),need=lacks(c),low=under(t.price),b=G.getBranch(),live=G.live.on();
   $('s3-dh').textContent='סיכום ההזמנה';
   const back=el('button',{type:'button',class:'btn'+(need.length?' primary':''),onclick(){if(need.length)after=G.flavorGroup(c)?toShelf:show;dlg.close()}},need.length?'להשלים את הבחירה':'חזרה ל'+R.the.slice(1));
   const inB=items.length,ok=!need.length&&el('button',{type:'button',class:'btn'+(inB||low||live?'':' primary'),'aria-disabled':low&&'true','aria-describedby':low&&'s3-low',onclick(){if(low)look('s3-low');else confirmed()}},inB?'הזמן בוולט רק את '+mf('זה','זו'):'הזמן בוולט');
   const join=!need.length&&el('button',{type:'button',class:'btn'+(inB||low||live?' primary':''),onclick(){after=()=>add.focus({preventScroll:true});dlg.close();add.click()}},'הוסף להזמנה');
   const seal=document.querySelector('.kosher').cloneNode(true);seal.className='kosher';
   const why=el('p',{class:'s3-note sh-why',role:'status'}),share=el('button',{type:'button',class:'btn sh-btn','aria-haspopup':'dialog','aria-label':'שתף תמונה של ההרכבה','aria-disabled':unready(c)&&'true',onclick(){why.textContent=unready(c);if(!why.textContent)openShare(share)}},$('sh-open').querySelector('svg').cloneNode(true),'שתף');
-  db.replaceChildren(...[seal,el('div',{class:'s3-br'},el('b',null,'סניף '+b.name),el('span',{class:'br-st'+(st.open?'':st.open===null?' unk':' shut')},el('strong',null,st.label),el('span',null,st.text)),el('span',{class:'br-k'},'שעות לפי אתר קצפת'),el('span',{class:'br-k'},'כשרות הסניף: '+b.kosher),live&&G.live.eta()),
+  db.replaceChildren(...[seal,el('div',{class:'s3-br'},el('b',null,'סניף '+b.name),G.live.paintLine(el('span',{class:'br-st'}),b),el('span',{class:'br-k'},'שעות לפי אתר קצפת'),el('span',{class:'br-k'},'כשרות הסניף: '+b.kosher),live&&G.live.eta()),
     el('div',{class:'s3-prod'},el('b',null,p.he),el('span',{class:'en',lang:'en'},p.en),share),why,
     inB>0&&el('p',{class:'muted'},`בסל יש כבר ${inBag()}. הסיכום כאן הוא רק של ${R.the} ${mf('הזה','הזאת')}.`),
     need.length&&el('p',{class:'s3-note'},'עוד אי אפשר להזמין. '+need.join(' ')),
@@ -2642,10 +2659,10 @@ const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שלי�
     demo.length>0&&el('p',{class:'s3-note'},'מחירים להמחשה: '+demo.join(', ')+'. המחיר הסופי ייקבע בסניף.'),
     el('form',{class:'od-form',id:'od-form',novalidate:true,onsubmit:submit},field('name','שם',{type:'text',autocomplete:'name',maxlength:40,enterkeyhint:'next',required:true}),field('phone','טלפון',{type:'tel',inputmode:'tel',autocomplete:'tel',maxlength:20,required:true}),field('note','הערה לסניף',{rows:2,maxlength:300,autocomplete:'off'},'textarea','לא חובה'),
       el('label',{class:'od-keep'},keep,'לזכור את השם והטלפון במכשיר הזה'),el('p',{class:'od-small'},'השם והטלפון משמשים רק להזמנה ונמחקים אחרי 30 יום.'),el('p',{class:'od-small'},'פרטי האלרגנים באתר להמחשה. ברגישות מבררים בסניף לפני ששולחים.'))].filter(Boolean));
-  $('bk-f').replaceChildren(...[el('p',{class:'s3-note',id:'od-shut',role:'status',hidden:true}),el('p',{class:'s3-note',id:'od-err',role:'alert',hidden:true}),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),gain(compare()),LV.eta(),el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'),
-    el('div',{class:'s3-foot'},el('button',{type:'submit',form:'od-form',class:'btn primary',id:'od-send'}),el('button',{type:'button',class:'btn',onclick(){if(!busy){draw(null);const t=$('bk-f').querySelector('[data-k=send]');if(t)t.focus({preventScroll:true})}}},'חזרה לסל'))].filter(Boolean));
+  $('bk-f').replaceChildren(...[el('p',{class:'s3-note',id:'od-shut',role:'status',tabindex:'-1',hidden:true}),el('p',{class:'s3-note',id:'od-err',role:'alert',hidden:true}),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),gain(compare()),LV.eta(),el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'),
+    el('div',{class:'s3-foot'},el('button',{type:'submit',form:'od-form',class:'btn primary',id:'od-send','aria-describedby':'od-shut'}),el('button',{type:'button',class:'btn',onclick(){if(!busy){draw(null);const t=$('bk-f').querySelector('[data-k=send]');if(t)t.focus({preventScroll:true})}}},'חזרה לסל'))].filter(Boolean));
   paintStep();bk.scrollTop=0;$('bk-h').focus()};
-const submit=async e=>{e.preventDefault();if(busy)return;wrong('');const name=clean(who.name),phone=clean(who.phone),note=clean(who.note),tel=phone.replace(/[^0-9+]/g,'').replace(/^(\+|00)?9720?/,'0');
+const submit=async e=>{e.preventDefault();if(busy)return;wrong('');if(LV.shut()&&!(LV.draft&&LV.draft.sent)){paintStep();return look('od-shut')}const name=clean(who.name),phone=clean(who.phone),note=clean(who.note),tel=phone.replace(/[^0-9+]/g,'').replace(/^(\+|00)?9720?/,'0');
   const bad={name:[...name].length<2,phone:!/^[\s0-9+().\u2010-\u2015-]+$/.test(phone)||!/^0([57]\d{8}|[23489]\d{7})$/.test(tel),note:note.length>300};for(const f in bad)fault(f,bad[f]&&FIELD[f]);const f=Object.keys(bad).find(f=>bad[f]);if(f)return $('od-'+f).focus();
   const br=G.getBranch().id,L=wire(),sig=JSON.stringify([br,name,tel,note,L]);let d=LV.draft;const again=()=>d&&d.sent&&d.sig===sig;
   if(!again()&&(!LV.on()||LV.shut()||halt())){paintStep();return look('od-shut')}
@@ -2662,7 +2679,7 @@ const submit=async e=>{e.preventDefault();if(busy)return;wrong('');const name=cl
   }catch(x){const sentIt=d&&d.sent;
     if(sentIt&&['closed','invalid','limit','notfound','soldout'].includes(x.code)){d.sent=false;LV.store('kz-draft',null)}
     if(x.code==='invalid'&&FIELD[x.field]&&$('od-'+x.field)){fault(x.field,FIELD[x.field]);$('od-'+x.field).focus()}
-    else if(x.code==='closed'){LV.set({state:'closed',estimate:LV.info?LV.info.estimate:0});out='ההזמנה לא נשלחה, כי הסניף הפסיק לקבל הזמנות.'}
+    else if(x.code==='closed'){LV.set({state:'closed',estimate:LV.info?LV.info.estimate:0});out='ההזמנה לא נשלחה, כי הסניף נסגר להזמנות.'}
     else if(x.code==='notfound')LV.set(null);
     /* it ran out while the order was on its way: back to the basket, where the item is marked */
     else if(x.code==='soldout'){back=(x.field?'״'+x.field+'״ נגמר ממש עכשיו בסניף':'משהו מההזמנה נגמר ממש עכשיו בסניף')+', ולכן ההזמנה לא נשלחה. אפשר לערוך, לבחור משהו אחר ולשלוח שוב.';try{const i=await LV.server.branch(br);if(G.getBranch().id===br)LV.set(i,true)}catch(e){/* the watch will tell */}}
@@ -2670,7 +2687,7 @@ const submit=async e=>{e.preventDefault();if(busy)return;wrong('');const name=cl
       :d&&d.sent?(x.code==='offline'?'החיבור נקטע, ולא ברור אם ההזמנה הגיעה.':'יש תקלה בשרת, ולא ברור אם ההזמנה הגיעה.')+' אפשר לנסות שוב, היא לא תישלח פעמיים.':(x.code==='offline'?'אין חיבור לשרת, וההזמנה לא נשלחה.':'יש תקלה בשרת, וההזמנה לא נשלחה.')+' כל מה שכתבת נשאר כאן, ואפשר לנסות שוב.';
   }finally{busy=false;if(bk.open)$('bk-msg').textContent='';if(view==='step'&&$('od-send')){paintStep();if(bk.open)wrong(out)}if(back&&bk.open){const it=items.find(it=>short(it).length);draw(it||null,back);if(it)btnOf(it,'edit').scrollIntoView({block:'center'})}else if(back||(out&&!bk.open))G.toast(back||out,9000)}};
 const refoot=()=>{const k=$('bk-f').contains(document.activeElement)&&document.activeElement.dataset.k;foot();const t=k&&$('bk-f').querySelector(`[data-k=${k}]`);if(t)t.focus({preventScroll:true})};
-G.on('live',()=>{if(!bk.open)return;if(view==='step')paintStep();else if(view==='bag')refoot()});
+G.on('live',({turned})=>{if(!bk.open)return;if(view==='step')paintStep();else if(view==='bag'){refoot();if(turned)$('bk-msg').textContent=turned==='open'?'הסניף נפתח להזמנות.':'הסניף נסגר להזמנות.'}});
 /* something ran out or came back: the notes change in place, so a name in the middle of typing stays. Taps right after the buttons moved do not count */
 bk.addEventListener('click',still,true);
 G.on('stock',e=>{bar();EXTRAS.forEach(x=>x.paint());if(!bk.open)return;if(view==='step'){e.seen=true;return paintStep()}if(view!=='bag')return;
@@ -2797,7 +2814,7 @@ G.on('product',()=>{paint();paintForms()});paint(true);paintForms();
 })();
 (()=>{
 const $=id=>document.getElementById(id),el=G.el,dlg=$('br-dlg'),head=$('br-h'),change=$('br-change'),cancel=$('br-cancel'),find=$('br-q');
-const paint=(n,b)=>{const s=G.branchStatus(b),k=s.label+s.text;if(n._k===k)return;n._k=k;n.classList.toggle('shut',s.open===false);n.classList.toggle('unk',s.open===null);n.replaceChildren(el('strong',null,s.label),el('span',null,s.text))};
+const paint=G.live.paintLine;
 /* Jerusalem first, then the other places by name */
 const plain=s=>s.replace(/[׳״'"\-,.]/g,'').replace(/־/g,' ').replace(/\s+/g,' ').trim(),jer=b=>b.city==='ירושלים';
 const rowOf=b=>{const st=el('span',{class:'br-st'}),title=jer(b)?b.place:b.name;
@@ -2807,7 +2824,7 @@ const groups=[['ירושלים',G.BRANCHES.filter(jer)],['ערים נוספות'
 $('br-list').append(...groups.map(g=>g.n));const rows=groups.flatMap(g=>g.rows);
 const filter=()=>{const w=plain(find.value).split(' ').filter(Boolean);let k=0;groups.forEach(g=>{let any=0;g.rows.forEach(r=>{const ok=w.every(x=>r.key.includes(x));r.li.hidden=!ok;any+=ok});g.n.hidden=!any;k+=any});$('br-none').textContent=k?'':'לא נמצא סניף בשם הזה. אפשר לחפש עיר, רחוב או קניון.'};
 find.addEventListener('input',filter);
-const tick=()=>{if(dlg.open)rows.forEach(r=>paint(r.st,r.b));const b=G.getBranch();if(b)paint($('br-state'),b)};
+const tick=()=>{if(dlg.open)rows.forEach(r=>paint(r.st,r.b));const b=G.getBranch();if(b)document.querySelectorAll('#br-state,.s3-br .br-st').forEach(n=>paint(n,b))};G.on('live',()=>tick());
 const open=()=>{const b=G.getBranch();cancel.hidden=!b;find.value='';filter();rows.forEach(r=>b===r.b?r.n.setAttribute('aria-current','true'):r.n.removeAttribute('aria-current'));dlg.showModal();tick();dlg.scrollTop=0;head.focus()};
 change.onclick=open;cancel.onclick=()=>dlg.close();
 /* the first choice cannot be skipped: Escape and the platform's close request are both refused, and a forced close reopens */
