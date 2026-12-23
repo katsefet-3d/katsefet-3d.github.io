@@ -192,10 +192,26 @@ button{cursor:pointer;touch-action:manipulation}
 .s2-data dl{display:grid;gap:9px}
 .s2-data dt{font-size:.82rem;line-height:1.3;color:var(--muted)}
 .s2-data dd{font-weight:600;line-height:1.3}
-.s2-data .s2-price dd{font-size:1.6rem;font-weight:700;line-height:1.15;white-space:nowrap}
+#s2-src{display:block;font-size:.82rem}
+.s2-data #s2-price{font-size:1.6rem;font-weight:700;line-height:1.15;white-space:nowrap}
 .s2-data #s2-all{font-size:.92rem}
-.s2-data .s2-price .ill{font-size:.8rem;font-weight:600;line-height:1.25;white-space:normal;color:var(--warn);margin-top:2px}
 .s2-data .s2-parve{width:fit-content;margin-top:5px;padding:2px 9px;border-radius:99px;background:var(--mint-soft);color:#1d5a41;font-size:.82rem}
+.s2-vs:empty{display:none}
+.s2-vs{display:grid;justify-items:start;align-content:start;gap:2px;min-height:66px;margin-top:3px;font-size:.82rem;line-height:1.3}
+.s2-vs.one{min-height:44px}.s2-vs.no{min-height:0;color:var(--muted)}
+.s2-vs .wo{gap:0 6px}
+/* against Wolt: its price, struck through only when pickup is cheaper, and what is saved */
+.wo{display:flex;flex-wrap:wrap;align-items:baseline;color:var(--muted)}
+.wo :is(s,b){font-size:1rem;font-weight:600;white-space:nowrap;text-decoration-thickness:1.5px}
+.save{display:inline-block;background:var(--mint);color:var(--ink);border-radius:99px;padding:1px 8px;font-size:.8rem;font-weight:700;line-height:1.4}
+.vs{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;margin-top:4px;line-height:1.35}
+.vs .wo{gap:0 8px}.s3-tot small{font-size:.92rem;font-weight:600}
+.vs-note{font-size:.88rem;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.vs-all{background:var(--mint);border-radius:var(--r-s);padding:4px 8px;margin-block:5px;font-size:.92rem;font-weight:700;line-height:1.35;text-align:center;text-wrap:balance}
+@media(max-width:360px){.vs-all{font-size:.84rem;padding-inline:4px}}
+.vs-sum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;font-size:.95rem;line-height:1.35}
+.vs-sum>span,.s3-tot .num,.nw{white-space:nowrap}
+.vs-sum .wo{gap:0 6px}
 .s2-rm{padding:6px 8px;font-size:.88rem;line-height:1.2}
 .s2-det{margin-inline:-12px;background:var(--surface);border-top:1px solid var(--line);padding-inline:12px}
 .s2-det summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;list-style:none}
@@ -238,7 +254,7 @@ button{cursor:pointer;touch-action:manipulation}
 @media(hover:hover){.s2-tog:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}}
 .s2-tog[aria-pressed=true]{background:var(--pink);box-shadow:inset 0 0 0 2px var(--ink)}
 .s2-tog[aria-pressed=true] span{color:var(--ink)}
-@media(max-width:360px){.s2-top{grid-template-columns:minmax(0,1fr) 124px}.s2-tog{padding-inline:8px;gap:6px}.s2-near{padding-inline:10px}.s2-bar{gap:4px}.s2-zoom{gap:2px}}
+@media(max-width:360px){.s2-top{grid-template-columns:minmax(0,1fr) 124px}.s2-data #s2-price{font-size:1.38rem}.s2-data .save{font-size:.76rem;padding-inline:5px;white-space:nowrap}.s2-data dl{gap:7px}.s2-data{padding-block:9px}.s2-tog{padding-inline:8px;gap:6px}.s2-near{padding-inline:10px}.s2-bar{gap:4px}.s2-zoom{gap:2px}}
 @media(max-width:420px){.s2-near{padding-inline:10px}.s2-bar{gap:6px}}
 @media(max-width:374px){.s2-bar{flex-wrap:wrap}.s2-bar .hd2{flex-basis:100%}.s2-near{margin-inline-end:auto}}
 /* controls generated from a product definition */
@@ -328,6 +344,7 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .s3-bar dl{display:flex;gap:22px;margin-inline-end:auto}
 .s3-bar dt{font-size:.8rem;line-height:1.2;color:var(--muted)}
 .s3-bar dt.ill{color:var(--warn)}
+@media(max-width:899px){.s3-bar dt.ill{max-width:11.4em}}
 .s3-bar dd{font-weight:700;font-size:1.25rem;line-height:1.25;white-space:nowrap}
 .s3-bar .s3-undo{padding-block:4px;border-bottom:1px solid var(--line);font-size:.92rem;line-height:1.3;justify-content:space-between}
 .s3-undo .btn{flex:none;padding-inline:14px}
@@ -364,12 +381,12 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .bk-x{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .bk-x h3{margin-bottom:4px}
 .bk-x li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:4px 0;line-height:1.3}
-.bk-x li>.num{white-space:nowrap;color:var(--muted)}
+.bk-x li>.num{white-space:nowrap;color:var(--muted)}.bk-x .wo{gap:0 5px;font-size:.85rem}.bk-x .wo :is(s,b){font-size:.85rem;font-weight:400}
 .bk-q{display:flex;align-items:center;gap:2px}
 .bk-q b{min-width:26px;text-align:center}
 .bk-foot{position:sticky;bottom:-20px;background:var(--surface);margin:10px -20px -20px;padding:4px 20px 16px;border-top:1px solid var(--line)}
 .bk-foot .s3-tot{border:0;margin:0;padding-top:4px}
-.bk-foot .s3-foot{margin-top:8px}.bk-foot .btn{flex-basis:110px;padding-inline:8px}
+#bk-f .ill{font-size:.8rem;margin:2px 0 0}.bk-foot .s3-foot{margin-top:8px}.bk-foot .s3-foot .btn{flex-basis:110px}.bk-foot .btn{flex-basis:110px;padding-inline:8px}
 .bk-foot .s3-note{margin-block:6px;font-size:.92rem;line-height:1.4}
 .bk-msg{font-weight:600;padding-top:4px}.bk-msg:empty{display:none}
 #bk-ask h2{margin-bottom:6px}
@@ -418,7 +435,7 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .s3-lines li span:last-child{white-space:nowrap}
 .s3-lines h3{font-size:.85rem;font-weight:600;color:var(--muted);margin-top:10px}
 .s3-tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-weight:700;font-size:1.3rem}
-.s3-dlg .ill{font-size:.95rem;margin-bottom:4px}
+.s3-dlg .ill{font-size:.95rem;margin-bottom:4px}#s3-db .ill{margin-top:6px}
 .s3-br{margin-top:10px}.s3-br b{display:block;font-size:1.08rem;line-height:1.3}
 #s3-ill{text-align:center;margin-top:10px}
 .s3-note{text-wrap:balance;background:var(--warn-soft);color:#6f3c00;border-radius:var(--r-s);padding:10px 12px;margin-block:10px}
@@ -594,7 +611,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     <button type="button" class="btn sh-btn sh-open" id="sh-open" aria-haspopup="dialog" aria-label="שתף תמונה של ההרכבה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.500M7.500 7.500 12 3l4.500 4.500M7 11H5v10h14V11h-2"/></svg>שתף</button>
     <div class="s2-data">
       <dl>
-        <div class="s2-price"><dt>מחיר</dt><dd class="num" id="s2-price"></dd><dd class="ill" id="s2-src">מחירי וולט, סניף בן יהודה</dd></div>
+        <div class="s2-price"><dt id="s2-pt">מחיר</dt><dd class="num" id="s2-price"></dd><dd class="s2-vs num" id="s2-vs"></dd></div>
         <div><dt>משקל משוער</dt><dd class="num" id="s2-weight"></dd></div>
         <div><dt>קלוריות</dt><dd class="num" id="s2-kcal"></dd></div>
         <div><dt>אלרגנים</dt><dd id="s2-all"></dd><dd class="s2-parve" id="s2-parve" hidden>פרווה</dd></div>
@@ -602,10 +619,10 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
       <button type="button" class="btn s2-rm" id="s2-rm" disabled>הסר בחירה אחרונה</button>
     </div>
   </div>
-  <p class="s2-note" id="s2-note">משקל, קלוריות ואלרגנים להמחשה.</p>
+  <p class="s2-note"><span class="ill" id="s2-src">מחירי איסוף מהסניף, להשוואה מחירי וולט</span><span id="s2-note">משקל, קלוריות ואלרגנים להמחשה.</span></p>
   <details class="s2-det">
     <summary>פירוט המחיר</summary>
-    <p class="ill" id="s2-src2">מחירי וולט, סניף בן יהודה</p>
+    <p class="ill" id="s2-src2">מחירי איסוף מהסניף, להשוואה מחירי וולט</p>
     <table>
       <thead><tr><th scope="col">פריט</th><th scope="col">גרם</th><th scope="col">קלוריות</th><th scope="col">מחיר</th></tr></thead>
       <tbody id="s2-lines"></tbody>
@@ -614,7 +631,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </details>
   <div class="s2-pick">
     <div role="group" aria-labelledby="s2-ft"><h3 id="s2-ft">חינם מקצפת</h3><p class="s2-lead" id="s2-lead">קצפת חינם על רוב המוצרים</p><div class="s2-free" id="s2-free"></div></div>
-    <p class="ill" id="s2-src3">מחירי וולט, סניף בן יהודה</p>
+    <p class="ill" id="s2-src3">מחירי איסוף מהסניף, להשוואה מחירי וולט</p>
     <div class="s2-set" id="s2-gen"></div>
   </div>
   <p class="sr" id="s2-help">גרירה או מקשי החצים מסובבים את המודל. מקשי פלוס ומינוס משנים את הגודל.</p>
@@ -653,13 +670,13 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     <div class="hd2"><span class="en" lang="en" aria-hidden="true">Compare</span><h2 id="s3-h3"></h2></div>
     <div class="s3-cmp" id="s3-cmp"></div>
     <p class="s3-diff" id="s3-diff" role="status"></p>
-    <p class="ill" id="s3-ill">מחירי וולט, סניף בן יהודה</p>
+    <p class="ill" id="s3-ill">מחירי איסוף מהסניף, להשוואה מחירי וולט</p>
   </section>
   <div class="s3-bar" id="s3-bar" role="group" aria-label="סיכום והזמנה">
     <div class="s3-undo" id="s3-strip" hidden><span id="s3-strip-t"></span><button type="button" class="btn" id="s3-undo2"></button></div>
     <div class="bk-edit" id="bk-edit" hidden></div>
     <div class="s3-row">
-      <dl><div><dt class="ill" id="s3-b-src">מחירי וולט, סניף בן יהודה</dt><dd class="num" id="s3-b-price"></dd></div><div id="s3-b-sc"><dt>ציון</dt><dd class="num" id="s3-b-score"></dd></div></dl>
+      <dl><div><dt class="ill" id="s3-b-src">מחירי איסוף מהסניף, להשוואה מחירי וולט</dt><dd class="num" id="s3-b-price"></dd></div><div id="s3-b-sc"><dt>ציון</dt><dd class="num" id="s3-b-score"></dd></div></dl>
       <span class="sr" id="s3-b-why"></span>
       <button type="button" class="btn bk-open" id="bk-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4z"/><path d="M8.500 8V7a3.500 3.500 0 0 1 7 0v1"/></svg>הסל<b class="num" id="bk-n">0</b></button>
       <div class="s3-go">
@@ -839,11 +856,11 @@ G.el=(t,a,...k)=>{const n=document.createElement(t);for(const i in a||{}){const 
 let _tt;G.toast=(m,ms=3600)=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(G.hush,ms)};
 /* also on a product change: a message about the previous product is over */
 G.hush=()=>{clearTimeout(_tt);document.getElementById('toast').classList.remove('on')};
-/* products: names from the site. real = prices of the Ben Yehuda branch on Wolt, read 22.12.2026; the prices of the others and every weight, calorie and allergen are examples
+/* products: names from the site. real = real pickup prices, the same in every branch; the prices of the others and every weight, calorie and allergen are examples
    A group prices its j-th choice in G.part: incl choices are included and each further one costs extra; or price, one for all options; or the option's own price
    grams = the group fills a pack of this weight, shared by the choices. distinct = no repeats. find = the largest set the finder tries (4 when the list is long)
    fam = taste family of an addition: fruit | nut | choc | caramel | cookie | berry | honey | candy | grain. body as in the flavours */
-const REAL='מחירי וולט, סניף בן יהודה',DEMO='מחירים להמחשה בלבד';G.priceNote=p=>p.real?REAL:DEMO;
+const REAL='מחירי איסוף מהסניף, להשוואה מחירי וולט',DEMO='מחירים להמחשה בלבד';G.priceNote=p=>p.real?REAL:DEMO;
 const _i=(id,name,price,weight,kcal,allergens,x)=>Object.assign({id,name,price,weight,kcal,sweet:0,sour:0,crunch:0,allergens:allergens||[],color:'#e9dfd0'},x);
 const _sizes=(p=[0,0,0],w=[0,0,0])=>({id:'size',label:'גודל',type:'single',size:true,prefix:true,options:[['s','קטן'],['m','בינוני'],['l','גדול']].map(([i,n],k)=>_i(i,n,p[k],w[k],0))});
 const _kg=(...a)=>({id:'size',label:'גודל',type:'single',size:true,prefix:true,options:a.map(([g,name,price])=>_i(String(g),name,price,0,0))}),_at=(price,...L)=>L.map(o=>({...o,price}));
@@ -907,6 +924,10 @@ G.PRODUCTS=[
    {id:'text',label:'הקדשה אישית',type:'text',max:24,price:0,placeholder:'למשל: מזל טוב נועה'},_mu('decor','קישוטים',3,[..._t('sprinkles','nuts','cherry'),_pick(_FRUIT,'strawberry')[0],_CUBES,_COOKIES])]}
 ];
 G.product=_by(G.PRODUCTS);
+/* the second price list: Wolt, one for all branches, checked 23.12.2026. By product, then by the choice that sets the base price: the size, the kind, or the fixed dish. size = the weight sold there. What is not here has no verified price */
+const _w=(price,size='')=>({price,size});
+G.WOLT={icecream:{600:_w(7700,'0.5 ק״ג'),1200:_w(12000,'1 ק״ג')},froyo:{600:_w(7700,'0.5 ק״ג'),1200:_w(12000,'1 ק״ג')},yogurt:{500:_w(7700,'0.5 ק״ג'),1000:_w(12000,'1 ק״ג')},
+ crepe:{crepe:_w(3200)},waffle:{waffle:_w(4400)},shake:{milk:_w(4600),fruit:_w(4000),coffee:_w([1600,1900,2200])}};
 const _n=(x,k)=>Array.isArray(x)?x[k]:x||0,_grp=(p,id)=>p.groups.find(g=>g.id===id),_min=g=>g.min==null?(g.type==='single'||g.type==='flavors'?1:0):g.min;
 G.item=(pid,gid,id)=>{const g=_grp(G.product(pid),gid);return g.type==='flavors'?G.flavor(id):g.options.find(o=>o.id===id)};
 G.groupOn=(g,sel)=>!g.when||!!g.when(sel);
@@ -941,6 +962,14 @@ G.calcBuild=b=>{
     v.forEach((i,j)=>{const o=G.item(p.id,g.id,i);put(o,g.id,g.prefix?g.label+': '+o.name:o.name,G.part(g,o,j,v.length,k))})}
   for(const f of G.freeOf(b))put(f,'free',f.name,null,f.id);
   const sum=f=>lines.reduce((s,l)=>s+l[f],0);return{price:sum('price'),weight:sum('weight'),kcal:sum('kcal'),allergens:G.ALLERGENS.filter(a=>al.has(a)),lines}};
+/* the same build on Wolt, null = no verified price or no main choice yet. own = our size, when Wolt sells by weight. added = the paid additions: they have no verified Wolt price, so both sides count them alike */
+G.woltOf=b=>{const p=G.product(b.product),t=G.WOLT[p.id];if(!t||!G.hasMain(b))return null;
+  const g=_grp(p,'kind')||_grp(p,'size'),o=p.fixed||G.item(p.id,g.id,b.sel[g.id][0]),w=o&&t[o.id];if(!w)return null;
+  const k=G.sizeIndex(b),added=G.calcBuild(b).price-_n(o.price,k);return{price:_n(w.price,k)+added,size:w.size,own:w.size&&o.name,added}};
+/* how a Wolt price looks everywhere: its name and size, the price, struck through only when pickup is cheaper. And the tag of what is saved, false when nothing is */
+G.woltNode=(wolt,pickup,size)=>{const t=size?', '+size:'';return G.el('span',{class:'wo num'},G.el('span',{class:'sr'},'מחיר בוולט'+t+': '),G.el('span',{'aria-hidden':'true'},'וולט'+t),G.el(wolt>pickup?'s':'b',null,G.ils(wolt)))};
+G.saveTag=x=>x>0&&G.el('span',{class:'save num'},'חוסכים '+G.ils(x));
+G.NOWOLT='אין מחיר וולט להשוואה';
 G.isParveBuild=b=>{const g=G.flavorGroup(b);return G.hasMain(b)&&!(g&&b.sel[g.id].some(i=>G.flavor(i).kind!=='parve'))&&!G.calcBuild(b).allergens.includes('חלב')};
 const _dup=b=>({product:b.product,sel:Object.fromEntries(Object.entries(b.sel).map(([k,v])=>[k,typeof v==='string'?v:v.slice()])),order:b.order.map(e=>e.slice()),cream:b.cream,medal:b.medal});
 let _pid='icecream',_build=G.makeBuild('icecream'),_ordered=false;
@@ -1662,6 +1691,8 @@ const paintAll=b=>ui.forEach(u=>{u.n.hidden=!G.groupOn(u.g,b.sel);u.paint(b)});
 /* the live panel, the same for every product */
 const rm=$('s2-rm'),row=l=>G.el('tr',{},G.el('th',{scope:'row'},l.label),G.el('td',{},String(l.weight)),G.el('td',{},String(l.kcal)),G.el('td',{},l.free&&!l.price?'חינם':l.group&&!l.price?'כלול':G.ils(l.price)));
 function panel(b){const r=G.calcBuild(b);
+  const w=G.woltOf(b),vs=$('s2-vs');$('s2-pt').textContent=w?w.own?'איסוף, '+w.own:'מחיר איסוף':'מחיר';vs.className='s2-vs num'+(!w?' no':w.own?'':' one');
+  vs.replaceChildren(...(w?[G.woltNode(w.price,r.price,w.size),G.saveTag(w.price-r.price)]:[G.hasMain(b)&&G.NOWOLT]).filter(Boolean));
   $('s2-price').textContent=G.ils(r.price);$('s2-weight').textContent=r.weight+' גרם';$('s2-kcal').textContent=r.kcal;
   $('s2-all').textContent=r.allergens.join(', ')||'ללא אלרגנים מהרשימה';$('s2-parve').hidden=!G.isParveBuild(b);
   $('s2-lines').replaceChildren(...r.lines.map(l=>row(l)));$('s2-sum').replaceChildren(row({label:'סך הכול',weight:r.weight,kcal:r.kcal,price:r.price}));
@@ -2338,7 +2369,7 @@ const REAL=G.priceNote({real:true}),DEMO=G.priceNote({}),MIN=5000,under=x=>x<MIN
 /* a toast is hidden behind an open dialog: point at the note that says why, and let it be read out */
 const look=id=>{$(id).scrollIntoView({block:'nearest'});$(id).focus({preventScroll:true})};
 const creamLines=(p,c,t)=>{const x=G.creamPrice(p),f=k=>t.lines.filter(l=>l.free===k),L=[x===0?el('li',null,el('span',null,'קצפת חינם: '+(c.cream?'כן':'לא'))):x&&(c.cream?line(f('cream')[0]):el('li',null,el('span',null,'קצפת: לא'))),f('medal').map(l=>line(l))].flat().filter(Boolean);return L.length?[el('h3',null,x===0?'חינם מקצפת':x?'קצפת ווופל קטן':'וופל קטן'),el('ul',null,L)]:[]};
-const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),need=lacks(c),low=under(t.price),b=G.getBranch(),st=G.branchStatus(b),live=G.live.on();
+const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),w=G.woltOf(c),need=lacks(c),low=under(t.price),b=G.getBranch(),st=G.branchStatus(b),live=G.live.on();
   $('s3-dh').textContent='סיכום ההזמנה';
   const back=el('button',{type:'button',class:'btn'+(need.length?' primary':''),onclick(){if(need.length)after=G.flavorGroup(c)?toShelf:show;dlg.close()}},need.length?'להשלים את הבחירה':'חזרה ל'+R.the.slice(1));
   const inB=items.length,ok=!need.length&&el('button',{type:'button',class:'btn'+(inB||low||live?'':' primary'),'aria-disabled':low&&'true','aria-describedby':low&&'s3-low',onclick(){if(low)look('s3-low');else confirmed()}},inB?'הזמן בוולט רק את '+mf('זה','זו'):'הזמן בוולט');
@@ -2352,11 +2383,15 @@ const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),need=lacks(c),low
     !need.length&&p.complete&&!p.complete(c)&&el('p',{class:'s3-note'},`בחרת גודל של ${BALLS[c.sel.size[0]]}, ובגביע יש ${BALLS[c.sel.scoops.length]}. אפשר להוסיף או להמשיך כך.`),
     el('div',{class:'s3-lines'},sections(c,t.lines.filter(l=>!l.free)),
       creamLines(p,c,t)),
-    el('p',{class:'s3-tot'},el('span',null,'מחיר סופי'),el('span',{class:'num'},G.ils(t.price))),
+    el('p',{class:'s3-tot'},el('span',null,w?'איסוף':'מחיר סופי',w&&w.own&&el('small',null,', '+w.own)),el('span',{class:'num'},G.ils(t.price))),
+    w?el('p',{class:'vs',id:'s3-vs'},G.woltNode(w.price,t.price,w.size),G.saveTag(w.price-t.price)):G.hasMain(c)&&el('p',{class:'vs-note',id:'s3-vs'},G.NOWOLT),
+    w&&w.added>0&&el('p',{class:'vs-note'},'תוספות בתשלום נספרות באותו מחיר באיסוף ובוולט.'),
     el('p',{class:'ill'},G.priceNote(p)+(p.real?'. משקל, קלוריות ואלרגנים להמחשה':'')),low&&el('p',{class:'s3-note',id:'s3-low',tabindex:'-1'},low),el('p',{class:'muted'},live?'כדי לשלוח הזמנה לסניף מוסיפים אותה לסל. ״הזמן בוולט״ הוא הדגמה, ולא יתבצע בו חיוב.':'זו חנות להדגמה. לא יתבצע חיוב.'),el('div',{class:'s3-foot'},inB||low||live?[join,ok]:[ok,join],back)].filter(Boolean))};
-const confirmed=()=>{const b=G.getBuild(),t=G.calcBuild(b);G.markOrdered();$('s3-dh').textContent='זו הדגמה, ההזמנה לא נשלחה';
+/* the demo of ordering on Wolt: Wolt's prices when all of them are known, otherwise it says whose prices these are */
+const WPRICE='מחירי וולט, נבדקו ב־23.12.2026',WADD='. תוספות בתשלום לפי מחיר האיסוף, ובוולט הוא עשוי להיות שונה.',WDIFF='אלה מחירי איסוף מהסניף. המחיר בוולט עשוי להיות שונה.';
+const confirmed=()=>{const b=G.getBuild(),t=G.calcBuild(b),w=G.woltOf(b);G.markOrdered();$('s3-dh').textContent='זו הדגמה, ההזמנה לא נשלחה';
   db.replaceChildren(el('p',{class:'s3-note'},'במוצר האמיתי הכפתור יוביל להזמנה בוולט. כאן לא נפתח קישור, לא נשלח דבר ולא בוצע תשלום.'),
-    el('p',null,`${R.the} שלך: ${names(b).join(', ')}. מחיר ${G.ils(t.price)}.`),el('p',{class:'ill'},G.priceNote(R.p)),el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){dlg.close()}},'סגירה')));
+    el('p',null,`${R.the} שלך: ${names(b).join(', ')}. ${w?'מחיר בוולט'+(w.size?', '+w.size:''):R.p.real?'מחיר איסוף':'מחיר'} `,el('span',{class:'nw num'},G.ils(w?w.price:t.price)+'.')),el('p',{class:'ill'},w?WPRICE+(w.added?WADD:'.'):R.p.real?WDIFF:DEMO+'. המחיר בוולט עשוי להיות שונה.'),el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){dlg.close()}},'סגירה')));
   dlg.scrollTop=0;$('s3-dh').focus()};
 order.onclick=()=>{if(!G.getBranch()){G.toast('קודם בוחרים סניף.');if(!$('br-dlg').open)$('br-change').click();return}
   if(!G.hasMain(G.getBuild()))return needMain();after=null;summary();dlg.showModal();dlg.scrollTop=0;$('s3-dh').focus()};
@@ -2432,11 +2467,20 @@ const MAX=12,NAME=20,EG=['של אמא','של הילד','של אבא','של הי�
 let ids=0,view='bag',edit=null,gone=null,lock=0,yes=null,since=0,leave=null; /* edit = {it, draft, keep, base}: the item in the builder, and what was there before. gone = the last deleted item */
 const count=n=>n===1?'הרכבה אחת':n===2?'שתי הרכבות':n+' הרכבות',tidy=s=>[...s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'')].slice(0,NAME).join('');
 const full=it=>it.name.trim()?'ההרכבה \u2068'+it.name.trim()+'\u2069':'הרכבה '+(items.indexOf(it)+1),priceOf=it=>G.calcBuild(it.build).price,total=()=>items.reduce((s,it)=>s+priceOf(it),0)+EXTRAS.reduce((s,x)=>s+x.n*x.price,0),units=()=>EXTRAS.reduce((s,x)=>s+x.n,0),filled=()=>items.length+units()>0,short=it=>G.soldOut(it.build);
-/* sold on their own, prices from Wolt. n = how many are in the basket */
-const EXTRAS=[['שתייה קלה',1200],['מים',800],['סודה',800],['מזרק שוקולד',600],['כוס קצפת קטן',500],['כוס קצפת גדול',800],['גביע',100],['בובת הפתעה לילדים',500],['כרטיס ברכה',500]].map(([name,price])=>({name,price,n:0}));
+/* sold on their own, pickup prices. wolt = the verified price on Wolt, null = not verified. n = how many are in the basket */
+const EXTRAS=[['שתייה קלה',1200],['מים',800],['סודה',800],['מזרק שוקולד',600,1500],['כוס קצפת קטן',500,1000],['כוס קצפת גדול',800,1200],['גביע',100],['בובת הפתעה לילדים',500],['כרטיס ברכה',500]].map(([name,price,wolt=null])=>({name,price,wolt,n:0}));
+/* the basket against Wolt, only over what has a verified price there. save is net and may be negative. some = there is something to compare, all = nothing is left out */
+const compare=()=>{const rows=[...items.map(it=>{const w=G.woltOf(it.build);return[priceOf(it),w&&w.price]}),...EXTRAS.filter(x=>x.n>0).map(x=>[x.n*x.price,x.wolt==null?null:x.n*x.wolt])],on=rows.filter(r=>r[1]!=null),sum=i=>on.reduce((s,r)=>s+r[i],0),pickup=sum(0),wolt=sum(1);
+  return{wolt,pickup,save:wolt-pickup,some:on.length>0,all:on.length>0&&on.length===rows.length}};
+/* the names of what stays outside the comparison, and the line of what the whole basket saves */
+const apart=()=>{const L=[...new Set([...items.filter(it=>!G.woltOf(it.build)).map(it=>G.product(it.build.product).he),...EXTRAS.filter(x=>x.n&&x.wolt==null).map(x=>x.name)])];return L.length>4?L.slice(0,3).join(', ')+' ועוד '+(L.length-3):L.join(', ')};
+const gain=c=>c.save>0&&el('p',{class:'vs-all num'},'בהזמנה לאיסוף חוסכים '+G.ils(c.save)+' מול וולט');
+/* the footer against Wolt. Not all compared: both sums of what is, so the difference adds up */
+const versus=()=>{const c=compare();return!c.some?[el('p',{class:'vs-note'},G.NOWOLT)]:[el('p',{class:'vs-sum',id:'bk-vs'},el('span',{class:'num'},c.all?'בוולט':'להשוואה: איסוף '+G.ils(c.pickup)),c.all?el('span',{class:'wo num'},el(c.save>0?'s':'b',null,G.ils(c.wolt))):G.woltNode(c.wolt,c.pickup)),!c.all&&el('p',{class:'vs-note'},'ההשוואה בלי: '+apart()),gain(c)]};
 const inBag=()=>[items.length&&count(items.length),units()&&(units()===1?'פריט נלווה אחד':units()+' פריטים נלווים')].filter(Boolean).join(' ו־');
 /* whose prices these are: the products without a real one are named */
-const bagNote=()=>{const all=[...new Set(items.map(it=>it.build.product))].map(G.product),demo=all.filter(p=>!p.real);return!demo.length?REAL:demo.length===all.length&&!units()?DEMO:REAL+'. להמחשה בלבד: '+demo.map(p=>p.he).join(', ')+'.'};
+const bagNote=()=>{const all=[...new Set(items.map(it=>it.build.product))].map(G.product),demo=all.filter(p=>!p.real);return!demo.length?REAL:demo.length===all.length&&!units()?DEMO:REAL+'. מחירים להמחשה בלבד: '+demo.map(p=>p.he).join(', ')+'.'};
+const bagDemo=()=>{const L=[...new Set(items.map(it=>G.product(it.build.product)).filter(p=>!p.real).map(p=>p.he))];return L.length?' מחירים להמחשה בלבד: '+L.join(', ')+'.':''};
 /* a build without the flavours that are sold out in this branch */
 const fit=b=>{const no=short({build:b});if(!no.length)return{b,no};const sel={...b.sel};for(const g of G.product(b.product).groups)if(g.type==='flavors')sel[g.id]=sel[g.id].filter(i=>G.available(G.flavor(i)));return{b:G.makeBuild(b.product,{...b,sel}),no}};
 const load=x=>{const{b,no}=fit(x);if(b.product!==G.getProduct())G.setProduct(b.product);G.setBuild({sel:b.sel,order:b.order,cream:b.cream,medal:b.medal},{from:'basket'});return no};
@@ -2462,11 +2506,11 @@ const copyName=n=>{const t=n.trim();if(!t)return'';const m=/^(.*?)(?: \d+)?$/.ex
 const FULL='הסל מלא, עד '+MAX+' הרכבות. כדי להוסיף, מוחקים הרכבה.';
 const twin=it=>{if(items.length>=MAX)return draw(it,FULL,'dup');const b=it.build,c={id:++ids,name:copyName(it.name),build:G.makeBuild(b.product,b),pic:null};gone=null;items.splice(items.indexOf(it)+1,0,c);draw(c,'נוסף עותק: '+full(c)+'.')};
 const drop=it=>{const i=items.indexOf(it),t=full(it);let x='';if(edit&&edit.it===it)x=' העריכה שלה נסגרה. '+finish();items.splice(i,1);gone={it,i,t};draw(null,(t+' נמחקה.'+x).trim())};
-const itemNode=(it,i)=>{const b=it.build,p=G.product(b.product),no=short(it),on=edit&&edit.it===it,im=it.pic||(it.pic=G.buildSnapshot(b,168,200));im.setAttribute('aria-hidden','true');
+const itemNode=(it,i)=>{const b=it.build,p=G.product(b.product),w=G.woltOf(b),no=short(it),on=edit&&edit.it===it,im=it.pic||(it.pic=G.buildSnapshot(b,168,200));im.setAttribute('aria-hidden','true');
   const bs=[['edit',on?'חזרה לעריכה':'עריכה',()=>edits(it)],['dup','שכפול',()=>twin(it)],['del','מחיקה',()=>drop(it)]].map(([k,t,f])=>el('button',{type:'button',class:'btn','data-k':k,onclick:once(f)},t)),label=()=>bs.forEach(n=>n.setAttribute('aria-label',n.textContent+' של '+full(it)));label();
   const nm=el('input',{class:'bk-name',type:'text',maxlength:NAME,autocomplete:'off',enterkeyhint:'done',placeholder:'למשל: '+EG[i%EG.length],'aria-label':'שם להרכבה '+(i+1)+', '+p.he,value:it.name,oninput(){it.name=tidy(nm.value);label();if(on)bar()},onchange(){nm.value=it.name},onkeydown(e){if(e.key==='Enter'&&!e.isComposing)nm.blur()}});
   return el('li',{class:'bk-it','data-id':it.id},on&&el('p',{class:'bk-now'},'בעריכה עכשיו'),
-    el('div',{class:'bk-top'},el('div',{class:'bk-pic',style:'background:'+p.bg},im),el('div',null,nm,el('p',{class:'bk-row'},el('b',null,p.he),el('span',{class:'num'},G.ils(priceOf(it)))),
+    el('div',{class:'bk-top'},el('div',{class:'bk-pic',style:'background:'+p.bg},im),el('div',null,nm,el('p',{class:'bk-row'},el('b',null,p.he+(w&&w.own?', ':''),w&&w.own&&el('span',null,w.own)),el('span',{class:'num'},G.ils(priceOf(it)))),w&&el('p',{class:'vs'},G.woltNode(w.price,priceOf(it),w.size),G.saveTag(w.price-priceOf(it))),
       p.main.length>0&&el('p',{class:'bk-info'},names(b).join(', ')),el('p',{class:'bk-info muted'},extras(b)),el('p',{class:'bk-info num'},'ציון ',el('b',null,f1(G.scoreBuild(b).value)),' מתוך 100'))),
     no.length>0&&el('p',{class:'s3-note'},lost(no)+'אפשר לערוך ולבחור טעם אחר, למחוק או להחליף סניף.'),el('div',{class:'bk-acts'},bs))};
 /* draw the basket and put the focus on a button of one item, on the undo of a deletion, or on the title */
@@ -2478,15 +2522,15 @@ const draw=(at,msg,key='edit')=>{view='bag';const list=items.map(itemNode);$('bk
 const foot=()=>{bar();const n=items.length,has=filled(),bad=items.filter(it=>short(it).length),br=G.getBranch(),low=under(total()),live=G.live.on(),shut=G.live.shut();$('bk-clear').hidden=!has;$('bk-sum').textContent=has?inBag()+', סניף '+br.name:'הסל ריק. מרכיבים מוצר ולוחצים על ״הוסף להזמנה״.';
   const stuck=edit?'קודם מסיימים לערוך את '+full(edit.it)+'.':bad.length?(bad.length===1?'בהרכבה אחת':'ב'+(bad.length===2?'':'־')+count(bad.length))+' יש טעם שנגמר בסניף '+br.name+', ולכן עוד אי אפשר להזמין.':'',why=stuck||low,toStuck=()=>{const t=btnOf(edit?edit.it:bad[0],'edit');t.scrollIntoView({block:'center'});t.focus({preventScroll:true})};
   const more=el('button',{type:'button','data-k':'more',class:'btn'+(has&&!low?'':' primary'),onclick(){leave=edit||!n?()=>{show();$('s2-stage').focus({preventScroll:true})}:()=>{const a=document.querySelector('.pk [aria-pressed=true]');document.querySelector('.pk').scrollIntoView({block:'start',behavior:G.reduced()?'auto':'smooth'});a.focus({preventScroll:true})};bk.close()}},edit?'חזרה לעריכה':has?'הוספת מוצר':'להרכבה');
-  $('bk-f').replaceChildren(...(has?[stuck&&el('p',{class:'s3-note',id:'bk-why'},stuck),low&&el('p',{class:'s3-note',id:stuck?'bk-low':'bk-why',tabindex:'-1'},low),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),el('p',{class:'ill'},bagNote()),shut&&el('p',{class:'s3-note',id:'od-why',tabindex:'-1'},shut),live&&!shut&&G.live.eta(),
-    el('div',{class:'s3-foot'},live&&el('button',{type:'button',class:'btn od-main'+(low?'':' primary'),'data-k':'send','aria-disabled':(why||shut)&&'true','aria-describedby':[why&&'bk-why',shut&&'od-why'].filter(Boolean).join(' ')||null,onclick(){if(stuck)return toStuck();if(low)return look('bk-why');if(shut)return look('od-why');step()}},'שליחת הזמנה לסניף'),el('button',{type:'button','data-k':'wolt',class:'btn'+(low||live?'':' primary'),'aria-disabled':why&&'true','aria-describedby':why&&'bk-why',onclick(){if(!why)return sent();if(!stuck)return look('bk-why');toStuck()}},'הזמן בוולט'),more)].filter(Boolean):[el('div',{class:'s3-foot'},more)]))};
+  $('bk-f').replaceChildren(...(has?[stuck&&el('p',{class:'s3-note',id:'bk-why'},stuck),low&&el('p',{class:'s3-note',id:stuck?'bk-low':'bk-why',tabindex:'-1'},low),el('p',{class:'s3-tot'},el('span',null,'סך הכול לאיסוף'),el('span',{class:'num'},G.ils(total()))),versus(),el('p',{class:'ill'},bagNote()),shut&&el('p',{class:'s3-note',id:'od-why',tabindex:'-1'},shut),live&&!shut&&G.live.eta(),
+    el('div',{class:'s3-foot'},live&&el('button',{type:'button',class:'btn od-main'+(low?'':' primary'),'data-k':'send','aria-disabled':(why||shut)&&'true','aria-describedby':[why&&'bk-why',shut&&'od-why'].filter(Boolean).join(' ')||null,onclick(){if(stuck)return toStuck();if(low)return look('bk-why');if(shut)return look('od-why');step()}},'שליחת הזמנה לסניף'),el('button',{type:'button','data-k':'wolt',class:'btn'+(low||live?'':' primary'),'aria-disabled':why&&'true','aria-describedby':why&&'bk-why',onclick(){if(!why)return sent();if(!stuck)return look('bk-why');toStuck()}},'הזמן בוולט'),more)].flat().filter(Boolean):[el('div',{class:'s3-foot'},more)]))};
 const shelf=el('section',{class:'bk-x','aria-labelledby':'bk-xh'},el('h3',{id:'bk-xh'},'תוספות נפרדות להזמנה'),el('ul',null,EXTRAS.map(x=>{const q=el('b',{class:'num',role:'status'},'0'),step=d=>()=>{x.n=Math.max(0,Math.min(20,x.n+d));x.paint();foot();$('bk-msg').textContent=''},less=el('button',{type:'button',class:'btn icon','aria-label':'פחות '+x.name,onclick:step(-1)},'−'),plus=el('button',{type:'button',class:'btn icon','aria-label':'עוד '+x.name,onclick:step(1)},'+');
-  x.paint=()=>{q.textContent=x.n;less.setAttribute('aria-disabled',String(!x.n));plus.setAttribute('aria-disabled',String(x.n>=20))};x.paint();return el('li',null,el('span',null,x.name),el('span',{class:'num'},G.ils(x.price)),el('div',{class:'bk-q',role:'group','aria-label':x.name},less,q,plus))})));
+  x.paint=()=>{q.textContent=x.n;less.setAttribute('aria-disabled',String(!x.n));plus.setAttribute('aria-disabled',String(x.n>=20))};x.paint();return el('li',null,el('span',null,x.name,x.wolt!=null&&G.woltNode(x.wolt,x.price)),el('span',{class:'num'},G.ils(x.price)),el('div',{class:'bk-q',role:'group','aria-label':x.name},less,q,plus))})));
 const btnOf=(it,k)=>$('bk-b').querySelector(`[data-id="${it.id}"] [data-k=${k}]`);
 const openBag=(it,msg)=>{gone=null;leave=null;since=performance.now();draw(null);bk.showModal();bk.scrollTop=0;$('bk-h').focus();if(it){const t=btnOf(it,'edit');t.closest('li').scrollIntoView({block:'nearest'});t.focus({preventScroll:true})}$('bk-msg').textContent=msg||''};
-const sent=()=>{view='sent';$('bk-h').textContent='זו הדגמה, ההזמנה לא נשלחה';$('bk-clear').hidden=true;$('bk-msg').textContent='';
-  $('bk-b').replaceChildren(el('p',{class:'s3-note'},'במוצר האמיתי הכפתור יוביל להזמנה אחת בוולט עם כל ההרכבות. כאן לא נפתח קישור, לא נשלח דבר ולא בוצע תשלום.'+(G.live.on()?' הסל נשאר כמו שהיה, ואפשר לשלוח אותו לסניף.':'')),el('ul',{class:'s3-lines'},items.map(it=>el('li',null,el('span',null,full(it)+', '+G.product(it.build.product).he),el('span',{class:'num'},G.ils(priceOf(it))))),EXTRAS.filter(x=>x.n).map(x=>el('li',null,el('span',null,x.name+(x.n>1?' × '+x.n:'')),el('span',{class:'num'},G.ils(x.n*x.price))))));
-  $('bk-f').replaceChildren(el('p',{class:'s3-tot'},el('span',null,'סך הכול, '+inBag()),el('span',{class:'num'},G.ils(total()))),el('p',{class:'ill'},bagNote()),el('div',{class:'s3-foot'},G.live.on()&&el('button',{type:'button',class:'btn',onclick(){draw(null)}},'חזרה לסל'),el('button',{type:'button',class:'btn primary',onclick(){bk.close()}},'סגירה')));bk.scrollTop=0;$('bk-h').focus()};
+const sent=()=>{const c=compare(),W=c.all,ws=items.map(it=>G.woltOf(it.build)),adds=ws.some(w=>w&&w.added);view='sent';$('bk-h').textContent='זו הדגמה, ההזמנה לא נשלחה';$('bk-clear').hidden=true;$('bk-msg').textContent='';
+  $('bk-b').replaceChildren(el('p',{class:'s3-note'},'במוצר האמיתי הכפתור יוביל להזמנה אחת בוולט עם כל ההרכבות. כאן לא נפתח קישור, לא נשלח דבר ולא בוצע תשלום.'+(G.live.on()?' הסל נשאר כמו שהיה, ואפשר לשלוח אותו לסניף.':'')),el('ul',{class:'s3-lines'},items.map((it,i)=>el('li',null,el('span',null,full(it)+', '+G.product(it.build.product).he+(W&&ws[i].size?', '+ws[i].size:'')),el('span',{class:'num'},G.ils(W?ws[i].price:priceOf(it))))),EXTRAS.filter(x=>x.n).map(x=>el('li',null,el('span',null,x.name+(x.n>1?' × '+x.n:'')),el('span',{class:'num'},G.ils(x.n*(W?x.wolt:x.price)))))));
+  $('bk-f').replaceChildren(el('p',{class:'s3-tot'},el('span',null,(W?'סך הכול בוולט, ':'סך הכול לאיסוף, ')+inBag()),el('span',{class:'num'},G.ils(W?c.wolt:total()))),el('p',{class:'ill'},W?WPRICE+(adds?WADD:'.'):WDIFF+bagDemo()),el('div',{class:'s3-foot'},G.live.on()&&el('button',{type:'button',class:'btn',onclick(){draw(null)}},'חזרה לסל'),el('button',{type:'button',class:'btn primary',onclick(){bk.close()}},'סגירה')));bk.scrollTop=0;$('bk-h').focus()};
 /* sending the basket to the branch, when it is connected. The step stands inside the basket dialog, what was typed stays until the order is received */
 const LV=G.live,me=LV.server&&LV.store('kz-me')||{},who={name:tidy(String(me.name||'')),phone:String(me.phone||''),note:'',keep:!!me.phone},clean=s=>s.replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').replace(/[\u0000-\u001f\u007f-\u00a0\u2028\u2029\s]+/g,' ').trim();
 let busy=false,told=0; /* told = the waiting time the customer saw last */
@@ -2514,8 +2558,8 @@ const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שלי�
     demo.length>0&&el('p',{class:'s3-note'},'מחירים להמחשה: '+demo.join(', ')+'. המחיר הסופי ייקבע בסניף.'),
     el('form',{class:'od-form',id:'od-form',novalidate:true,onsubmit:submit},field('name','שם',{type:'text',autocomplete:'name',maxlength:40,enterkeyhint:'next',required:true}),field('phone','טלפון',{type:'tel',inputmode:'tel',autocomplete:'tel',maxlength:20,required:true}),field('note','הערה לסניף',{rows:2,maxlength:300,autocomplete:'off'},'textarea','לא חובה'),
       el('label',{class:'od-keep'},keep,'לזכור את השם והטלפון במכשיר הזה'),el('p',{class:'od-small'},'השם והטלפון משמשים רק להזמנה ונמחקים אחרי 30 יום.'),el('p',{class:'od-small'},'פרטי האלרגנים באתר להמחשה. ברגישות מבררים בסניף לפני ששולחים.'))].filter(Boolean));
-  $('bk-f').replaceChildren(...[el('p',{class:'s3-note',id:'od-shut',role:'status',hidden:true}),el('p',{class:'s3-note',id:'od-err',role:'alert',hidden:true}),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),LV.eta(),el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'),
-    el('div',{class:'s3-foot'},el('button',{type:'submit',form:'od-form',class:'btn primary',id:'od-send'}),el('button',{type:'button',class:'btn',onclick(){if(!busy){draw(null);const t=$('bk-f').querySelector('[data-k=send]');if(t)t.focus({preventScroll:true})}}},'חזרה לסל'))]);
+  $('bk-f').replaceChildren(...[el('p',{class:'s3-note',id:'od-shut',role:'status',hidden:true}),el('p',{class:'s3-note',id:'od-err',role:'alert',hidden:true}),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),gain(compare()),LV.eta(),el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'),
+    el('div',{class:'s3-foot'},el('button',{type:'submit',form:'od-form',class:'btn primary',id:'od-send'}),el('button',{type:'button',class:'btn',onclick(){if(!busy){draw(null);const t=$('bk-f').querySelector('[data-k=send]');if(t)t.focus({preventScroll:true})}}},'חזרה לסל'))].filter(Boolean));
   paintStep();bk.scrollTop=0;$('bk-h').focus()};
 const submit=async e=>{e.preventDefault();if(busy)return;wrong('');const name=clean(who.name),phone=clean(who.phone),note=clean(who.note),tel=phone.replace(/[^0-9+]/g,'').replace(/^(\+|00)?9720?/,'0');
   const bad={name:[...name].length<2,phone:!/^[\s0-9+().\u2010-\u2015-]+$/.test(phone)||!/^0([57]\d{8}|[23489]\d{7})$/.test(tel),note:note.length>300};for(const f in bad)fault(f,bad[f]&&FIELD[f]);const f=Object.keys(bad).find(f=>bad[f]);if(f)return $('od-'+f).focus();
@@ -2640,7 +2684,7 @@ list.append(...pills.map(x=>el('li',null,x.n)));
 const paint=jump=>pills.forEach(({p,n})=>{const on=p===home();n.setAttribute('aria-pressed',String(on));if(!on)return;const a=n.getBoundingClientRect(),b=list.getBoundingClientRect();
   list.scrollBy({left:a.left+a.width/2-b.left-b.width/2,behavior:jump||G.reduced()?'instant':'smooth'})});
 /* two ways to serve one product, each a product of its own with its prices, score and combinations */
-const forms=G.PRODUCTS.filter(p=>p.form).map(p=>({p,n:el('button',{type:'button','data-id':p.id,onclick:()=>G.askProduct(p.id)},el('b',null,p.form),el('span',null,p.real?'מחירי וולט':'מחירים להמחשה'))}));
+const forms=G.PRODUCTS.filter(p=>p.form).map(p=>({p,n:el('button',{type:'button','data-id':p.id,onclick:()=>G.askProduct(p.id)},el('b',null,p.form),el('span',null,p.real?'מחירי איסוף':'מחירים להמחשה'))}));
 $('s2-form').append(...forms.map(x=>x.n));
 const paintForms=()=>{$('s2-form').hidden=!forms.some(x=>x.p===G.product(G.getProduct()));forms.forEach(({p,n})=>n.setAttribute('aria-pressed',String(p.id===G.getProduct())))};
 /* a composition that was not ordered is never dropped silently */
