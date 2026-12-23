@@ -13,7 +13,7 @@ let on=/^https?:\/\/\S+$/.test(URL_)&&!!KEY;
 if(on&&secret(KEY)){on=false;console.error('live.js: this is a secret key. Only the publishable key may be here.')}
 
 const POLL=12000,CALM=30000,GAP=500,WAIT=10000,BEAT=20000;
-const fail=(code,field)=>{const e=new Error('live: '+code+(field?' '+field:''));e.code=code;if(field)e.field=field;return e};
+const fail=(code,field,count)=>{const e=new Error('live: '+code+(field?' '+field:''));e.code=code;if(field)e.field=field;if(count!=null)e.count=count;return e};
 let skew=0;
 
 /* ---------- requests ---------- */
@@ -27,7 +27,7 @@ const call=async(fn,args)=>{
   if(!r.ok)throw fail(r.status===429?'limit':r.status===404?'missing':r.status===400||r.status===413?'invalid':'server');
   try{d=JSON.parse(d)}catch(e){throw fail('server')}
   if(!d||typeof d!=='object')throw fail('server');
-  if(d.error)throw fail(d.error,d.field);
+  if(d.error)throw fail(d.error,d.field,d.count);
   if(d.now){skew=d.now-Date.now();delete d.now}
   return d};
 
@@ -124,6 +124,7 @@ window.Live={
   board:async s=>(await readBoard(s)).data,
   watchBoard:(s,fn,onLink)=>byRev(readBoard,s,fn,onLink), /* fn(null), once, when the login ended */
   setStatus:(s,key,status)=>call('kz_status',{p_token:tok(s),p_key:String(key),p_status:status}),
+  /* load numbers, and open or busy. Only a manager opens and closes (setOpen): across that line it is the error 'manager' and nothing is saved */
   setBranch:(s,o)=>call('kz_set',{p_token:tok(s),p:o}),
   /* stock, for the shift manager. s = the staff login, m = what stockLogin gave: keep it in memory only.
      A wrong code is the error 'auth' with the field 'code', 'auth' without a field = the staff login ended */
@@ -134,11 +135,14 @@ window.Live={
   setStock:(m,o)=>call('kz_stock_set',{p_token:tok(m),p:{requestId:o.requestId||id(),kind:o.kind||'update',changes:o.changes}}),
   addStock:(m,o)=>call('kz_stock_add',{p_token:tok(m),p:{...o,requestId:o.requestId||id()}}),
   stockDay:(m,day)=>call('kz_stock_day',{p_token:tok(m),p_day:day||null}),
-  /* the shift tools, with the same login. {day, name, tasks, workers, check, handover, seq}, or {missing:true}. Of two answers the one with the
+  /* the shift tools, with the same login. {day, name, tasks, workers, check, handover, open, seq}, or {missing:true}. Of two answers the one with the
      higher seq is newer. fn(null), once, when the login ended */
   watchShift:(m,fn,onLink)=>{const t={token:tok(m),none:0};return byRev(readShift,t,fn,onLink)},
   setTask:(m,o)=>call('kz_shift_task',{p_token:tok(m),p:{...o,requestId:o.requestId||id()}}), /* {action, id, ...} as in kz_shift_task */
   setCheck:(m,o)=>call('kz_shift_check',{p_token:tok(m),p:{requestId:o.requestId||id(),id:o.id,done:!!o.done,day:o.day}}),
+  /* opens (true) or closes the branch for orders, gives {open: {open, state, by, at}, seq, repeat}. The error 'orders' with count = orders are still
+     on the board and nothing was closed: ask, then send again with sure. Keep the requestId for every retry */
+  setOpen:(m,o)=>call('kz_shift_open',{p_token:tok(m),p:{requestId:o.requestId||id(),open:o.open,...(o.sure?{sure:true}:{})}}),
   /* keep the requestId of a handover until it was saved: the same one is written once */
   writeHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'write',note:String(o.note||''),shift:o.shift||null}}),
   readHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'read',id:String(o.id)}}),

@@ -8,7 +8,9 @@
 --    מעתיקים אותה למקום שמור, ונותנים לכל סניף רק את הקוד שלו.
 --    להחלפת קוד של סניף אחד, עם קוד אחר של 5 ספרות (הקוד החדש מנתק את מי שמחובר, ואחר כך מוחקים את השורה):
 --      select katsefet.set_branch_code('benyehuda', 'PUT-CODE-HERE');
---    סניף בלי קוד לא מחובר. סניף חדש מתחיל סגור להזמנות, עד שלוחצים בו "פתוח" בלוח "עומס וזמנים".
+--    סניף בלי קוד לא מחובר. סניף חדש מתחיל סגור להזמנות, עד שהאחמ״ש פותח אותו.
+--    רק אחמ״ש, עם קוד אחמ״ש (ראו בהמשך), פותח וסוגר את הסניף להזמנות, במסך "פתיחה וסגירה". לכן כל סניף צריך גם קוד אחמ״ש.
+--    שעות הפתיחה באתר הן מידע בלבד, והשרת לא פותח ולא סוגר לפיהן.
 -- 2. בקובץ live.js, בשורות הראשונות: ב־url את כתובת הפרויקט (Project URL),
 --    וב־key את המפתח הציבורי (Publishable key). לעולם לא מפתח סודי (secret או service_role).
 --
@@ -162,6 +164,9 @@ create table if not exists katsefet.stock_requests(
 insert into katsefet.settings(secret) values (extensions.gen_random_bytes(32)) on conflict do nothing;
 /* ---------- the shift tools, for the shift manager ---------- */
 alter table katsefet.branches add column if not exists shift_rev bigint not null default 0;
+-- Who opened or closed the branch last, and when. Only managers see it. null = not since this was added.
+alter table katsefet.branches add column if not exists state_by text;
+alter table katsefet.branches add column if not exists state_at timestamptz;
 -- One request id for every write of the shift tools: a repeated one changes nothing.
 create table if not exists katsefet.shift_requests(
   branch_id text not null references katsefet.branches(id) on delete cascade,
@@ -230,7 +235,8 @@ create index if not exists shift_handovers_branch on katsefet.shift_handovers(br
 alter table katsefet.shift_checks enable row level security;
 alter table katsefet.shift_handovers enable row level security;
 /* ==/7== */
--- The ids are those of G.BRANCHES in index.html. A branch starts closed, until its staff opens it.
+-- The ids are those of G.BRANCHES in index.html. A branch starts closed, until its shift manager opens it (kz_shift_open).
+-- Only this state decides whether orders are taken. Opening hours are information on the page and are not known here.
 insert into katsefet.branches(id, name, state) values
   ('benyehuda', 'ירושלים, בן יהודה', 'open'),
   ('yafo', 'ירושלים, יפו', 'closed'),
@@ -904,6 +910,7 @@ begin
 end $$;
 
 -- 'open' alone clears the extra minutes, and extra minutes on an open branch make it busy.
+-- This is the staff's login: it never opens a closed branch and never closes an open one, that is kz_shift_open. Such a call changes nothing at all.
 create or replace function public.kz_set(p_token text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare b katsefet.branches; n katsefet.branches; k text; v_topic uuid;
@@ -916,6 +923,7 @@ begin
     if p->k is null or jsonb_typeof(p->k) = 'null' then continue; end if;
     if k = 'state' then
       if jsonb_typeof(p->k) <> 'string' or p->>k not in ('open','busy','closed') then return katsefet.err('invalid', k); end if;
+      if (p->>k = 'closed') <> (b.state = 'closed') then return katsefet.err('manager', k); end if;
       n.state := p->>k;
       if n.state = 'open' then n.extra_minutes := 0; end if;
     elsif k = 'extra' then
@@ -1238,11 +1246,12 @@ language sql stable set search_path = '' as $$
 /* ==/6== */
 
 /* ==7 CHECK== helpers */
--- The stock is counted at closing, so that it is true in the morning. Marks with an id that is no longer here (open:count) are not shown.
+-- Both shifts go over the same six things, in the same order. They are written once, here, and every list has its own marks.
 create or replace function katsefet.check_items() returns table(id text, list text, name text, ord int)
 language sql immutable set search_path = '' as $$
-  values ('open:low', 'open', 'בדיקה מהירה של פריטים נמוכים', 1), ('open:display', 'open', 'ויטרינה', 2), ('open:cash', 'open', 'קופה', 3), ('open:clean', 'open', 'ניקיון', 4),
-    ('close:orders', 'close', 'סגירת הזמנות', 5), ('close:count', 'close', 'ספירת סגירה', 6), ('close:display', 'close', 'ויטרינה', 7), ('close:cash', 'close', 'קופה', 8), ('close:clean', 'close', 'ניקיון', 9) $$;
+  select l.list || ':' || i.id, l.list, i.name, l.n * 10 + i.n
+  from (values ('open', 0), ('close', 1)) l(list, n), (values ('low', 'בדיקה מהירה של פריטים נמוכים', 1), ('orders', 'סגירת הזמנות', 2),
+    ('count', 'ספירת סגירה', 3), ('display', 'ויטרינה', 4), ('cash', 'קופה', 5), ('clean', 'ניקיון', 6)) i(id, name, n) $$;
 
 -- The lists of a branch on a day: {day, items: [{id, list: 'open' | 'close', name, done, by, at}]}.
 create or replace function katsefet.shift_check_day(p_branch text, p_day date) returns jsonb
@@ -1276,6 +1285,11 @@ language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'by', by, 'at', katsefet.ms(at), 'shift', shift, 'mine', session_hash = p_session, 'content', content, 'note', note,
     'readBy', read_by, 'readAt', katsefet.ms(read_at)) order by at desc, id), '[]')
   from (select * from katsefet.shift_handovers where branch_id = p_branch order by at desc, id limit 5) h $$;
+
+-- For managers only: {open, state, by, at}. by and at = the last opening or closing, null when it is not known.
+create or replace function katsefet.shift_open_now(p_branch text) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('open', state <> 'closed', 'state', state, 'by', state_by, 'at', katsefet.ms(state_at)) from katsefet.branches where id = p_branch $$;
 /* ==/7== */
 
 -- An open task is never deleted by itself.
@@ -1302,6 +1316,7 @@ begin
   return jsonb_build_object('day', katsefet.shift_day(), 'name', m.name,
     'tasks', katsefet.shift_tasks_now(b.id), 'workers', katsefet.shift_workers(b.id),
     'check', katsefet.shift_check_day(b.id, katsefet.shift_day()), 'handover', katsefet.shift_hands_now(b.id, m.token_hash), -- ==7 CHECK==
+    'open', katsefet.shift_open_now(b.id),
     'seq', b.rev + b.stock_rev + b.shift_rev, 'topic', 'kz-board-' || b.topic, 'rev', v_rev, 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
@@ -1450,6 +1465,39 @@ begin
     'repeat', v_repeat, 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
+-- Opens or closes the branch for orders: p = {requestId, open: true | false, sure}. The load numbers stay, so a branch with extra minutes opens as busy.
+-- Closing while orders are still on the board changes nothing and answers {error: 'orders', count}, until it is sent with sure: true.
+-- That answer does not use up the requestId. The branch is already in this state = no change, and the name and time of the first one stay.
+create or replace function public.kz_shift_open(p_token text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m katsefet.manager_sessions := katsefet.manager(p_token); b katsefet.branches; v_req text; v_open boolean; v_repeat boolean; v_count int;
+begin
+  select * into b from katsefet.branches where id = m.branch_id for update; -- also against an order that is being sent
+  if not found then return katsefet.err('auth'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 1000 then return katsefet.err('invalid'); end if;
+  v_req := katsefet.shift_request(p);
+  if v_req is null then return katsefet.err('invalid', 'requestId'); end if;
+  if jsonb_typeof(p->'open') is distinct from 'boolean' then return katsefet.err('invalid', 'open'); end if;
+  if jsonb_typeof(p->'sure') not in ('boolean', 'null') then return katsefet.err('invalid', 'sure'); end if;
+  v_open := (p->>'open')::boolean;
+  v_repeat := exists (select 1 from katsefet.shift_requests where branch_id = b.id and request_hash = katsefet.hash(v_req));
+  if not v_repeat then
+    if v_open <> (b.state <> 'closed') then
+      if not v_open and not coalesce((p->>'sure')::boolean, false) then
+        select count(*) into v_count from katsefet.orders where branch_id = b.id and status in ('new','prep','ready') and created_at > now() - interval '6 hours';
+        if v_count > 0 then return katsefet.err('orders') || jsonb_build_object('count', v_count); end if;
+      end if;
+      update katsefet.branches set state = case when not v_open then 'closed' when extra_minutes > 0 then 'busy' else 'open' end,
+        state_by = m.name, state_at = clock_timestamp() where id = b.id;
+      perform katsefet.changed(b);
+      perform katsefet.shift_changed(b);
+    end if;
+    insert into katsefet.shift_requests(branch_id, request_hash) values (b.id, katsefet.hash(v_req));
+    perform katsefet.shift_clean();
+  end if;
+  return jsonb_build_object('open', katsefet.shift_open_now(b.id), 'seq', katsefet.shift_seq(b.id), 'repeat', v_repeat, 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
 -- p = {requestId, action: 'write', note: up to 1000 characters, may be empty, shift: 'morning' | 'night' or nothing} or
 -- {requestId, action: 'read', id}. The rest of a handover is
 -- filled in here. The first reader stays, and the login that wrote it cannot read it for the next shift.
@@ -1563,7 +1611,7 @@ revoke all on function public.kz_branch(text), public.kz_send(jsonb), public.kz_
   public.kz_stock_login(text, text, text), public.kz_stock_logout(text), public.kz_stock(text, text),
   public.kz_stock_set(text, jsonb), public.kz_stock_add(text, jsonb), public.kz_stock_day(text, text),
   public.kz_shift(text, text), public.kz_shift_task(text, jsonb),
-  public.kz_shift_check(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text)
+  public.kz_shift_check(text, jsonb), public.kz_shift_open(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text)
   from public, anon, authenticated, service_role;
 grant usage on schema public to anon;
 grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.kz_order(text), public.kz_login(text, text),
@@ -1571,7 +1619,7 @@ grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.
   public.kz_stock_login(text, text, text), public.kz_stock_logout(text), public.kz_stock(text, text),
   public.kz_stock_set(text, jsonb), public.kz_stock_add(text, jsonb), public.kz_stock_day(text, text),
   public.kz_shift(text, text), public.kz_shift_task(text, jsonb),
-  public.kz_shift_check(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text) to anon;
+  public.kz_shift_check(text, jsonb), public.kz_shift_open(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text) to anon;
 
 commit;
 
