@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#221214">
+<meta name="theme-color" content="#2c2018">
 <meta name="color-scheme" content="dark">
 <title>הזמנות בסניף, קצפת (דמו)</title>
 <link rel="icon" href="icons/apple-touch-icon.png">
@@ -15,7 +15,7 @@
 /* ==THEME== set before the first paint. Always dark, against glare, until the branch chooses light; the choice is kept in katsefet-branch-theme. Every .thm button is a switch */
 (()=>{const K='katsefet-branch-theme',h=document.documentElement,meta=(n,v)=>{document.querySelector('meta[name='+n+']').content=v};
 let light=false;try{light=localStorage.getItem(K)==='light'}catch(e){/* no storage: until the page closes */}
-const paint=()=>{h.dataset.theme=light?'light':'dark';meta('theme-color',light?'#f6f2f3':'#221214');meta('color-scheme',h.dataset.theme);
+const paint=()=>{h.dataset.theme=light?'light':'dark';meta('theme-color',light?'#f6f2f3':'#2c2018');meta('color-scheme',h.dataset.theme);
   document.querySelectorAll('.thm').forEach(b=>b.setAttribute('aria-checked',String(!light)))};
 paint();addEventListener('DOMContentLoaded',paint);
 addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('.thm'))return;light=!light;try{localStorage.setItem(K,light?'light':'dark')}catch(x){}paint()})})();
@@ -34,20 +34,20 @@ load();paint();for(const k in Q)if(Q[k].addEventListener)Q[k].addEventListener('
 /* ==1 BOARD== base, header, columns, cards, undo bar */
 /* ==THEME== every colour by its role. One more variant (high contrast) only has to set these again
    txt text, dim quiet text, inv and inv-t a turned block (main button, note), on text on a light colour, edge border of a control, line a quiet divider, off-t text of a control out of use
-   One meaning for each colour: new neutral, yellow in preparation, busy or low, green ready or open, red late, sold out, closed or error. Pink is the brand and no status
-   Layers: bg, bar what sticks to an edge, col a column, card, dlg a dialog, ctl a control, in a field, sh the shadow. pri the main button and what is chosen
+   One meaning for each colour: new neutral, yellow in preparation, busy or low, green ready or open, red late, sold out, closed or error. Pink is the brand and no status. In the dark amber is what to press, never a status
+   Layers: bg, bar what sticks to an edge, col a column, card, dlg a dialog, ctl a control, in a field, sh the shadow. pri the main button, sel what is chosen, sw a switch that is on
    A status has a fill (yellow, green, red), and the same colour as text or border (yellow-t, green-t, redtxt) */
-:root{color-scheme:dark; /* the evening of the customer page: plum and dark chocolate, cream text, low glare */
-  --bg:#221214;--card:#442c2f;--line:#6d4f51;--edge:#c39b99;--edge2:#c39b99;--txt:#fff6ee;--dim:#ead6d3;--off-t:#dac2bf;--inv:#fff6ee;--inv-t:#2a1518;--on:#2a1518;--raise:#6a4b4d;--focus:#fff;
-  --col:#372125;--ctl:#583d3f;--in:#2f1c1e;--dlg:#4a3134;--bar:#321a21;--pri:#fcb2ce;--pri-t:#2a1518;--undo:#6b3749;--back:rgba(20,7,13,.74);--glow:rgba(134,52,78,.34);--glow2:rgba(130,72,34,.28);--sh:inset 0 1px 0 rgba(255,236,224,.1),0 6px 16px rgba(12,3,8,.4);
-  --strip:#fff6ee;--strip-t:#2a1518;--strip-live:#5a2a3b;--pulse:#7b585a;--bars:#b8918f;
-  --new:#fff6ee;--new-x:#2a1518;--new-t:#fff6ee;--none:#ead6d3;--none-x:#2a1518;
-  --yellow:#fcef31;--yellow-t:#fcef31;--green:#a5d387;--green-t:#a5d387;--red:#d42a2a;--redtxt:#ffa197;--red-edge:#ff6b63;--out:#ff8a80;--out-x:#2a1518;--row-out:#5a2025;--row-low:#4b3a19;--pink:#fcb2ce}
+:root{color-scheme:dark; /* the calm dark of the customer page: bitter chocolate, cream text, low glare for a screen that is on all day */
+  --bg:#1e1611;--card:#33271e;--line:#4b3b2f;--edge:#8b7765;--edge2:#9a8571;--txt:#f4eadd;--dim:#cdbfaf;--off-t:#b5a797;--inv:#eedfc8;--inv-t:#241a12;--on:#241a12;--raise:#4a392d;--focus:#fff;
+  --col:#241b14;--ctl:#403126;--in:#1a130e;--dlg:#33271e;--bar:#1f1711;--pri:#e8b04a;--pri-t:#241a12;--sel:#eedfc8;--sel-t:#241a12;--sw:#e8b04a;--undo:#4a392d;--back:rgba(14,10,7,.74);--page:linear-gradient(#291e16,#1b130e);--sh:0 4px 14px rgba(10,6,3,.26);
+  --strip:#403126;--strip-t:#f4eadd;--strip-live:#2c2018;--pulse:#59442f;--bars:#8b7765;
+  --new:#cdbfaf;--new-x:#241a12;--new-t:#e4d7c4;--none:#cdbfaf;--none-x:#241a12;
+  --yellow:#fcef31;--yellow-t:#f3e56b;--green:#a5d387;--green-t:#a5d387;--red:#c93030;--redtxt:#ffab9e;--red-edge:#e8786c;--out:#ffab9e;--out-x:#241a12;--row-out:#43221b;--row-low:#3a2e1c;--pink:#fcb2ce}
 @media screen{:root[data-theme=light]{color-scheme:light;--bg:#f6f2f3;--card:#fff;--line:#d9d0d3;--edge:#857c80;--edge2:#7a7175;--txt:#171416;--dim:#575154;--off-t:#6b6366;--inv:#171416;--inv-t:#fff;--raise:#ece6e8;--focus:#171416;--on:#0e0c0d;
-  --col:transparent;--ctl:transparent;--in:#fff;--dlg:var(--bg);--bar:var(--bg);--pri:var(--inv);--pri-t:var(--inv-t);--undo:#3a3436;--back:rgba(0,0,0,.72);
+  --col:transparent;--ctl:transparent;--in:#fff;--dlg:var(--bg);--bar:var(--bg);--pri:var(--inv);--pri-t:var(--inv-t);--sel:var(--inv);--sel-t:var(--inv-t);--sw:var(--pink);--undo:#3a3436;--back:rgba(0,0,0,.72);
   --strip:#171416;--strip-t:#fff;--strip-live:#e6dfe1;--pulse:#d3cacd;--bars:#857c80;
   --new:#3a3436;--new-x:#fff;--new-t:#171416;--none:#5f585b;--none-x:#fff;
-  --yellow-t:#6b5a00;--green-t:#2b6a34;--redtxt:#b01f1f;--red-edge:#d42a2a;--out:#d42a2a;--out-x:#fff;--row-out:#fdebea;--row-low:#fff9d4}
+  --yellow-t:#6b5a00;--green-t:#2b6a34;--red:#d42a2a;--redtxt:#b01f1f;--red-edge:#d42a2a;--out:#d42a2a;--out-x:#fff;--row-out:#fdebea;--row-low:#fff9d4}
   /* the logo keeps its black ground */
   [data-theme=light] .logo{padding:3px 5px;border-radius:12px;background:#0e0c0d}}
 /* white on red in both modes */
@@ -55,7 +55,7 @@ load();paint();for(const k in Q)if(Q[k].addEventListener)Q[k].addEventListener('
 .thm{gap:8px}.thm svg{flex:none}.thm .sun,[data-theme=dark] .thm .moon{display:none}[data-theme=dark] .thm .sun{display:block}
 .thm i{flex:none;width:36px;height:22px;padding:3px;border-radius:99px;background:var(--edge2)}
 .thm i::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:#fff}
-.thm[aria-checked=true] i{background:var(--pink)}.thm[aria-checked=true] i::before{background:var(--on);transform:translateX(-14px)}
+.thm[aria-checked=true] i{background:var(--sw)}.thm[aria-checked=true] i::before{background:var(--on);transform:translateX(-14px)}
 /* ==/THEME== */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -213,7 +213,7 @@ html.tk-open{overflow:hidden}
 /* paper: with a ticket open only the receipt, otherwise the board in black on white */
 @page{margin:5mm 4mm}
 @media print{
-  :root{--bg:#fff;--card:#fff;--txt:#000;--dim:#222;--line:#888;--redtxt:#000;--red-edge:#f04747;--on:#0e0c0d;--new:#888;--new-t:#888;color-scheme:light}
+  :root{--bg:#fff;--card:#fff;--txt:#000;--dim:#222;--line:#888;--redtxt:#000;--red-edge:#f04747;--on:#0e0c0d;--new:#888;--new-t:#888;--yellow-t:#fcef31;color-scheme:light}
   html,body{background:#fff!important;color:#000}
   html.tk-open{overflow:visible}
   #ticket,.bon body>:not(#receipt){display:none!important}
@@ -371,7 +371,7 @@ html.tk-open{overflow:hidden}
 .st-tabs{flex:none;display:flex;gap:8px 16px;padding:0 16px 8px;border-bottom:1px solid var(--line)}
 .st-grp{flex:1 1 0;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:3px;border:1px solid var(--edge);border-radius:14px;background:var(--card)}
 .st-tabs .btn{min-height:52px;padding:0 6px;background:none;border-color:transparent;border-radius:10px;line-height:1.2;gap:2px 8px;flex-wrap:wrap}
-.st-tabs .btn[aria-pressed=true],.st-chips .btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--pri-t)}
+.st-tabs .btn[aria-pressed=true],.st-chips .btn[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-t)}
 .st-tabs b:empty{display:none}
 .st-tabs b,.st-chips b{min-width:26px;padding:0 7px;border-radius:14px;background:var(--yellow);color:var(--on);text-align:center;font-size:1rem;line-height:1.625rem}
 #st-off{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;background:var(--red);font-weight:600}
@@ -488,7 +488,7 @@ html.tk-open{overflow:hidden}
 .st-form{display:grid;gap:10px;min-width:0}
 .st-pick{display:flex;flex-wrap:wrap;gap:8px}
 .st-pick .btn{min-height:56px;padding:0 16px;font-size:1.1875rem}
-.st-pick .btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--pri-t)}
+.st-pick .btn[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-t)}
 .st-dlg fieldset{min-width:0;margin:0;padding:0;border:0}
 .st-dlg legend{padding:0;margin-bottom:6px;font-size:1.125rem;font-weight:600}
 @media (max-width:699px){.ts-new{min-height:56px}.ts-row .who{flex:1.3;min-width:0;max-width:none}.ts-row .do{flex:1;min-width:0}.st-pick .btn{padding:0 13px;font-size:1.125rem}}
@@ -522,7 +522,7 @@ html.tk-open{overflow:hidden}
 .hd-new label{display:grid;gap:8px;font-size:1.25rem;font-weight:700}
 .hd-sh{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
 .hd-sh .btn{min-height:64px;font-size:1.1875rem;font-weight:700}
-.hd-sh .btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--pri-t)}
+.hd-sh .btn[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-t)}
 .hd-new .hd-left{min-height:26px;font-size:1rem;color:var(--dim)}
 .hd-new .st-lost{margin-top:8px;color:var(--yellow-t);font-weight:600}
 .hd-b{display:grid;gap:10px;margin-top:6px}
@@ -556,21 +556,36 @@ html.tk-open{overflow:hidden}
 .dy-old{color:var(--dim);font-size:1rem;margin-bottom:8px}
 @media (max-width:699px){.dy-head .btn{width:100%}.dy-bars{gap:2px}.dy-bars b{font-size:.8125rem}}
 /* ==/8== */
-/* ==DARK== only the dark theme, only the screen: soft light on the ground, raised boxes, pink dots at headings. Yellow and green stay with the statuses */
+/* ==DARK== only the dark theme, only the screen: calm layers, thin lines, one amber button. The status stays with the column, the tag and the banner */
 @media screen{
-[data-theme=dark] :is(body,#stock){background-image:radial-gradient(120% 620px at 100% 0,var(--glow),transparent),radial-gradient(120% 620px at 0 100%,var(--glow2),transparent)}
-[data-theme=dark] .head{border-bottom:2px solid var(--pink);margin-bottom:10px}
-[data-theme=dark] :is(.card,#shift dl,.st-row,.st-box,.st-grp){box-shadow:var(--sh)}
-[data-theme=dark] :is(#ticket,#ld,.st-dlg){background-image:radial-gradient(110% 420px at 100% 0,var(--glow),transparent);box-shadow:0 18px 50px rgba(12,3,8,.6)}
-[data-theme=dark] :is(.ld-head,.tk-head){border-bottom:2px solid var(--pink)}
-[data-theme=dark] :is(.ask .yes,.ck-go.close .btn,.st-dlg .ck-yes,#load.closed){border-color:var(--red-edge)}
-[data-theme=dark] .empty{margin:4px;border:1.5px dashed var(--line);border-radius:14px;background:rgba(255,236,224,.05)}
-[data-theme=dark] :is(.ld-sec h3,.st-box h3,.st-list h3,.dy-head h3){padding-inline-start:18px;background:radial-gradient(circle,var(--pink) 4px,transparent 4.7px) 100% calc(.68em - 5px)/10px 10px no-repeat}
-[data-theme=dark] #gate form{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--sh)}
+[data-theme=dark] :is(body,#stock){background-image:var(--page)}
+:where([data-theme=dark] :is(h1,h2,h3,h4,.who,.sum,.pr,.tk-sum b,#shift dd)),[data-theme=dark] .no{color:#fff}
+[data-theme=dark] .head{margin-bottom:10px;border-bottom:1px solid var(--line);background:var(--strip-live)}
+[data-theme=dark] :is(.card,#shift dl,.st-row,.st-box,.st-grp,#gate form){box-shadow:var(--sh)}
+[data-theme=dark]:not([data-high]) :is(.btn,.tab,.card,.go,.a11-sw,#a11 .thm,.st-in,#gate select,#gate input,.st-ord,.st-info,#ticket,#ld,.st-dlg){border-width:1px}
+[data-theme=dark]:not([data-high]) .st-row{border-width:1px;border-color:var(--line);border-inline-start:5px solid var(--ct,var(--line))}
+[data-theme=dark] .card .sum{font-size:1.125rem;font-weight:700}
+[data-theme=dark]:not([data-high]) .st-ord .btn{margin:-1px}
+[data-theme=dark] :is(#ticket,#ld,.st-dlg){box-shadow:0 18px 50px rgba(10,6,3,.5)}
+/* the step that moves an order on is the main button; handing it over is the quiet end */
+:where([data-theme=dark]) .go{background:var(--pri);border-color:var(--pri);color:var(--pri-t)}
+:where([data-theme=dark]) .c-ready .go,:where([data-theme=dark]) :is(.st-act,.hd) .do{background:var(--ctl);border-color:var(--edge);color:var(--txt)}
+[data-theme=dark] .card.is-late{border-color:var(--red-edge)}
+[data-theme=dark] .tab[aria-pressed=true]{border-color:var(--sel);background:var(--pulse)}
+[data-theme=dark] .ck-go.open .btn{background:var(--pri);border-color:var(--pri);color:var(--pri-t)}
+[data-theme=dark] .ck-go.close .btn{background:none;color:var(--redtxt)}
+[data-theme=dark] .ck-go .btn[aria-disabled=true]{border-color:var(--line);background:none;color:var(--off-t)}
+[data-theme=dark] :is(.ask .yes,.ck-go.close .btn:not([aria-disabled=true]),.st-dlg .ck-yes,#load.closed){border-color:var(--red-edge)}
+[data-theme=dark] .empty{margin:4px;border:1px dashed var(--line);border-radius:14px}
+[data-theme=dark] :is(.st-tabs,.st-chips) [aria-pressed=true] b{background:var(--sel-t);color:var(--yellow)}
+[data-theme=dark] .st-head h2 i{width:8px;height:8px}
+[data-theme=dark] #gate form{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
 [data-theme=dark] #a11{--a11-b:var(--ctl)}
-[data-theme=dark] .ts-row.done{background:var(--col);box-shadow:none}
-@media (min-width:700px){[data-theme=dark] .col{background:linear-gradient(var(--glow),transparent 260px) var(--col);box-shadow:var(--sh)}
-  [data-theme=dark] .col h2{border-bottom:3px solid var(--ct);border-radius:15px 15px 0 0;margin-bottom:6px;background-color:var(--card)}}
+[data-theme=dark] #a11 .a11-z [aria-pressed=true]{background:var(--sel);border-color:var(--sel);box-shadow:none}
+[data-theme=dark] .ts-row.done{--ct:var(--green-t);background:var(--col);box-shadow:none}
+[data-theme=dark] .st-row.hd.new{--ct:var(--yellow-t)}
+@media (min-width:700px){[data-theme=dark] .col{background:var(--col)}
+  [data-theme=dark] .col h2{margin-bottom:6px;border-bottom:2px solid var(--ct);border-radius:15px 15px 0 0}}
 }
 @media print{
   #stock,.st-dlg,#st-said,.st-open #app{display:none!important}
@@ -602,7 +617,7 @@ html.tk-open{overflow:hidden}
 /* ==A11Y== the button, the menu, the statement and what the choices change */
 @media screen{
 /* high contrast: the same roles again, text at 7:1 */
-:root[data-theme=dark][data-high]{--txt:#fff;--inv:#fff;--pri:#fff;--pri-t:#000;--col:#000;--ctl:transparent;--in:#0e0c0d;--dlg:#000;--bar:#000;--undo:#3a3436;--back:rgba(0,0,0,.72);--glow:transparent;--glow2:transparent;--sh:none;--strip:#fff;--strip-t:#000;--strip-live:#262223;--pulse:#5a5255;--bars:#a39a9e;--new:#fff;--new-x:#000;--new-t:#fff;--none-x:#000;--out-x:#000;--bg:#000;--card:#0e0c0d;--line:#a39a9e;--edge:#e0d9dc;--edge2:#e0d9dc;--dim:#f0ebed;--off-t:#d0c8cb;--on:#000;--inv-t:#000;--raise:#262223;--none:#f0ebed;--green-t:#c6f0ab;--red:#a30f0f;--redtxt:#ffbab4;--red-edge:#ff9c94;--out:#ffbab4;--row-out:#2a0f11;--row-low:#1f1c08}
+:root[data-theme=dark][data-high]{--txt:#fff;--inv:#fff;--pri:#fff;--pri-t:#000;--sel:#fff;--sel-t:#000;--sw:#fff;--page:none;--col:#000;--ctl:transparent;--in:#0e0c0d;--dlg:#000;--bar:#000;--undo:#3a3436;--back:rgba(0,0,0,.72);--sh:none;--strip:#fff;--strip-t:#000;--strip-live:#262223;--pulse:#5a5255;--bars:#a39a9e;--new:#fff;--new-x:#000;--new-t:#fff;--none-x:#000;--out-x:#000;--bg:#000;--card:#0e0c0d;--line:#a39a9e;--edge:#e0d9dc;--edge2:#e0d9dc;--dim:#f0ebed;--off-t:#d0c8cb;--on:#000;--inv-t:#000;--raise:#262223;--none:#f0ebed;--green-t:#c6f0ab;--red:#a30f0f;--redtxt:#ffbab4;--red-edge:#ff9c94;--out:#ffbab4;--row-out:#2a0f11;--row-low:#1f1c08}
 :root[data-theme=light][data-high]{--bg:#fff;--line:#6b6366;--edge:#171416;--edge2:#3a3436;--txt:#000;--dim:#2e292b;--off-t:#443e41;--inv:#000;--on:#000;--focus:#000;--none:#3a3436;--yellow-t:#463a00;--green-t:#0f3d19;--red:#a30f0f;--redtxt:#7d0c0c;--red-edge:#7d0c0c;--out:#a30f0f}}
 #a11,.skip,#gate .a11-st,[data-links]{--a11-t:var(--txt);--a11-b:var(--card);--a11-k:var(--edge2)}
 .a11-open.in{min-width:48px;padding:0 10px;margin-inline-start:auto}.tk-head .a11-open.in+.btn{margin-inline-start:0}
@@ -627,7 +642,7 @@ html.tk-open{overflow:hidden}
 .a11-sw small{display:block;font-size:.9rem;font-weight:400}
 .a11-sw i{flex:none;width:44px;height:26px;padding:3px;border-radius:99px;background:var(--a11-k)}
 .a11-sw i::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#fff}
-.a11-sw[aria-checked=true] i{background:var(--pink);box-shadow:inset 0 0 0 2px var(--on)}.a11-sw[aria-checked=true] i::before{background:var(--on);transform:translateX(-18px)}
+.a11-sw[aria-checked=true] i{background:var(--sw);box-shadow:inset 0 0 0 2px var(--on)}.a11-sw[aria-checked=true] i::before{background:var(--on);transform:translateX(-18px)}
 #a11-r{width:100%}
 .a11-st{margin-top:12px}
 .a11-st summary{min-height:48px;padding-inline:4px;display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px;list-style:none}
