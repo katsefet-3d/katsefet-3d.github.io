@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="קצפת סניף">
 <!-- without a server in live.js this page is the demo only -->
-<script src="live.js?v=2fdb6f6f" onerror="window.LIVE_LOST=true"></script>
+<script src="live.js?v=afbddde3" onerror="window.LIVE_LOST=true"></script>
 <script>if(window.LIVE_LOST||window.Live&&Live.on)document.documentElement.classList.add('gated')</script>
 <style>
 /* ==1 BOARD== base, header, columns, cards, undo bar */
@@ -279,8 +279,7 @@ html.tk-open{overflow:hidden}
 .ld-row>.btn{flex:1;padding:0 10px}
 .ld-row>output{flex:1.4;align-self:center;text-align:center;font-weight:700;font-size:20px}
 .ld-row .step{flex:0 0 76px;font-size:20px}
-#ld .btn[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#0e0c0d}
-#ld #ld-shut[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.ld-sec .ld-now{color:#fff;font-size:20px;font-weight:700}
 #ld-busy{border-color:var(--yellow)}
 #ld summary{display:flex;align-items:center;min-height:56px;cursor:pointer;font-weight:600;color:var(--dim)}
 #ld summary::before{content:"";width:9px;height:9px;margin-inline:4px 14px;border:solid;border-width:0 0 2px 2px;transform:rotate(45deg)}
@@ -464,6 +463,15 @@ html.tk-open{overflow:hidden}
 .ck-row p{flex:0 0 100%;margin-inline-start:4px;color:var(--dim);font-size:16px}
 .ck-row p.has{color:var(--yellow);font-weight:600}
 .ck-day{margin-bottom:12px;color:var(--dim)}
+.ck-go{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.ck-go .btn{min-height:72px;font-size:22px;font-weight:700}
+.ck-go.open .btn{background:var(--green);border-color:var(--green);color:#0e0c0d}
+.ck-go.close .btn,.st-dlg .ck-yes{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.ck-go p{color:var(--dim);font-size:16px}
+.ck-go .ck-now{color:#fff;font-size:20px;font-weight:700}
+.ck-now::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:10px;border-radius:50%;background:var(--red)}
+.ck-now.on::before{background:var(--green)}
+.ck-go .st-msg{margin:0;color:#fff;font-size:17px}
 .hd-ta{display:block;min-height:150px;padding:12px 14px;line-height:1.45;resize:vertical}
 .hd-new label{display:grid;gap:8px;font-size:20px;font-weight:700}
 .hd-sh{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
@@ -538,7 +546,7 @@ html.tk-open{overflow:hidden}
     </div>
   </header>
   <div class="ask" id="reset-ask" role="group" aria-labelledby="reset-askt" hidden><p id="reset-askt">למחוק את כל הזמנות הדוגמה?</p><div><button type="button" class="btn yes" id="reset-yes">כן, לאפס</button><button type="button" class="btn" id="reset-no">לא</button></div></div>
-  <div id="shut" role="status" hidden><span>סגור להזמנות. לקוחות לא יכולים לשלוח הזמנה.</span><button type="button" class="btn" id="reopen">פתיחה</button></div>
+  <div id="shut" role="status" hidden><span id="shut-t"></span><button type="button" class="btn" id="reopen" aria-haspopup="dialog">כניסת אחמ״ש</button></div>
   <section id="shift" aria-label="סיכום משמרת"></section>
   <nav class="tabs" id="tabs" aria-label="עמודות ההזמנות"></nav>
   <main class="cols" id="cols"></main>
@@ -590,8 +598,9 @@ html.tk-open{overflow:hidden}
   </section>
   <section class="ld-sec">
     <h3>קבלת הזמנות</h3>
-    <div class="ld-row" id="ld-st"><button type="button" class="btn" id="ld-open">פתוח</button><button type="button" class="btn" id="ld-shut">סגור להזמנות</button></div>
-    <div class="ask" id="ld-ask" role="group" aria-labelledby="ld-askt" hidden><p id="ld-askt">לסגור להזמנות? לקוחות לא יוכלו לשלוח הזמנה עד שתפתחו. ההזמנות שכבר התקבלו נשארות.</p><div><button type="button" class="btn yes" id="ld-yes">כן, לסגור</button><button type="button" class="btn" id="ld-no">לא</button></div></div>
+    <p class="ld-now" id="ld-now"></p>
+    <p id="ld-who"></p>
+    <div class="ld-row"><button type="button" class="btn" id="ld-mgr" aria-haspopup="dialog">כניסת אחמ״ש</button></div>
   </section>
   <section class="ld-sec">
     <details><summary>הגדרות זמן הכנה</summary>
@@ -1106,7 +1115,7 @@ const apply=()=>{if(!data||B.mode!=='live')return;const had=new Map(B.orders.map
   known=new Set([...(known||[]),...data.orders.map(o=>o.key)]);
   const b=data.branch;
   if(load&&!load.busy&&SETS.every(k=>b[k]===B.branch[k]))load=null;
-  if(!load)B.branch={...b};
+  if(!load)B.branch={...b};else if((b.state==='closed')!==(B.branch.state==='closed'))B.branch={...B.branch,state:b.state}; /* nothing that is sent from here opens or closes */
   if(fresh.length){rang=performance.now();B.emit('batch',fresh)}
   B.emit('change');paintLoad()};
 
@@ -1151,7 +1160,6 @@ const SETS=['state','extra','base','perOrder'],MAX={extra:120,base:120,perOrder:
 const mins=m=>m===1?'דקה':m===2?'שתי דקות':m+' דקות';
 const making=()=>B.orders.filter(o=>o.status==='new'||o.status==='prep').length;
 const off=(id,v)=>$(id).setAttribute('aria-disabled',String(!!v));
-const press=(id,v)=>$(id).setAttribute('aria-pressed',String(!!v));
 const paintLoad=()=>{const b=B.branch,shut=!!b&&b.state==='closed',busy=!!b&&!shut&&(b.extra>0||b.state==='busy');
   $('shut').hidden=!shut;$('load').classList.toggle('closed',shut);$('load').classList.toggle('busy',busy);
   $('load').setAttribute('aria-disabled',String(!b));set($('load-t'),!b?'טוען':shut?'סגור':'כ־'+b.estimate+' דק׳'+(busy?', עמוס':''));
@@ -1160,7 +1168,10 @@ const paintLoad=()=>{const b=B.branch,shut=!!b&&b.state==='closed',busy=!!b&&!sh
   const w=making();set($('ld-how'),b.base+' בסיס'+(b.extra?' + '+b.extra+' עומס':'')+(w&&b.perOrder?' + '+b.perOrder*w+' על '+(w===1?'הזמנה אחת בהמתנה':w+' הזמנות בהמתנה'):''));
   set($('ld-extra'),b.extra?'נוספו '+mins(b.extra):'בלי תוספת');
   off('ld-busy',b.extra>=MAX.extra);off('ld-more',b.extra>=MAX.extra);off('ld-less',!b.extra);off('ld-calm',!b.extra&&b.state!=='busy');
-  press('ld-open',!shut);press('ld-shut',shut);if(shut)$('ld-ask').hidden=true;
+  /* only the shift manager opens and closes. Here is the state, and the way to the manager's list */
+  const boss=b.manager===true,NOBODY='לסניף אין עדיין קוד אחמ״ש, ולכן אי אפשר ';
+  $('reopen').hidden=$('ld-mgr').hidden=!boss;set($('shut-t'),'סגור להזמנות. '+(boss?'רק אחמ״ש יכול לפתוח.':NOBODY+'לפתוח.'));
+  set($('ld-now'),shut?'סגור להזמנות':'פתוח להזמנות');set($('ld-who'),boss?'רק אחמ״ש יכול לפתוח ולסגור.':NOBODY+'לפתוח ולסגור.');
   set($('ld-base'),String(b.base));set($('ld-per'),String(b.perOrder));
   off('ld-b0',b.base<=MIN.base);off('ld-b1',b.base>=MAX.base);off('ld-p0',b.perOrder<=0);off('ld-p1',b.perOrder>=MAX.perOrder);
   const gone=B.orders.filter(o=>o.status==='cancelled'),ids=gone.map(o=>o.key).join();$('ld-off').hidden=!gone.length;
@@ -1174,26 +1185,22 @@ const sendLoad=async h=>{const s=ses;
   while(h.next){const p=h.next;h.next=null;let r=null,bad=null;try{r=await Live.setBranch(s,p)}catch(e){bad=e}
     if(ses!==s)return;
     if(bad){load=null;if(bad.code==='auth')return over();apply();
-      const t=(bad.code==='offline'?'אין חיבור. ':'יש תקלה. ')+'השינוי לא נשמר, כדאי לנסות שוב.';if($('ld').open)set($('ld-msg'),t);return oops(t)}
+      if(bad.code==='manager')dispatchEvent(new Event('online')); /* opened or closed elsewhere: read it now */
+      const t=(bad.code==='offline'?'אין חיבור. ':bad.code==='manager'?'הסניף נפתח או נסגר בינתיים. ':'יש תקלה. ')+'השינוי לא נשמר, כדאי לנסות שוב.';if($('ld').open)set($('ld-msg'),t);return oops(t)}
     if(data)[...SETS,'estimate'].forEach(k=>{data.branch[k]=r[k]});
     if(!h.next){B.branch={...B.branch,...Object.fromEntries([...SETS,'estimate'].map(k=>[k,r[k]]))};paintLoad()}}
   later(h)};
-/* state and extra always go together: on the server 'open' alone clears the extra minutes */
-const extra=v=>{const b=B.branch;v=Math.min(MAX.extra,Math.max(0,v));change({state:b.state==='closed'?'closed':v?'busy':'open',extra:v})};
+/* the server makes an open branch busy by the minutes. 'open' is sent only to end the load, and never from a closed branch */
+const extra=v=>{v=Math.min(MAX.extra,Math.max(0,v));change(v||B.branch.state==='closed'?{extra:v}:{state:'open',extra:0})};
 const step=(k,by)=>{const v=B.branch[k],n=by===1||by===-1?v+by:by>0?(Math.floor(v/5)+1)*5:(Math.ceil(v/5)-1)*5;return Math.min(MAX[k],Math.max(MIN[k],n))};
-const open=()=>{const e=B.branch.extra;change({state:e?'busy':'open',extra:e})};
 let lastBusy=-1e9;
 const tap=(id,fn)=>$(id).addEventListener('click',()=>{if(B.branch&&$(id).getAttribute('aria-disabled')!=='true')fn()});
 tap('ld-busy',()=>{if(performance.now()-lastBusy<B.cfg.guardMs)return;lastBusy=performance.now();extra(B.branch.extra+10)}); /* a double tap is one tap */
 tap('ld-calm',()=>extra(0));tap('ld-more',()=>extra(step('extra',5)));tap('ld-less',()=>extra(step('extra',-5)));
 tap('ld-b0',()=>change({base:step('base',-5)}));tap('ld-b1',()=>change({base:step('base',5)}));
 tap('ld-p0',()=>change({perOrder:step('perOrder',-1)}));tap('ld-p1',()=>change({perOrder:step('perOrder',1)}));
-tap('ld-open',()=>{$('ld-ask').hidden=true;if(B.branch.state==='closed')open()});
-tap('ld-shut',()=>{if(B.branch.state==='closed')return;$('ld-ask').hidden=false;$('ld-ask').scrollIntoView({block:'nearest'});$('ld-no').focus();B.quiet()});
-tap('ld-yes',()=>{$('ld-ask').hidden=true;$('ld-shut').focus();B.quiet();change({state:'closed',extra:B.branch.extra})});
-tap('ld-no',()=>{$('ld-ask').hidden=true;$('ld-shut').focus();B.quiet()});
-tap('reopen',()=>{open();$('load').focus();B.quiet()});
-tap('load',()=>{set($('ld-msg'),'');$('ld-ask').hidden=true;$('ld').showModal();root.classList.add('tk-open');B.quiet()});
+tap('ld-mgr',()=>{$('ld').close();B.manage('check')});tap('reopen',()=>B.manage('check'));
+tap('load',()=>{set($('ld-msg'),'');$('ld').showModal();root.classList.add('tk-open');B.quiet()});
 $('ld').addEventListener('close',()=>{if(!$('ticket').open)root.classList.remove('tk-open');B.quiet()});
 $('ld-x').addEventListener('click',()=>$('ld').close());
 let downOn=null;$('ld').addEventListener('pointerdown',e=>{downOn=e.target});
@@ -1329,7 +1336,7 @@ const touch=()=>{touched=performance.now();seenAt=Date.now()};
 $('st-body').addEventListener('scroll',()=>{touched=performance.now()},{passive:true});
 /* a finger that is down holds the rows. A tap right after they moved by themselves was meant for the row that was there before,
    so it does nothing, unless this row was there already. detail 0 = the keyboard */
-$('st-body').addEventListener('pointerdown',e=>{held=true;const n=e.target.closest('.st-row,.ck-row'),w=wasAt.get(n);
+$('st-body').addEventListener('pointerdown',e=>{held=true;const n=e.target.closest('.st-row,.ck-row,.ck-go'),w=wasAt.get(n);
   skip=!!n&&performance.now()-movedAt<B.cfg.movedMs&&!(w&&e.clientY>=w.top&&e.clientY<=w.bottom&&e.clientX>=w.left&&e.clientX<=w.right)},true);
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(held){held=false;touched=performance.now()}},true);
 for(const t of['mousedown','click'])$('st-body').addEventListener(t,e=>{if(skip&&e.detail){e.preventDefault();e.stopPropagation()}},true);
@@ -1616,19 +1623,61 @@ const mark=(id,on,quiet,day)=>{const c=checks(),i=c&&c.items.find(x=>x.id===id);
     apply:d=>{const x=d.check&&d.check.day===day&&d.check.items.find(x=>x.id===id);if(x)Object.assign(x,{done:on,by:on?d.name:null,at:on?at:null})},
     done:r=>{if(r.check.day!==day)alert_('יום העבודה כבר התחלף. ״'+text+'״ נרשם ביום הקודם.')}});
   if(quiet)set($('st-say'),text+', הפעולה בוטלה');else offer((on?'סומן: ':'הסימון ירד: ')+text,()=>mark(id,!on,true,day))};
-/* the quick check of the opening: how many are low or sold out, the same items as in "צריך טיפול" of the stock */
+/* the quick check: how many are low or sold out, the same items as in "צריך טיפול" of the stock */
 const lowText=()=>{if(!S.loaded)return[0,'טוען את המלאי'];const a=active(),n=a.filter(i=>i.state==='out'||i.state==='low').length,u=a.filter(i=>i.state==='new').length;
   return[n,n===1?'פריט אחד נמוך או שנגמר.':n?n+' פריטים נמוכים או שנגמרו.':u===a.length?'המלאי עוד לא נספר.':'אין פריטים נמוכים.'+(u?' עוד לא נספרו: '+u+'.':'')]};
 const goLow=()=>{filter={cat:'',state:'',text:'',hidden:false};go('stock')};
-const checkRow=i=>{const r={};let at=-1e9;
+const openOrders=()=>B.orders.filter(o=>!B.closed(o)).length;
+/* both lists have the same items, with the same shortcuts */
+const checkRow=i=>{const r={},what=i.id.split(':')[1];let at=-1e9;
   const tap=()=>{const x=checks().items.find(x=>x.id===i.id);if(!x||performance.now()-at<600)return;at=performance.now();mark(i.id,!x.done)}; /* a double tap counts once */
   r.box=el('div',{class:'ck-row'},r.b=el('button',{type:'button',class:'btn ck','data-id':i.id,onclick:tap},el('i',{'aria-hidden':'true'}),el('span',null,el('b',null,i.name),r.by=el('small',{class:'num'}))),
-    i.id==='close:count'?btn('לספירה',()=>go('count'),'',{'aria-label':'מעבר לספירת הסגירה'}):null,i.id==='open:low'?btn('לבדיקה',goLow,'',{'aria-label':'מעבר לפריטים הנמוכים במלאי'}):null,
-    i.id==='close:orders'?r.o=el('p',{class:'num'}):null,i.id==='open:low'?r.low=el('p',{class:'num'}):null);
+    what==='count'?btn('לספירה',()=>go('count'),'',{'aria-label':'מעבר לספירת הסגירה'}):null,what==='low'?btn('לבדיקה',goLow,'',{'aria-label':'מעבר לפריטים הנמוכים במלאי'}):null,
+    what==='orders'?r.o=el('p',{class:'num'}):null,what==='low'?r.low=el('p',{class:'num'}):null);
   r.paint=x=>{const busy=S.jobs.some(j=>j.check===i.id),bad=busy&&S.jobBad;r.b.setAttribute('aria-pressed',String(x.done));r.by.classList.toggle('bad',bad);
     set(r.by,bad?'עוד לא נשמר':x.done?x.by+', '+when(x.at):'עוד לא סומן');
-    if(r.o){const n=B.orders.filter(o=>!B.closed(o)).length;r.o.classList.toggle('has',n>0);set(r.o,!n?'אין הזמנות פתוחות.':n===1?'הזמנה אחת עוד פתוחה.':n+' הזמנות עוד פתוחות.')}
+    if(r.o){const n=openOrders();r.o.classList.toggle('has',n>0);set(r.o,!n?'אין הזמנות פתוחות.':n===1?'הזמנה אחת עוד פתוחה.':n+' הזמנות עוד פתוחות.')}
     if(r.low){const[n,t]=lowText();r.low.classList.toggle('has',n>0);set(r.low,t)}};
+  return r};
+/* ---------- opening and closing for orders ----------
+   Unlike a mark it is on the screen only after the server confirmed it, and it is never sent again by itself: a branch must not open or close
+   a long time after the tap. s.turn = the try that was not confirmed yet {open, rid, bad: why}, the next tap sends the same rid */
+const leftText=n=>n===1?'נשארה הזמנה אחת פתוחה':'נשארו '+n+' הזמנות פתוחות';
+const openText=o=>(o.open?'פתוח':'סגור')+' להזמנות'+(o.by?', '+o.by:'')+(o.at?', '+when(o.at):'');
+/* seen = how many open orders the manager was warned of. The server is asked without "sure" first, so an order that came just now is never passed over */
+const turn=async(open,seen,done)=>{const s=S;if(!s||s.turning)return;const t=s.turn=s.turn&&s.turn.open===open?s.turn:{open,rid:Live.id()},name=open?'הפתיחה להזמנות':'הסגירה להזמנות';t.bad='';
+  const go=sure=>Live.setOpen(s.m,{requestId:t.rid,open,sure});
+  s.turning=go(false).catch(e=>{if(e.code==='orders'&&e.count<=seen)return go(true);throw e}).then(r=>({r}),bad=>({bad}));paint();
+  const{r,bad}=await s.turning;s.turning=null;
+  if(r){s.turn=null;fresh(s,r)}
+  if(S!==s){if(bad&&B.mode==='live')said(name+' לא נשמרה.');return}
+  if(bad){if(bad.code==='auth')return lock(ENDED+' '+name+' לא נשמרה.');
+    if(bad.code==='orders')t.more={n:bad.count,here:openOrders()};
+    t.bad=bad.code==='orders'?'הסניף עוד לא נסגר, כי יש הזמנות פתוחות.':bad.code==='missing'?TURNOLD:(bad.code==='offline'?'אין חיבור. ':'יש תקלה. ')+name+' לא נשמרה, כדאי לנסות שוב.';
+    if(!$('sd').open)alert_(t.bad);return paint()}
+  if(done)done();
+  const o=s.shift.open,text=o.open===open?'הסניף '+(open?'נפתח':'נסגר')+' להזמנות.':'הסניף '+(o.open?'נפתח':'נסגר')+' בינתיים במכשיר אחר.';
+  offer(text);set($('st-say'),text);dispatchEvent(new Event('online'));paint()}; /* the board behind reads it now too */
+const TURNOLD='השרת עוד לא עודכן, ולכן אי אפשר לפתוח ולסגור כאן.';
+const askShut=()=>{const r={};let n=0,at=0;
+  sheet('לסגור להזמנות?',form(()=>{if(S&&!S.turning)turn(false,performance.now()-at<B.cfg.movedMs?0:n,()=>$('sd').close())},
+    r.left=el('p',{class:'st-lost num',role:'status'}),el('p',null,'לקוחות לא יוכלו לשלוח הזמנה עד שאחמ״ש יפתח שוב. ההזמנות שכבר התקבלו נשארות בלוח.'),r.miss=el('p',{class:'num'}),r.msg=el('p',{class:'st-msg',role:'alert'}),
+    el('div',{class:'st-two2'},r.yes=el('button',{type:'submit',class:'btn ck-yes'}),btn('לא',()=>$('sd').close()))),null);set($('sd-x'),'חזרה'); /* the usual word is also the one for closing the branch */
+  sheetLive=()=>{const s=S,d=shiftNow();if(!s||!d||!$('sd').open)return;
+    if(!s.turning&&!d.open.open){$('sd').close();return offer('הסניף כבר סגור להזמנות'+(d.open.by?', '+d.open.by:'')+'.')}
+    /* the server can know of an order that the board here did not show yet */
+    const here=openOrders(),t=s.turn,k=t&&t.more&&t.more.here===here?Math.max(here,t.more.n):here;if(k>n)at=performance.now();n=k;
+    r.left.hidden=!n;set(r.left,n?leftText(n)+'.':'');set(r.miss,missing('close'));set(r.msg,!s.turning&&t&&!t.open&&t.bad||'');
+    dis(r.yes,s.turning);set(r.yes,s.turning?'סוגר':n?'לסגור בכל זאת':'כן, לסגור')};sheetLive()};
+const missing=l=>{const n=checks().items.filter(i=>i.list===l&&!i.done).length;return n?(n===1?'בדיקה אחת ברשימה הזאת עוד לא סומנה.':n+' בדיקות ברשימה הזאת עוד לא סומנו.'):'כל הבדיקות ברשימה סומנו.'};
+/* under the checks: the state, and the button of this shift. Marks that are missing are only said */
+const goBox=l=>{const r={},open=l==='open';
+  r.box=el('div',{class:'ck-go '+l},r.now=el('p',{class:'ck-now num'}),r.b=btn('',()=>{if(!off(r.b))open?turn(true,0):askShut()},'',{'aria-describedby':'ck-why-'+l}),r.why=el('p',{class:'num',id:'ck-why-'+l}),r.msg=el('p',{class:'st-msg',role:'alert'}));
+  r.paint=()=>{const s=S,o=shiftNow().open;if(o&&s.turn&&!s.turning&&s.turn.open===o.open)s.turn=null; /* it arrived after all, or somebody else did it */
+    const t=s.turn,own=!!t&&t.open===open,is=!!o&&o.open===open;r.now.hidden=!o;if(o){set(r.now,openText(o));r.now.classList.toggle('on',o.open)}
+    dis(r.b,!o||is||s.turning);set(r.b,s.turning&&own?open?'פותח':'סוגר':open?'פתח להזמנות':'סגור להזמנות');
+    set(r.why,!o?TURNOLD:is?'הסניף כבר '+(open?'פתוח':'סגור')+' להזמנות.':missing(l)+(checks().items.some(i=>i.list===l&&!i.done)?' אפשר '+(open?'לפתוח':'לסגור')+' גם כך.':''));
+    set(r.msg,own&&!s.turning&&t.bad||'')};
   return r};
 VIEW.check={bar:true,shift:true,
   open(b){b.append(refs.day=el('p',{class:'ck-day num'}),refs.two=el('div',{class:'st-two'}),refs.none=el('p',{class:'st-none',role:'status'}))},
@@ -1636,15 +1685,15 @@ VIEW.check={bar:true,shift:true,
     /* the server got another list while the screen was open: build again, not under the finger */
     const ids=c.items.map(i=>i.id).join();if(refs.rows&&refs.ids!==ids&&!held&&performance.now()-touched>=B.cfg.settleMs){refs.two.replaceChildren();refs.rows=refs.first=null}
     if(!refs.rows){refs.ids=ids;refs.rows=new Map();refs.box={};for(const[l,t]of LISTS){const h={};refs.two.append(h.b=el('section',{class:'st-box ck-box','aria-label':t},el('h3',null,t+', משמרת '+SHIFTS[LISTOF[l]][0],h.n=el('span',{class:'num'})),
-      c.items.filter(i=>i.list===l).map(i=>{const r=checkRow(i);refs.rows.set(i.id,r);return r.box})));refs.box[l]=h}}
+      c.items.filter(i=>i.list===l).map(i=>{const r=checkRow(i);refs.rows.set(i.id,r);return r.box}),(h.go=goBox(l)).box));refs.box[l]=h}}
     if(refs.was&&refs.was!==c.day)offer('יום חדש, הרשימות התחילו מחדש.');refs.was=c.day;
     set(refs.day,'הרשימה של יום העבודה '+c.day.slice(8)*1+'/'+c.day.slice(5,7)*1+'. ב־04:00 בלילה היא מתחילה מחדש לבד.');
     flip();
     for(const i of c.items){const r=refs.rows.get(i.id);if(r)r.paint(i)}
-    for(const[l]of LISTS){const a=c.items.filter(i=>i.list===l),n=a.filter(i=>i.done).length;set(refs.box[l].n,n===a.length?'הכול סומן':n+' מתוך '+a.length);refs.box[l].b.classList.toggle('all',n===a.length)}}};
+    for(const[l]of LISTS){const a=c.items.filter(i=>i.list===l),n=a.filter(i=>i.done).length;set(refs.box[l].n,n===a.length?'הכול סומן':n+' מתוך '+a.length);refs.box[l].b.classList.toggle('all',n===a.length);refs.box[l].go.paint()}}};
 /* the list of the shift that is running comes first. On an open screen it moves only after a pause, never under the finger, see "slide" */
 const flip=()=>{const first=LISTS.find(x=>LISTOF[x[0]]===shiftAt(DUSK))[0],was=refs.first;if(!refs.box||was===first)return;
-  if(was){if(held||performance.now()-touched<B.cfg.settleMs)return;wasAt=new Map([...refs.rows.values()].map(r=>[r.box,r.box.getBoundingClientRect()]));movedAt=performance.now()}
+  if(was){if(held||performance.now()-touched<B.cfg.settleMs)return;wasAt=new Map([...refs.rows.values(),...LISTS.map(([l])=>refs.box[l].go)].map(r=>[r.box,r.box.getBoundingClientRect()]));movedAt=performance.now()}
   const on=document.activeElement;refs.first=first;refs.two.prepend(refs.box[first].b);if(on!==document.activeElement&&refs.two.contains(on))on.focus({preventScroll:true})};
 B.on('tick',()=>{if(S&&view==='check'&&!$('stock').hidden)flip()});
 B.on('change',()=>{if(S&&view==='check')paint()});
@@ -1724,7 +1773,7 @@ onShift.push((s,first)=>{if(first)s.greet=true;greet()});
 /* ---------- dialogs: one sheet, emptied when it closes ---------- */
 let opener=null,sheetLive=null; /* sheetLive: repaints what an open sheet shows */
 const sheet=(title,form,first)=>{opener=document.activeElement;set($('sd-h'),title);$('sd-b').replaceChildren(form);$('sd').showModal();if(first){first.focus();if(first.select)first.select()}B.quiet()};
-$('sd').addEventListener('close',()=>{sheetLive=null;$('sd-b').replaceChildren();set($('sd-h'),'');B.quiet();if(S&&!$('stock').hidden){if(opener&&opener.isConnected)opener.focus({preventScroll:true});else $('st-body').focus({preventScroll:true})}opener=null;greet()});
+$('sd').addEventListener('close',()=>{sheetLive=null;set($('sd-x'),'סגירה');$('sd-b').replaceChildren();set($('sd-h'),'');B.quiet();if(S&&!$('stock').hidden){if(opener&&opener.isConnected)opener.focus({preventScroll:true});else $('st-body').focus({preventScroll:true})}opener=null;greet()});
 $('sd-x').addEventListener('click',()=>$('sd').close());
 $('sl-x').addEventListener('click',()=>$('sl').close());
 for(const d of[$('sd'),$('sl')]){let down=null;d.addEventListener('pointerdown',e=>{down=e.target});
@@ -1793,7 +1842,7 @@ let saidT=0;const said=t=>{clearTimeout(saidT);set($('st-said'),t);$('st-said').
 const lock=async(msg='')=>{const s=S;if(!s)return;S=null;const was=!$('stock').hidden;s.stop();clearTimeout(s.opT);clearTimeout(s.sureT);filter={cat:'',state:'',text:'',hidden:false};view='tasks';hide();boss();
   said(B.mode==='live'?[msg,hand&&hand.text?'הטיוטה של העברת המשמרת מחכה כאן, כל עוד הדף פתוח.':''].filter(Boolean).join(' '):'');
   if(was&&B.mode==='live'&&!$('boss').hidden){$('boss').focus({preventScroll:true});B.quiet()}
-  clearTimeout(s.jobT);if(s.busy)await s.busy;if(s.ops.length)await pump(s,true);if(s.jobBusy)await s.jobBusy;if(s.jobs.length)await work(s);
+  clearTimeout(s.jobT);if(s.busy)await s.busy;if(s.ops.length)await pump(s,true);if(s.jobBusy)await s.jobBusy;if(s.jobs.length)await work(s);if(s.turning)await s.turning;
   const n=s.ops.length+s.jobs.length;if(n&&s.branch===(B.session()||{}).branch){lost=lost.concat(s.ops.map(o=>s.items.get(o.id).name),s.jobs.map(j=>j.name));said((n===1?'עדכון אחד של האחמ״ש לא נשמר':n+' עדכונים של האחמ״ש לא נשמרו')+'. הפרטים יופיעו בכניסה הבאה.')}
   Live.stockLogout(s.m).catch(()=>{/* offline: it ends by itself on the server */})};
 $('st-lock').addEventListener('click',()=>{if(!S)return;const n=S.ops.length+S.jobs.length;if(!(S.bad||S.jobBad)||!n)return lock();
@@ -1807,10 +1856,11 @@ addEventListener('pagehide',()=>{lock()});
 addEventListener('beforeunload',e=>{if(S&&(S.ops.length||S.jobs.length||draft.size)||hand&&hand.text){if(S)pump(S,true);e.preventDefault()}});
 
 /* ---------- login ---------- */
-let trying=0;
+let trying=0,aim='tasks'; /* aim: the tab after the login */
 const slErr=(t,f)=>{set($('sl-err'),t);for(const n of['sl-name','sl-code'])$(n).setAttribute('aria-invalid',String(!!t&&f===n));if(f)$(f).focus()};
-$('boss').addEventListener('click',()=>{check();if(S)return show();said('');slErr('');$('sl-code').value='';try{$('sl-name').value=localStorage.getItem(NAME)||''}catch(e){}
-  $('sl').showModal();$($('sl-name').value?'sl-code':'sl-name').focus();B.quiet()});
+B.manage=to=>{check();if(S){view=to||view;return show()}aim=to||'tasks';said('');slErr('');$('sl-code').value='';try{$('sl-name').value=localStorage.getItem(NAME)||''}catch(e){}
+  $('sl').showModal();$($('sl-name').value?'sl-code':'sl-name').focus();B.quiet()};
+$('boss').addEventListener('click',()=>B.manage());
 $('sl').addEventListener('close',()=>{trying++;$('sl-code').value='';$('sl-go').removeAttribute('aria-disabled');set($('sl-go'),'כניסה');B.quiet();if(!S&&!$('boss').hidden)$('boss').focus({preventScroll:true})});
 const WHY={limit:'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',offline:'אין חיבור לשרת, והקוד לא נבדק. כדאי לנסות שוב.',notfound:'לסניף הזה אין עדיין קוד אחמ״ש.'};
 $('sl-f').addEventListener('submit',async e=>{e.preventDefault();if($('sl-go').getAttribute('aria-disabled'))return;const name=$('sl-name').value.trim(),code=$('sl-code').value.trim(),ses=B.session();
@@ -1824,7 +1874,7 @@ $('sl-f').addEventListener('submit',async e=>{e.preventDefault();if($('sl-go').g
     if(bad.code==='invalid')return slErr('השם צריך להיות באורך 2 עד 20 תווים, בלי סימנים מיוחדים.','sl-name');
     slErr(bad.code==='auth'?'קוד האחמ״ש לא נכון. כדאי לבדוק ולנסות שוב.':WHY[bad.code]||'יש תקלה בשרת. כדאי לנסות שוב בעוד רגע.','sl-code');return $('sl-code').select()}
   try{localStorage.setItem(NAME,m.name)}catch(x){}
-  const s=S={m,branch:ses.branch,items:new Map(),ops:[],mine:new Map(),link:'',fine:B.now(),busy:null,bad:false,shift:null,seq:0,calc:null,jobs:[],jobBusy:null,jobBad:false,shiftLink:''};who='';
+  const s=S={m,branch:ses.branch,items:new Map(),ops:[],mine:new Map(),link:'',fine:B.now(),busy:null,bad:false,shift:null,seq:0,calc:null,jobs:[],jobBusy:null,jobBad:false,shiftLink:'',turn:null,turning:null};who='';view=aim;
   if(Date.now()-draftAt>12*3600000)draft.clear();
   $('sl').close();boss();show();
   const a=Live.watchStock(m,d=>{if(!d)return S===s&&lock(ENDED);snapshot(s,d)},l=>linked(s,l)),b=Live.watchShift(m,d=>{if(!d)return S===s&&lock(ENDED);shifted(s,d)},l=>{const was=s.shiftLink;s.shiftLink=l;if(S===s){if(l!=='offline'&&was==='offline'&&s.jobs.length)work(s);paint()}});
