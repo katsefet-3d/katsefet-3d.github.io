@@ -3,8 +3,8 @@
    key is the publishable key only. A secret key must never be here: this file is public. */
 (()=>{'use strict';
 const CONFIG={
-  url:'', /* https://xxxx.supabase.co */
-  key:''  /* sb_publishable_... */
+  url:'https://cdriqwndvbhrqbdrpbfa.supabase.co',
+  key:'sb_publishable_SDrqR0bNa9lEBjm3FiQ4iQ_xs9YjuKn'  /* publishable */
 };
 const cfg={...CONFIG,...window.KATSEFET_LIVE},URL_=String(cfg.url||'').trim().replace(/\/+$/,''),KEY=String(cfg.key||'').trim();
 const secret=k=>{if(/^sb_secret_/.test(k))return true;try{return JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='service_role'}catch(e){return false}};

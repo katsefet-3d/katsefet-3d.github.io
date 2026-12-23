@@ -285,6 +285,7 @@ html.tk-open{overflow:hidden}
   .ld-head{padding:max(8px,env(safe-area-inset-top)) 14px 8px}
   .ld-sec{padding-inline:14px}
   .live .tk-head{padding-top:max(8px,env(safe-area-inset-top))}
+  .live #mute{min-width:52px}
   .live #mute span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #shut{margin:0 12px 8px;padding:8px 12px;font-size:17px}
 }
@@ -355,7 +356,7 @@ html.tk-open{overflow:hidden}
   <section class="ld-sec">
     <h3>עומס</h3>
     <div class="ld-row"><button type="button" class="btn" id="ld-busy">עומס, עוד 10 דקות</button><button type="button" class="btn" id="ld-calm">חזרה לרגיל</button></div>
-    <div class="ld-row"><button type="button" class="btn step num" id="ld-less" aria-label="פחות 5 דקות עומס">− 5</button><output class="num" id="ld-extra"></output><button type="button" class="btn step num" id="ld-more" aria-label="עוד 5 דקות עומס">+ 5</button></div>
+    <div class="ld-row"><button type="button" class="btn step num" dir="ltr" id="ld-less" aria-label="פחות 5 דקות עומס">− 5</button><output class="num" id="ld-extra"></output><button type="button" class="btn step num" dir="ltr" id="ld-more" aria-label="עוד 5 דקות עומס">+ 5</button></div>
     <p>בלחיצה על עומס, כל ההזמנות הפתוחות יידחו ב־10 דקות והלקוחות יקבלו הודעה. גם מי שיזמין עכשיו יראה זמן ארוך יותר. חזרה לרגיל מבטלת את הדחייה. הזמנה מוכנה לא זזה.</p>
   </section>
   <section class="ld-sec">
