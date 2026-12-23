@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="קצפת סניף">
 <!-- without a server in live.js this page is the demo only -->
-<script src="live.js?v=6df266b4" onerror="window.LIVE_LOST=true"></script>
+<script src="live.js?v=8b9e9c43" onerror="window.LIVE_LOST=true"></script>
 <script>if(window.LIVE_LOST||window.Live&&Live.on)document.documentElement.classList.add('gated')</script>
 <style>
 /* ==1 BOARD== base, header, columns, cards, undo bar */
@@ -1132,7 +1132,7 @@ $('ld').addEventListener('click',e=>{if(e.target!==$('ld')||downOn!==$('ld'))ret
 {
 const $=id=>document.getElementById(id),root=document.documentElement,el=B.el,NAME='katsefet-branch-manager';
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
-Object.assign(B.cfg,{idleMs:15*60000,gatherMs:900,settleMs:2500,stockUndoMs:15000,retryMs:5000});
+Object.assign(B.cfg,{idleMs:15*60000,gatherMs:900,settleMs:2500,movedMs:700,stockUndoMs:15000,retryMs:5000});
 const CATS=[['flavor','טעמי גלידה'],['topping','תוספות'],['cup','גביעים וכלים'],['raw','חומרי גלם']],STATE={out:'נגמר',low:'נמוך',ok:'תקין',new:'לא נספר'};
 const made=cat=>cat==='flavor'||cat==='topping';
 const r2=n=>Math.round(n*100)/100,big=99999.99;
@@ -1159,10 +1159,12 @@ const all=()=>[...S.items.values()].map(b=>look(S,b));
 const active=()=>all().filter(i=>!i.hidden);
 
 /* an answer that left before our change must not take it back */
-const merge=(s,b,i)=>b&&(s.ops.some(o=>o.id===i.id&&o.tried)||performance.now()-(s.mine.get(i.id)??-1e9)<15000&&(i.at||0)<(b.at||0))?{...i,qty:b.qty,by:b.by,at:b.at}:i;
+const merge=(s,b,i)=>!b?i:performance.now()-(s.mine.get(i.id)??-1e9)<15000&&(i.at||0)<(b.at||0)?{...b,demand:i.demand}:s.ops.some(o=>o.id===i.id&&o.tried)?{...i,qty:b.qty,by:b.by,at:b.at}:i;
 const snapshot=(s,d)=>{const old=s.items;s.raw=d;s.items=new Map(d.items.map(i=>[i.id,merge(s,old.get(i.id),i)]));s.loaded=true;
   if(S===s){paint();if(view==='day'&&dayS&&dayS.today){clearTimeout(dayS.t);dayS.t=setTimeout(()=>{if(S===s&&view==='day')loadDay(true)},1200)}}};
-const confirmed=(s,items)=>{for(const i of items){s.items.set(i.id,merge(s,s.items.get(i.id),i));s.mine.set(i.id,performance.now())}
+/* a snapshot that passed our answer on the way can know a later change, of another tablet: the later one counts */
+const confirmed=(s,items)=>{for(const a of items){const r=s.raw&&s.raw.items.find(x=>x.id===a.id),i=r&&(r.at||0)>(a.at||0)?r:a;
+    s.items.set(i.id,merge(s,s.items.get(i.id),i));s.mine.set(i.id,performance.now())}
   clearTimeout(s.sureT);s.sureT=setTimeout(()=>{if(S===s&&s.link!=='offline'&&s.raw&&!s.ops.length)snapshot(s,s.raw)},15500)};
 
 /* ---------- changes go out one after the other. Each keeps its requestId until the server confirms it ---------- */
@@ -1213,15 +1215,25 @@ const place=keys=>{const list=refs.list;if(!list)return;const on=document.active
   let at=list.firstChild;
   for(const k of keys){let n=nodes.get(k);if(!n)nodes.set(k,n=VIEW[view].make(k));if(n.box===at)at=at.nextSibling;else list.insertBefore(n.box,at)}
   shown=keys.join('|');if(on&&on!==document.activeElement&&on.isConnected&&list.contains(on))on.focus({preventScroll:true})};
-const arrange=now=>{clearTimeout(planT);if(!S||!refs.list)return;const keys=VIEW[view].keys(),j=keys.join('|');
-  if(now||shown===null||!nodes.size)place(keys);
-  else if(j!==shown){const left=B.cfg.settleMs-(performance.now()-touched);if(left<=0)place(keys);else planT=setTimeout(()=>{arrange();paintList()},left+20)}};
+/* a move that nobody asked for: it remembers where the rows were, see "skip" */
+let held=false,skip=false,movedAt=-1e9,wasAt=new Map();
+const slide=keys=>{wasAt=new Map([...nodes.values()].map(n=>[n.box,n.box.getBoundingClientRect()]));place(keys);movedAt=performance.now()};
+/* now = at once, because of a tap on a filter, a tab or the search. own = at once, but by itself */
+const arrange=(now,own)=>{clearTimeout(planT);if(!S||!refs.list||!VIEW[view].keys)return;const keys=VIEW[view].keys(),j=keys.join('|');
+  if(shown===null||!nodes.size||now&&!own){place(keys);movedAt=-1e9}
+  else if(j!==shown){const left=now?0:B.cfg.settleMs-(held?0:performance.now()-touched);if(left<=0)slide(keys);else planT=setTimeout(()=>{arrange();paintList()},left+20)}};
 const paintList=()=>{for(const[k,n]of nodes)n.paint(k)};
 const head=(k,title,note)=>({box:el('h3',null,title,' ',el('span',{class:'num'},'')),paint(){set(this.box.lastChild,note(k))}});
 const secKeys=(name,a)=>a.length?['h:'+name,...a.map(i=>'i:'+i.id)]:[];
 const touch=()=>{touched=performance.now();seenAt=Date.now()};
 ['pointerdown','keydown','input','wheel','touchmove'].forEach(t=>{for(const n of['stock','sd'])$(n).addEventListener(t,touch,{passive:true})});
 $('st-body').addEventListener('scroll',()=>{touched=performance.now()},{passive:true});
+/* a finger that is down holds the rows. A tap right after they moved by themselves was meant for the row that was there before,
+   so it does nothing, unless this row was there already. detail 0 = the keyboard */
+$('st-body').addEventListener('pointerdown',e=>{held=true;const n=e.target.closest('.st-row'),w=wasAt.get(n);
+  skip=!!n&&performance.now()-movedAt<B.cfg.movedMs&&!(w&&e.clientY>=w.top&&e.clientY<=w.bottom)},true);
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(held){held=false;touched=performance.now()}},true);
+for(const t of['mousedown','click'])$('st-body').addEventListener(t,e=>{if(skip&&e.detail){e.preventDefault();e.stopPropagation()}},true);
 
 /* ---------- the quantities ---------- */
 const plain=t=>t.toLowerCase().replace(/["'׳״־-]/g,'').trim();
@@ -1383,7 +1395,7 @@ const FAIL={offline:'אין חיבור. השינוי לא נשמר, כדאי ל�
 /* sends once at a time; the same values keep the same requestId, so a retry never counts twice */
 const sender=(msg,call,done)=>{let busy=false,req={};return async v=>{if(busy)return;const s=S,j=JSON.stringify(v);if(req.j!==j)req={j,rid:Live.id()};busy=true;set(msg,'');let r=null,bad=null;
   try{r=await call(s.m,req.rid,v)}catch(e){bad=e}busy=false;if(S!==s)return;
-  if(r){confirmed(s,r.items||[r.item]);if(msg.isConnected)$('sd').close();arrange(true);paint();return done&&done(r)}
+  if(r){confirmed(s,r.items||[r.item]);const open=msg.isConnected;if(open)$('sd').close();arrange(open,true);paint();return done&&done(r)}
   if(bad.code==='auth')return lock('הכניסה למלאי הסתיימה. צריך להקליד שוב את קוד האחמ״ש.');set(msg,bad.code==='invalid'&&bad.field==='name'?'השם צריך להיות באורך 2 עד 40 תווים.':FAIL[bad.code]||'יש תקלה. השינוי לא נשמר, כדאי לנסות שוב.')}};
 const askItem=id=>{const i=get(id);if(!i)return;const a=field('מינימום, '+i.unit,String(i.min)),b=field('קפיצה בפלוס ומינוס',String(i.step)),msg=el('p',{class:'st-msg',role:'alert'});
   const send=sender(msg,(m,rid,c)=>Live.setStock(m,{requestId:rid,kind:'update',changes:[{id,...c}]}));
@@ -1406,7 +1418,7 @@ const askNew=()=>{const c=el('select',{class:'st-in'},CATS.map(([v,t])=>el('opti
 /* ---------- the screen ---------- */
 const TABS=[['stock','מלאי'],['count','ספירת בוקר'],['prep','מה להכין'],['day','סיכום יום']],tab={};
 for(const[v,t]of TABS){$('st-tabs').append(tab[v]=btn(t,()=>go(v)));tab[v].append(el('b',{class:'num'}))}
-const empty=()=>{clearTimeout(planT);if(dayS)clearTimeout(dayS.t);dayS=null;nodes.clear();shown=null;refs={};$('st-body').replaceChildren()};
+const empty=()=>{clearTimeout(planT);if(dayS)clearTimeout(dayS.t);dayS=null;nodes.clear();wasAt.clear();held=skip=false;shown=null;refs={};$('st-body').replaceChildren()};
 const go=v=>{if(!S)return;empty();view=v;if(!undo)hideUndo();VIEW[v].open($('st-body'));$('st-body').scrollTop=0;paint();if(view!=='day')arrange(true);paint()};
 const LINK={live:['','מחובר'],poll:['poll','מתחבר מחדש'],offline:['offline','אין חיבור'],wait:['','מתחבר']};
 const orders=()=>{const n=B.waiting();$('st-ord').classList.toggle('has',n>0);set($('st-new'),n?n===1?'הזמנה חדשה אחת':n+' הזמנות חדשות':'אין הזמנות חדשות')};
