@@ -36,6 +36,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webk
 .btn{min-height:56px;padding:0 18px;border:2px solid #6d6568;border-radius:12px;background:none;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.main{background:#fff;border-color:#fff;color:#0e0c0d}
 .btn svg{flex:none}
+#reset{border-color:var(--line);color:var(--dim)}
+#reset-ask{margin:0 16px 8px}
+.live #reset,.live #reset-ask{display:none}
 #mute .off,#mute[aria-pressed=true] .on{display:none}
 #mute[aria-pressed=true] .off{display:inline}
 #mute[aria-pressed=true]{background:var(--red);border-color:var(--red)}
@@ -102,6 +105,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webk
   .head svg.logo{width:74px;height:44px}
   .head .acts{gap:8px}
   .head .btn{padding:0 12px;font-size:15px;line-height:1.2}
+  /* the demo has four buttons, two in a row */
+  html:not(.live) .head .acts{flex:1;display:grid;grid-template-columns:1fr 1fr}
+  html:not(.live) .head .btn{min-height:48px}
+  #reset-ask{margin-inline:12px}
 }
 @media (max-width:380px){.strip{font-size:13px;padding-inline:10px}.head .btn{padding:0 9px;font-size:14px}}
 /* ==/1== */
@@ -184,7 +191,7 @@ html.tk-open{overflow:hidden}
   .strip{position:static;padding:0 0 2mm}
   .head{padding:0 0 3mm}
   .head svg.logo g{stroke:#000}
-  .head .acts,.tabs,.undo,.go,#locked,.empty{display:none!important}
+  .head .acts,#reset-ask,.tabs,.undo,.go,#locked,.empty{display:none!important}
   .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm;padding:0}
   .col,.col.open{display:block;border:0}
   .col h2{display:flex;padding:1mm;border-bottom:.5mm solid #000}
@@ -316,9 +323,11 @@ html.tk-open{overflow:hidden}
       <button type="button" class="btn" id="load" aria-haspopup="dialog" hidden><small>עומס וזמנים</small><b class="num" id="load-t"></b></button>
       <button type="button" class="btn main" id="sample">הזמנת דוגמה עכשיו</button>
       <button type="button" class="btn" id="mute" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="off" d="M17 9.500l5 5M22 9.500l-5 5"/></svg><span>השתקה</span></button>
+      <button type="button" class="btn" id="reset">איפוס דמו</button>
       <button type="button" class="btn" id="leave" hidden>יציאה מהדמו</button>
     </div>
   </header>
+  <div class="ask" id="reset-ask" role="group" aria-labelledby="reset-askt" hidden><p id="reset-askt">למחוק את כל הזמנות הדוגמה?</p><div><button type="button" class="btn yes" id="reset-yes">כן, לאפס</button><button type="button" class="btn" id="reset-no">לא</button></div></div>
   <div id="shut" role="status" hidden><span>סגור להזמנות. לקוחות לא יכולים לשלוח הזמנה.</span><button type="button" class="btn" id="reopen">פתיחה</button></div>
   <section id="shift" aria-label="סיכום משמרת"></section>
   <nav class="tabs" id="tabs" aria-label="עמודות ההזמנות"></nav>
@@ -501,9 +510,12 @@ const load=()=>{let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){
   B.muted=s.muted===true;
   if(s.day!==dayOf(B.now())||!Array.isArray(s.orders))return false;
   const ids=new Set(),a=s.orders.map(clean).filter(o=>o&&!ids.has(o.id)&&ids.add(o.id));
-  if(!a.length)return false;
+  if(!a.length&&s.orders.length)return false; /* an empty list is a demo that was reset */
   B.orders=a;day=s.day;seq=Math.max(101,Number.isInteger(s.seq)?s.seq:0,...a.map(o=>o.id+1));return true};
 const fresh=()=>{day=dayOf(B.now());seed();save()};
+/* empties the demo. 'mode' clears whatever the page still shows of its orders */
+const emptied=()=>{lastAuto=B.now();B.emit('mode');B.emit('change')};
+B.reset=()=>{if(B.mode!=='demo')return;day=dayOf(B.now());seq=101;B.orders=[];save();emptied()};
 
 B.advance=id=>{const o=B.get(id),k=o?FLOW.indexOf(o.status):3;if(k>2||k<0)return null;
   if(B.mode==='live')return B.move(o,FLOW[k+1]);
@@ -527,7 +539,7 @@ const tick=()=>{if(!B.mode)return;if(B.mode==='live')return B.emit('tick');const
   B.emit('tick')};
 B.demo=()=>{B.mode='demo';B.muted=false;if(!load())fresh();lastAuto=B.now();B.emit('mode');B.emit('sound');B.emit('change');B.emit('tick')};
 B.start=()=>{B.begin();setInterval(tick,1000);
-  addEventListener('storage',e=>{if(B.mode==='demo'&&e.key===KEY&&e.newValue&&load()){B.emit('sound');B.emit('change')}});
+  addEventListener('storage',e=>{if(B.mode==='demo'&&e.key===KEY&&e.newValue&&load()){B.emit('sound');if(B.orders.length)B.emit('change');else emptied()}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})};
 
 /* --- sound: two soft notes. Browsers allow it only after a touch or a key --- */
@@ -619,6 +631,14 @@ $('undobtn').addEventListener('click',e=>{if(!undo||(quick()&&e.detail))return;c
   const c=cards.get(id);if(e.detail===0&&c&&c.box.offsetParent)c.go.focus()});
 
 $('sample').addEventListener('click',()=>{if(B.mode==='demo')B.addSample()});
+/* --- reset of the demo, asks once --- */
+const unask=()=>{$('reset-ask').hidden=true;$('reset').focus();B.quiet()};
+$('reset').addEventListener('click',()=>{if(B.mode!=='demo')return;$('reset-ask').hidden=false;$('reset-ask').scrollIntoView({block:'nearest'});$('reset-no').focus();B.quiet()});
+$('reset').addEventListener('mousedown',e=>{if(!$('reset-ask').hidden)e.preventDefault()}); /* a double tap leaves the focus on "no" */
+$('reset-no').addEventListener('click',unask);
+$('reset-yes').addEventListener('click',()=>{if(B.mode!=='demo')return;B.reset();col.new.box.classList.remove('fresh');unask();say('הדמו אופס, אין הזמנות')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reset-ask').hidden&&!$('ticket').open)unask()});
+B.on('mode',()=>{$('reset-ask').hidden=true});
 $('mute').addEventListener('click',()=>{B.setMuted(!B.muted);if(!B.muted)B.chime()});
 show('new');
 }
