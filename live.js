@@ -24,7 +24,7 @@ const call=async(fn,args)=>{
     r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args),signal:stop.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
     d=await r.text();
   }catch(e){throw fail('offline')}finally{clearTimeout(t)}
-  if(!r.ok)throw fail(r.status===429?'limit':r.status===400||r.status===413?'invalid':'server');
+  if(!r.ok)throw fail(r.status===429?'limit':r.status===404?'missing':r.status===400||r.status===413?'invalid':'server');
   try{d=JSON.parse(d)}catch(e){throw fail('server')}
   if(!d||typeof d!=='object')throw fail('server');
   if(d.error)throw fail(d.error,d.field);
@@ -101,6 +101,10 @@ const branch=async b=>{if(!on)return null;try{const i=await call('kz_branch',{p_
 const readOrder=async t=>{const{topic,...data}=await call('kz_order',{p_token:tok(t)});return{data,topic}};
 const readBoard=async(s,rev)=>{const{topic,rev:r,same,...data}=await call('kz_board',{p_token:tok(s),p_rev:rev||null});return same?{same}:{data,topic,rev:r}};
 const readStock=async(m,rev)=>{const{topic,rev:r,same,...data}=await call('kz_stock',{p_token:tok(m),p_rev:rev||null});return same?{same}:{data,topic,rev:r}};
+/* a server without the shift tools yet: says so, and asks it again only once in a minute */
+const readShift=async(m,rev)=>{if(m.none&&performance.now()-m.none<60000)return{data:{missing:true}};
+  try{const{topic,rev:r,same,...data}=await call('kz_shift',{p_token:tok(m),p_rev:rev||null});m.none=0;return same?{same}:{data,topic,rev:r}}
+  catch(e){if(e.code!=='missing')throw e;m.none=performance.now();return{data:{missing:true}}}};
 /* reads by rev: an unchanged answer is a few bytes */
 const byRev=(read,s,fn,onLink)=>{let rev=null;return watch(async()=>{const r=await read(s,rev);if(r.rev)rev=r.rev;return r},fn,onLink,{end:['auth']})};
 
@@ -129,6 +133,16 @@ window.Live={
   /* keep the requestId for every retry of the same changes: they are applied once */
   setStock:(m,o)=>call('kz_stock_set',{p_token:tok(m),p:{requestId:o.requestId||id(),kind:o.kind||'update',changes:o.changes}}),
   addStock:(m,o)=>call('kz_stock_add',{p_token:tok(m),p:{...o,requestId:o.requestId||id()}}),
-  stockDay:(m,day)=>call('kz_stock_day',{p_token:tok(m),p_day:day||null})
+  stockDay:(m,day)=>call('kz_stock_day',{p_token:tok(m),p_day:day||null}),
+  /* the shift tools, with the same login. {day, name, tasks, workers, check, handover, seq}, or {missing:true}. Of two answers the one with the
+     higher seq is newer. fn(null), once, when the login ended */
+  watchShift:(m,fn,onLink)=>{const t={token:tok(m),none:0};return byRev(readShift,t,fn,onLink)},
+  setTask:(m,o)=>call('kz_shift_task',{p_token:tok(m),p:{...o,requestId:o.requestId||id()}}), /* {action, id, ...} as in kz_shift_task */
+  setCheck:(m,o)=>call('kz_shift_check',{p_token:tok(m),p:{requestId:o.requestId||id(),id:o.id,done:!!o.done,day:o.day}}),
+  /* keep the requestId of a handover until it was saved: the same one is written once */
+  writeHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'write',note:String(o.note||''),shift:o.shift||null}}),
+  readHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'read',id:String(o.id)}}),
+  /* the summary of a working day, 04:00 to 04:00. null = the running one */
+  shiftDay:(m,day)=>call('kz_shift_day',{p_token:tok(m),p_day:day||null})
 };
 })();
