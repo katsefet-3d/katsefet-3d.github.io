@@ -130,6 +130,12 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-chips{position:absolute;bottom:calc(100% - 5px);left:50%;transform:translateX(-50%);display:flex;gap:2px}
 .s1-chip{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;font-weight:700;font-style:normal;box-shadow:0 0 0 1px #fff}
 .s1-chip.v{background:#a5d387;color:#171416}.s1-chip.s{background:#b0ddeb;color:#171416}.s1-chip.n{background:#7a3d12;color:#fff}.s1-chip.g{background:#f4cc6b;color:#171416}
+.s1-find{position:relative;margin-bottom:8px}
+.s1-find input{display:block;width:100%;min-height:48px;border:1.5px solid #6d666b;border-radius:99px;background:var(--surface);padding:8px 18px;padding-inline-end:56px;-webkit-appearance:none;appearance:none}
+.s1-find input::placeholder{color:var(--muted);opacity:1}
+.s1-find input::-webkit-search-cancel-button,.s1-find input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.s1-find button{position:absolute;inset-block:0;inset-inline-end:0;width:48px;border:0;border-radius:99px;background:none;font-size:1.5rem;line-height:1;padding:0}
+.s1-none{position:absolute;top:28px;left:50%;transform:translateX(-50%);width:min(320px,calc(100% - 32px));display:grid;gap:10px;justify-items:center;text-align:center;padding:16px;border-radius:var(--r-l);background:var(--surface);box-shadow:0 0 0 1.5px var(--line);font-weight:600;overflow-wrap:anywhere}
 .s1-filt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .s1-filt .btn{padding:6px 4px;font-size:.92rem;white-space:nowrap}
 .s1-filt .btn span{font-weight:400;color:var(--muted);margin-inline-start:5px}
@@ -173,6 +179,7 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-flat .s1-labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
 .s1-flat .s1-labels li{position:relative;width:auto;height:auto}
 .s1-flat .s1-lab{position:relative;transform:none;width:100%;min-height:64px;font-size:.92rem;border-width:2px}
+.s1-flat .s1-labels:not(:has(li:not([hidden]))){min-height:190px}
 .s1-flat .s1-legend{position:static;margin-top:10px}
 .s1-flat .s1-card{position:relative;inset:auto;width:auto;margin:8px}
 @media(max-width:420px){.s1-heat{padding-inline:10px}.s1-bar{gap:6px}}
@@ -582,6 +589,8 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
       <button type="button" class="btn icon" id="s1-reset" aria-label="איפוס המבט"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13.5"/></svg></button>
     </div>
   </div>
+  <div class="s1-find"><input type="search" id="s1-q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60" placeholder="חיפוש טעם" aria-label="חיפוש טעם"><button type="button" id="s1-qx" aria-label="ניקוי החיפוש" hidden><span aria-hidden="true">×</span></button></div>
+  <p class="sr" id="s1-say" role="status"></p>
   <div class="s1-filt" id="s1-filt" role="group" aria-label="סינון הטעמים"></div>
   <p class="ill s1-ill" id="s1-ill">זמינות להמחשה בלבד</p>
   <div class="s1-wrap">
@@ -590,6 +599,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
       <ul class="s1-labels" id="s1-labels"></ul>
       <div class="s1-legend" id="s1-legend" hidden><span class="num" id="s1-min"></span><i id="s1-ramp" aria-hidden="true"></i><span class="num" id="s1-max"></span><span>כדורים היום</span></div>
     </div>
+    <div class="s1-none" id="s1-none" hidden><p></p><button type="button" class="btn"></button></div>
     <div class="s1-card" id="s1-card" role="dialog" aria-labelledby="s1-name" aria-describedby="s1-desc" hidden></div>
   </div>
   <div class="s1-pager" role="group" aria-label="דפדוף בוויטרינה">
@@ -1440,6 +1450,15 @@ return E})();
 const $=id=>document.getElementById(id),root=$('s1'),stage=$('s1-stage'),card=$('s1-card'),list=$('s1-labels'),heatBtn=$('s1-heat'),el=G.el,E=G.engine;
 const F=G.FLAVORS,PER=12;
 const FILT=[['all','הכל',()=>true],['dairy','חלבי',f=>f.kind==='dairy'],['parve','פרווה',f=>f.kind==='parve'],['sorbet','סורבה',f=>f.sorbet]];
+/* search words, never shown: the English name and other spellings. Doubled ו, י and Latin letters, final letters and punctuation are levelled by flat() */
+const WORDS={pretzelchoc:'chocolate pretzel',pistachio:'pistachio פיסטוקים',carpretzel:'caramel pretzel פרצל',belgian:'belgian chocolate',dulce:'dulce de leche milk jam',bueno:'kinder bueno',oreo:'oreo cookies and cream אוראו',ferrero:'ferrero rocher רושר',strawban:'strawberry strawberries and banana',lotus:'lotus biscoff cookies and cream',cheesecake:'new york cheesecake',rum:'rum and raisins',peanut:'peanut butter and brownies',marsh:'marshmallow marshmellow',pecan:'chinese candied pecans פקן',raffaello:'raffaello',mint:'mint chips מינט',gum:'bubblegum',toffee:'toffee caramel and hazelnuts',triple:'triple chocolate',vanilla:'italian vanilla ונילה',espresso:'espresso coffee chocolate fudge אקספרסו קפה',cherrycream:'cherry cherries and cream',vanchip:'vanilla chocolate chips ונילה',
+ berries:'wild berries berry forest fruits sorbet',mango:'mango sorbet',straw:'strawberry strawberries sorbet',passion:'passionfruit sorbet פסיפלורא',cookieparve:'cookies and cream parve pareve',dark:'dark bitter chocolate',ferreroparve:'ferrero rocher parve pareve רושר'};
+const ENDS={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'},tidy=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u200e\u200f\u202a-\u202e\u2066-\u2069'’‘"“”`´׳״]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim(),
+ flat=s=>s.replace(/[ךםןףץ]/g,c=>ENDS[c]).replace(/([a-zוי])\1+/g,'$1'),KEYS=new Map(F.map(f=>[f,' '+flat(tidy(f.name+' '+(WORDS[f.id]||'')))+' ']));
+/* every typed word is in the name, in any order. A word typed with a final letter ends there (קרם is not קרמל), unless nothing does (בוטן) */
+const look=q=>{const w=tidy(q).split(' ').filter(Boolean),by=end=>new Set(F.filter(f=>w.every(x=>KEYS.get(f).includes(flat(x)+(end&&/[ךםןףץ]$/.test(x)?' ':'')))));if(!w.length)return null;const a=by(true);return a.size?a:by(false)};
+let found=null; /* flavours that match the search, null without one */
+const hit=f=>!found||found.has(f);
 let lo=0,hi=1,filt=FILT[0],page=0,shown=[]; /* shown[slot] = flavour or undefined; lo..hi = scoops sold today over all flavours of the branch */
 const range=()=>{const s=F.map(f=>f.sold);lo=Math.min(...s);hi=Math.max(...s);$('s1-min').textContent=lo;$('s1-max').textContent=hi};
 /* light to dark, ordered by lightness, safe for colour blindness */
@@ -1460,15 +1479,28 @@ const paint1=(b,i)=>{const f=shown[i];b._li.hidden=!f;if(!f){b.dataset.id='';ret
  b.setAttribute('aria-label',[f.name,st,...t.map(x=>x[2]),heat&&'נמכרו היום '+f.sold].filter(Boolean).join(', '));b.setAttribute('aria-expanded',String(focus===f.id));
  b.replaceChildren(...[el('span',{class:'s1-chips'},t.filter(x=>x[1]).map(x=>el('i',{class:'s1-chip '+x[0]},x[1]))),el('span',{class:'n'},f.name),st&&el('span',{class:'p num'},st),heat&&el('span',{class:'q num'},f.sold)].filter(Boolean));
  b.style.borderColor=heat&&!view?heatCol(f):''},paint=()=>labs.forEach(paint1);
-const fbs=FILT.map(x=>el('button',{type:'button',class:'btn','aria-pressed':String(x===filt),onclick:()=>{filt=x;turnTo(0)}},x[1]+' ',el('span',{class:'num'},F.filter(x[2]).length)));
+const fbs=FILT.map(x=>el('button',{type:'button',class:'btn','aria-pressed':String(x===filt),onclick:()=>{filt=x;turnTo(0);if(found)tell()}},x[1]+' ',el('span',{class:'num'})));
 $('s1-filt').append(...fbs);
 const prevB=$('s1-prev'),nextB=$('s1-next');
 const turnTo=p=>{if(focus)close(false);else if(view)view.reset(600);refresh(p)};
-const refresh=p=>{const L=F.filter(filt[2]),n=Math.max(1,Math.ceil(L.length/PER));page=Math.max(0,Math.min(n-1,p));shown=labs.map((_,i)=>L[page*PER+i]);
- fbs.forEach((b,i)=>b.setAttribute('aria-pressed',String(FILT[i]===filt)));const t='עמוד '+(page+1)+' מתוך '+n;if($('s1-page').textContent!==t)$('s1-page').textContent=t;
+const refresh=p=>{const L=F.filter(f=>filt[2](f)&&hit(f)),n=Math.max(1,Math.ceil(L.length/PER));page=Math.max(0,Math.min(n-1,p));shown=labs.map((_,i)=>L[page*PER+i]);
+ fbs.forEach((b,i)=>{b.setAttribute('aria-pressed',String(FILT[i]===filt));b.lastChild.textContent=F.filter(f=>FILT[i][2](f)&&hit(f)).length});missing(L.length);const t='עמוד '+(page+1)+' מתוך '+n;if($('s1-page').textContent!==t)$('s1-page').textContent=t;
  prevB.setAttribute('aria-disabled',String(!page));nextB.setAttribute('aria-disabled',String(page>=n-1));paint();fillTubs()};
 prevB.onclick=()=>{if(prevB.getAttribute('aria-disabled')!=='true')turnTo(page-1)};nextB.onclick=()=>{if(nextB.getAttribute('aria-disabled')!=='true')turnTo(page+1)};
 let fillTubs=()=>{};
+/* the search field works together with the filter. The numbers on the filters count the matches */
+const find=$('s1-q'),wipe=$('s1-qx'),none=$('s1-none');let said=0;
+const quote=()=>'״'+find.value.trim()+'״',missText=()=>found.size?'אין '+quote()+' '+{dairy:'בטעמים החלביים',parve:'בטעמי הפרווה',sorbet:'בסורבה'}[filt[0]]+'. '+(found.size>1?'יש '+found.size+' טעמים מתאימים':'יש טעם מתאים אחד')+' בסינון אחר.':'לא נמצא טעם בשם '+quote()+'.';
+const missing=n=>{none.hidden=!!n;if(n)return;none.firstChild.textContent=missText();none.lastChild.textContent=found.size?'להציג בכל הטעמים':'ניקוי החיפוש'};
+const tell=()=>{clearTimeout(said);said=setTimeout(()=>{const n=F.filter(f=>filt[2](f)&&hit(f)).length;$('s1-say').textContent=!n?missText():found?n>1?'נמצאו '+n+' טעמים':'נמצא טעם אחד':'החיפוש נוקה, '+n+' טעמים'},700)};
+const seek=()=>{wipe.hidden=!find.value;const s=look(find.value),same=found&&s&&found.size===s.size&&[...s].every(f=>found.has(f));
+ if(!found&&!s)return;found=s;if(!same)turnTo(0);else if(!none.hidden)missing(0);tell()};
+const unseek=()=>{find.value='';seek();find.focus({preventScroll:true})};
+find.value='';find.addEventListener('input',seek);wipe.onclick=unseek;
+none.lastChild.onclick=()=>{if(!found.size)return unseek();filt=FILT[0];turnTo(0);tell();fbs[0].focus({preventScroll:true})};
+find.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();find.blur()}else if(e.key==='Escape'&&find.value){e.preventDefault();e.stopPropagation();unseek()}});
+/* while typing only the debounced count is read out, not the page number */
+for(const[t,v]of[['focus','off'],['blur','polite']])find.addEventListener(t,()=>$('s1-page').setAttribute('aria-live',v));
 range();$('s1-ramp').style.background='linear-gradient(to left,'+RAMP.join(',')+')';
 const dots=n=>el('span',{class:'s1-dots','aria-hidden':'true'},[1,2,3,4,5].map(i=>el('i',{class:i<=n?'f':''})));
 const row=(k,c,...v)=>el('div',{class:c},el('dt',{},k),el('dd',{},...v));
