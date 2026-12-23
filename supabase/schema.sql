@@ -225,13 +225,11 @@ create table if not exists katsefet.shift_handovers(
   read_by text,
   read_at timestamptz
 );
+alter table katsefet.shift_handovers add column if not exists shift text check (shift in ('morning','night')); -- whose shift ended. null = not said
 create index if not exists shift_handovers_branch on katsefet.shift_handovers(branch_id, at);
 alter table katsefet.shift_checks enable row level security;
 alter table katsefet.shift_handovers enable row level security;
 /* ==/7== */
-/* ==8 DAY== */
-/* ==/8== */
-
 -- The ids are those of G.BRANCHES in index.html. A branch starts closed, until its staff opens it.
 insert into katsefet.branches(id, name, state) values
   ('benyehuda', 'ירושלים, בן יהודה', 'open'),
@@ -1154,8 +1152,16 @@ end $$;
 
 /* ---------- the shift tools: only with a manager's token ---------- */
 
-create or replace function katsefet.day_of(p timestamptz) returns date
-language sql immutable set search_path = '' as $$ select (p at time zone 'Asia/Jerusalem')::date $$;
+-- The working day of the shift tools: day D runs from D 04:00 to D+1 04:00 by the clock of Israel, because a branch closes after midnight.
+-- The hour is written here only. Orders, their numbers and kz_stock_day keep the calendar day.
+create or replace function katsefet.shift_from() returns interval
+language sql immutable set search_path = '' as $$ select interval '4 hours' $$;
+
+create or replace function katsefet.shift_day(p timestamptz default now()) returns date
+language sql stable set search_path = '' as $$ select ((p at time zone 'Asia/Jerusalem') - katsefet.shift_from())::date $$;
+
+create or replace function katsefet.shift_start(p_day date) returns timestamptz
+language sql stable set search_path = '' as $$ select (p_day + katsefet.shift_from()) at time zone 'Asia/Jerusalem' $$;
 
 -- Every change of the shift tools ends with this. The board, the stock screen and the shift tools share a topic.
 create or replace function katsefet.shift_changed(b katsefet.branches) returns void
@@ -1169,6 +1175,12 @@ end $$;
 create or replace function katsefet.shift_seq(p_branch text) returns bigint
 language sql stable set search_path = '' as $$ select rev + stock_rev + shift_rev from katsefet.branches where id = p_branch $$;
 
+-- The shift of a moment. Morning is 08:45 to 17:00 and night 17:00 to 01:00, but every moment of the working day belongs to one of them:
+-- before 17:00 = morning, from then until the day ends = night. The hour is written here only.
+create or replace function katsefet.shift_of(p timestamptz) returns text
+language sql stable set search_path = '' as $$
+  select case when p < (katsefet.shift_day(p) + time '17:00') at time zone 'Asia/Jerusalem' then 'morning' else 'night' end $$;
+
 -- The request id of a write, or null when it is not one.
 create or replace function katsefet.shift_request(p jsonb) returns text
 language sql immutable set search_path = '' as $$
@@ -1180,7 +1192,7 @@ language sql immutable set search_path = '' as $$
 create or replace function katsefet.shift_preps_now(p_branch text)
   returns table(item_id text, ord int, worker text, done boolean, undo boolean, need numeric, qty numeric, item jsonb)
 language sql stable set search_path = '' as $$
-  with a as (select n.id, n.ord, n.need, n.item, s.qty, s.updated_at as stock_now_at, p.worker, p.kept, p.before, p.stock_at, p.done_at, katsefet.day_of(p.done_at) = katsefet.today() as fresh,
+  with a as (select n.id, n.ord, n.need, n.item, s.qty, s.updated_at as stock_now_at, p.worker, p.kept, p.before, p.stock_at, p.done_at, katsefet.shift_day(p.done_at) = katsefet.shift_day() as fresh,
       coalesce(p.done_at, case when p.worker is not null then greatest(p.updated_at, s.updated_at) end) as ended
     from katsefet.stock_now(p_branch) n join katsefet.stock s on s.branch_id = p_branch and s.item_id = n.id
     left join katsefet.shift_preps p on p.branch_id = p_branch and p.item_id = n.id
@@ -1188,7 +1200,7 @@ language sql stable set search_path = '' as $$
   d as (select a.*, need <= 0 or coalesce(fresh and kept and stock_at = stock_now_at, false) as is_done from a)
   select id, d.ord, case when done_at is null or fresh then d.worker end, is_done,
     is_done and coalesce(fresh and stock_at = stock_now_at and (kept or before is not null), false), d.need, d.qty, d.item
-  from d where d.need > 0 or katsefet.day_of(ended) = katsefet.today() $$;
+  from d where d.need > 0 or katsefet.shift_day(ended) = katsefet.shift_day() $$;
 
 -- A preparation that somebody was on and is not needed any more is written down as done, so that this worker is not
 -- on the item the next time. Changes nothing that a screen shows.
@@ -1210,8 +1222,8 @@ end $$;
 create or replace function katsefet.shift_tasks_now(p_branch text) returns jsonb
 language sql stable set search_path = '' as $$
   select coalesce((select jsonb_agg(jsonb_build_object('id', id, 'kind', 'task', 'text', text, 'area', area, 'worker', worker,
-      'done', done_at is not null, 'undo', done_at is not null, 'old', katsefet.day_of(created_at) < katsefet.today()) order by created_at, id)
-    from katsefet.shift_tasks where branch_id = p_branch and (done_at is null or katsefet.day_of(done_at) = katsefet.today())), '[]')
+      'done', done_at is not null, 'undo', done_at is not null, 'old', katsefet.shift_day(created_at) < katsefet.shift_day()) order by created_at, id)
+    from katsefet.shift_tasks where branch_id = p_branch and (done_at is null or katsefet.shift_day(done_at) = katsefet.shift_day())), '[]')
   || coalesce((select jsonb_agg(jsonb_build_object('id', 'stock:' || item_id, 'kind', 'prep', 'text', 'להכין עוד ' || (item->>'name'), 'item', item_id,
       'name', item->'name', 'unit', item->'unit', 'need', trim_scale(need), 'qty', trim_scale(qty), 'state', item->'state',
       'worker', worker, 'done', done, 'undo', undo) order by ord)
@@ -1251,21 +1263,19 @@ language sql stable set search_path = '' as $$
     'tasks', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('text', t->'text', 'worker', t->'worker', 'need', t->'need', 'unit', t->'unit')) order by n)
       from jsonb_array_elements(katsefet.shift_tasks_now(p_branch)) with ordinality x(t, n) where not (t->>'done')::boolean), '[]'),
     'checks', coalesce((select jsonb_agg(jsonb_build_object('list', c->'list', 'name', c->'name') order by n)
-      from jsonb_array_elements(katsefet.shift_check_day(p_branch, katsefet.today())->'items') with ordinality x(c, n) where not (c->>'done')::boolean), '[]'),
+      from jsonb_array_elements(katsefet.shift_check_day(p_branch, katsefet.shift_day())->'items') with ordinality x(c, n) where not (c->>'done')::boolean), '[]'),
     'out', coalesce(jsonb_agg(item->'name' order by ord) filter (where item->>'state' = 'out'), '[]'),
     'order', coalesce(jsonb_agg(jsonb_build_object('name', item->'name', 'need', item->'need', 'unit', item->'unit') order by ord)
       filter (where need > 0 and cat not in ('flavor','topping')), '[]'))
   from katsefet.stock_now(p_branch) where not hidden $$;
 
--- The last ones, new first: {id, by, at, mine: written in this login, content, note, readBy, readAt}.
+-- The last ones, new first: {id, by, at, shift, mine: written in this login, content, note, readBy, readAt}.
 create or replace function katsefet.shift_hands_now(p_branch text, p_session bytea) returns jsonb
 language sql stable set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'by', by, 'at', katsefet.ms(at), 'mine', session_hash = p_session, 'content', content, 'note', note,
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'by', by, 'at', katsefet.ms(at), 'shift', shift, 'mine', session_hash = p_session, 'content', content, 'note', note,
     'readBy', read_by, 'readAt', katsefet.ms(read_at)) order by at desc, id), '[]')
   from (select * from katsefet.shift_handovers where branch_id = p_branch order by at desc, id limit 5) h $$;
 /* ==/7== */
-/* ==8 DAY== helpers */
-/* ==/8== */
 
 -- An open task is never deleted by itself.
 create or replace function katsefet.shift_clean() returns void
@@ -1274,7 +1284,7 @@ begin
   delete from katsefet.shift_requests where at < now() - interval '7 days';
   delete from katsefet.shift_tasks where done_at < now() - interval '91 days';
   delete from katsefet.shift_preps where done_at < now() - interval '91 days';
-  delete from katsefet.shift_checks where day < katsefet.today() - 91;
+  delete from katsefet.shift_checks where day < katsefet.shift_day() - 91;
   delete from katsefet.shift_handovers where at < now() - interval '91 days';
 end $$;
 
@@ -1285,12 +1295,12 @@ declare m katsefet.manager_sessions := katsefet.manager(p_token); b katsefet.bra
 begin
   select * into b from katsefet.branches where id = m.branch_id;
   if not found then return katsefet.err('auth'); end if;
-  v_rev := concat_ws('-', b.rev, b.stock_rev, b.shift_rev, katsefet.waiting(b.id), to_char(katsefet.today(), 'YYYYMMDD'));
+  v_rev := concat_ws('-', b.rev, b.stock_rev, b.shift_rev, katsefet.waiting(b.id), to_char(katsefet.shift_day(), 'YYYYMMDD'));
   if v_rev = p_rev then return jsonb_build_object('same', true, 'now', katsefet.ms(clock_timestamp())); end if;
   perform katsefet.shift_settle(b.id);
-  return jsonb_build_object('day', katsefet.today(), 'name', m.name,
+  return jsonb_build_object('day', katsefet.shift_day(), 'name', m.name,
     'tasks', katsefet.shift_tasks_now(b.id), 'workers', katsefet.shift_workers(b.id),
-    'check', katsefet.shift_check_day(b.id, katsefet.today()), 'handover', katsefet.shift_hands_now(b.id, m.token_hash), -- ==7 CHECK==
+    'check', katsefet.shift_check_day(b.id, katsefet.shift_day()), 'handover', katsefet.shift_hands_now(b.id, m.token_hash), -- ==7 CHECK==
     'seq', b.rev + b.stock_rev + b.shift_rev, 'topic', 'kz-board-' || b.topic, 'rev', v_rev, 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
@@ -1342,7 +1352,7 @@ begin
       v_any := true;
 
     elsif v_item is null then
-      select * into t from katsefet.shift_tasks where id = v_id and branch_id = b.id and (done_at is null or katsefet.day_of(done_at) = katsefet.today());
+      select * into t from katsefet.shift_tasks where id = v_id and branch_id = b.id and (done_at is null or katsefet.shift_day(done_at) = katsefet.shift_day());
       if not found then return katsefet.err('notfound', 'id'); end if;
       if v_act = 'delete' then
         delete from katsefet.shift_tasks where id = t.id;
@@ -1410,7 +1420,7 @@ end $$;
 /* ==/6== */
 
 /* ==7 CHECK== */
--- p = {requestId, id: an item, done, day: the day of the list on the screen}. A mark that was made before midnight and arrives after it
+-- p = {requestId, id: an item, done, day: the day of the list on the screen}. A mark that was made before the day changed and arrives after it
 -- belongs to its own day, so yesterday is taken too. The first mark stays: a second tablet does not change its name and time.
 create or replace function public.kz_shift_check(p_token text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -1424,7 +1434,7 @@ begin
   select id into v_id from katsefet.check_items() where id = p->>'id' and jsonb_typeof(p->'id') = 'string';
   if v_id is null then return katsefet.err('invalid', 'id'); end if;
   if jsonb_typeof(p->'done') is distinct from 'boolean' then return katsefet.err('invalid', 'done'); end if;
-  select d into v_day from unnest(array[katsefet.today(), katsefet.today() - 1]) d where to_char(d, 'YYYY-MM-DD') = p->>'day';
+  select d into v_day from unnest(array[katsefet.shift_day(), katsefet.shift_day() - 1]) d where to_char(d, 'YYYY-MM-DD') = p->>'day';
   if v_day is null then return katsefet.err('invalid', 'day'); end if;
   v_repeat := exists (select 1 from katsefet.shift_requests where branch_id = b.id and request_hash = katsefet.hash(v_req));
   if not v_repeat then
@@ -1435,11 +1445,12 @@ begin
     if v_any then perform katsefet.shift_changed(b); end if;
     perform katsefet.shift_clean();
   end if;
-  return jsonb_build_object('id', v_id, 'check', katsefet.shift_check_day(b.id, katsefet.today()), 'seq', katsefet.shift_seq(b.id),
+  return jsonb_build_object('id', v_id, 'check', katsefet.shift_check_day(b.id, katsefet.shift_day()), 'seq', katsefet.shift_seq(b.id),
     'repeat', v_repeat, 'now', katsefet.ms(clock_timestamp()));
 end $$;
 
--- p = {requestId, action: 'write', note: up to 1000 characters, may be empty} or {requestId, action: 'read', id}. The rest of a handover is
+-- p = {requestId, action: 'write', note: up to 1000 characters, may be empty, shift: 'morning' | 'night' or nothing} or
+-- {requestId, action: 'read', id}. The rest of a handover is
 -- filled in here. The first reader stays, and the login that wrote it cannot read it for the next shift.
 create or replace function public.kz_shift_hand(p_token text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -1458,6 +1469,7 @@ begin
     if jsonb_typeof(p->'note') is distinct from 'string' then return katsefet.err('invalid', 'note'); end if;
     v_note := katsefet.tidy_lines(p->>'note');
     if length(v_note) > 1000 then return katsefet.err('invalid', 'note'); end if;
+    if jsonb_typeof(p->'shift') <> 'null' and p->'shift' not in ('"morning"', '"night"') then return katsefet.err('invalid', 'shift'); end if;
   elsif jsonb_typeof(p->'id') is distinct from 'string' then return katsefet.err('invalid', 'id');
   else v_id := p->>'id'; end if;
   v_repeat := exists (select 1 from katsefet.shift_requests where branch_id = b.id and request_hash = katsefet.hash(v_req));
@@ -1465,8 +1477,8 @@ begin
     if v_act = 'write' then
       if (select count(*) from katsefet.shift_handovers where branch_id = b.id and at > now() - interval '1 day') >= 20 then return katsefet.err('limit'); end if;
       perform katsefet.shift_settle(b.id);
-      insert into katsefet.shift_handovers(id, branch_id, at, by, session_hash, content, note)
-        values (v_id, b.id, clock_timestamp(), m.name, m.token_hash, katsefet.shift_hand_content(b.id), v_note);
+      insert into katsefet.shift_handovers(id, branch_id, at, by, session_hash, content, note, shift)
+        values (v_id, b.id, clock_timestamp(), m.name, m.token_hash, katsefet.shift_hand_content(b.id), v_note, p->>'shift');
       v_any := true;
     else
       select * into h from katsefet.shift_handovers where id = v_id and branch_id = b.id;
@@ -1484,6 +1496,58 @@ begin
 end $$;
 /* ==/7== */
 /* ==8 DAY== */
+-- The summary of a working day, 'YYYY-MM-DD', of the last 90. null = the one that is running. Never a name, a phone or a note of a customer.
+-- Cancelled orders are only in their own number. products counts units, flavors how often a flavour was chosen, times the units.
+-- today: false = a day that has ended. Its tasks are those that a manager wrote: preparations are the stock of this moment and have no past.
+-- used: false = the shift tools were not in use yet, so nothing is known of its tasks and lists. marked: false = nothing was marked in the lists.
+create or replace function public.kz_shift_day(p_token text, p_day text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m katsefet.manager_sessions := katsefet.manager(p_token); v_now date := katsefet.shift_day(); v_day date := v_now; v_a timestamptz; v_z timestamptz;
+  r jsonb; v_tasks jsonb; v_marked boolean; v_used boolean;
+begin
+  if m.branch_id is null then return katsefet.err('auth'); end if;
+  if p_day is not null then
+    begin
+      if p_day !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return katsefet.err('invalid', 'day'); end if;
+      v_day := p_day::date;
+    exception when others then return katsefet.err('invalid', 'day'); end;
+    if v_day not between v_now - 89 and v_now then return katsefet.err('invalid', 'day'); end if;
+  end if;
+  v_a := katsefet.shift_start(v_day);
+  v_z := katsefet.shift_start(v_day + 1);
+  with o as materialized (select * from katsefet.orders where branch_id = m.branch_id and created_at >= v_a and created_at < v_z),
+    i as materialized (select e, (e->>'qty')::int as qty from o, jsonb_array_elements(o.items) e where status <> 'cancelled'),
+    p as (select e->>'name' as name, sum(qty)::int as n from i group by 1 order by n desc, name limit 5),
+    f as (select regexp_replace(x, '^שכבה (תחתונה|עליונה): ', '') as name, sum(qty)::int as n from i, jsonb_array_elements_text(e->'flavors') x group by 1 order by n desc, name limit 5),
+    h as (select extract(hour from created_at at time zone 'Asia/Jerusalem')::int as hour, count(*)::int as n, min(created_at) as at from o where status <> 'cancelled' group by 1),
+    l as materialized (select * from katsefet.stock_log where branch_id = m.branch_id and at >= v_a and at < v_z and kind in ('count','set','add','use','out','new','undo')),
+    x as (select distinct on (item_id) * from l where after = 0 and before is distinct from 0 order by item_id, at desc, id desc)
+  select jsonb_build_object('orders', (select count(*) from o where status <> 'cancelled'), 'cancelled', (select count(*) from o where status = 'cancelled'),
+    'shifts', (select jsonb_build_object('morning', count(*) filter (where katsefet.shift_of(created_at) = 'morning'),
+      'night', count(*) filter (where katsefet.shift_of(created_at) = 'night')) from o where status <> 'cancelled'),
+    'products', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'count', n) order by n desc, name) from p), '[]'),
+    'flavors', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'count', n) order by n desc, name) from f), '[]'),
+    'hours', coalesce((select jsonb_agg(jsonb_build_object('hour', hour, 'count', n) order by at) from h), '[]'),
+    -- ended = it was still out when the day ended, or is now
+    'ranOut', coalesce((select jsonb_agg(jsonb_build_object('name', s.name, 'at', katsefet.ms(x.at), 'by', x.by,
+      'ended', (select after from l where l.item_id = x.item_id order by l.at desc, l.id desc limit 1) is not distinct from 0) order by x.at, s.name)
+      from x join katsefet.stock_items s on s.id = x.item_id), '[]')) into r;
+  if v_day = v_now then
+    select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('text', t->'text', 'worker', t->'worker', 'need', t->'need', 'unit', t->'unit')) order by n) into v_tasks
+      from jsonb_array_elements(katsefet.shift_tasks_now(m.branch_id)) with ordinality x(t, n) where not (t->>'done')::boolean;
+  else
+    select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('text', text, 'worker', worker)) order by created_at, id) into v_tasks
+      from katsefet.shift_tasks where branch_id = m.branch_id and created_at < v_z and (done_at is null or done_at >= v_z);
+  end if;
+  v_marked := exists (select 1 from katsefet.shift_checks where branch_id = m.branch_id and day = v_day);
+  v_used := v_day = v_now or v_marked or exists (select 1 from katsefet.shift_checks where branch_id = m.branch_id and day < v_day)
+    or exists (select 1 from katsefet.shift_tasks where branch_id = m.branch_id and created_at < v_z)
+    or exists (select 1 from katsefet.shift_handovers where branch_id = m.branch_id and at < v_z);
+  return r || jsonb_build_object('day', v_day, 'today', v_day = v_now, 'used', v_used, 'marked', v_marked, 'tasks', coalesce(v_tasks, '[]'),
+    'checks', (select coalesce(jsonb_agg(jsonb_build_object('list', c->'list', 'name', c->'name') order by n), '[]')
+      from jsonb_array_elements(katsefet.shift_check_day(m.branch_id, v_day)->'items') with ordinality x(c, n) where not (c->>'done')::boolean),
+    'now', katsefet.ms(clock_timestamp()));
+end $$;
 /* ==/8== */
 
 /* ---------- who may do what ---------- */
@@ -1498,7 +1562,7 @@ revoke all on function public.kz_branch(text), public.kz_send(jsonb), public.kz_
   public.kz_stock_login(text, text, text), public.kz_stock_logout(text), public.kz_stock(text, text),
   public.kz_stock_set(text, jsonb), public.kz_stock_add(text, jsonb), public.kz_stock_day(text, text),
   public.kz_shift(text, text), public.kz_shift_task(text, jsonb),
-  public.kz_shift_check(text, jsonb), public.kz_shift_hand(text, jsonb)
+  public.kz_shift_check(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text)
   from public, anon, authenticated, service_role;
 grant usage on schema public to anon;
 grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.kz_order(text), public.kz_login(text, text),
@@ -1506,7 +1570,7 @@ grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.
   public.kz_stock_login(text, text, text), public.kz_stock_logout(text), public.kz_stock(text, text),
   public.kz_stock_set(text, jsonb), public.kz_stock_add(text, jsonb), public.kz_stock_day(text, text),
   public.kz_shift(text, text), public.kz_shift_task(text, jsonb),
-  public.kz_shift_check(text, jsonb), public.kz_shift_hand(text, jsonb) to anon;
+  public.kz_shift_check(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text) to anon;
 
 commit;
 

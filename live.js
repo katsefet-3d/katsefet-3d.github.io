@@ -140,7 +140,9 @@ window.Live={
   setTask:(m,o)=>call('kz_shift_task',{p_token:tok(m),p:{...o,requestId:o.requestId||id()}}), /* {action, id, ...} as in kz_shift_task */
   setCheck:(m,o)=>call('kz_shift_check',{p_token:tok(m),p:{requestId:o.requestId||id(),id:o.id,done:!!o.done,day:o.day}}),
   /* keep the requestId of a handover until it was saved: the same one is written once */
-  writeHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'write',note:String(o.note||'')}}),
-  readHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'read',id:String(o.id)}})
+  writeHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'write',note:String(o.note||''),shift:o.shift||null}}),
+  readHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'read',id:String(o.id)}}),
+  /* the summary of a working day, 04:00 to 04:00. null = the running one */
+  shiftDay:(m,day)=>call('kz_shift_day',{p_token:tok(m),p_day:day||null})
 };
 })();

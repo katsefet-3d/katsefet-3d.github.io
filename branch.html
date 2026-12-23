@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="קצפת סניף">
 <!-- without a server in live.js this page is the demo only -->
-<script src="live.js?v=86be724c" onerror="window.LIVE_LOST=true"></script>
+<script src="live.js?v=2fdb6f6f" onerror="window.LIVE_LOST=true"></script>
 <script>if(window.LIVE_LOST||window.Live&&Live.on)document.documentElement.classList.add('gated')</script>
 <style>
 /* ==1 BOARD== base, header, columns, cards, undo bar */
@@ -466,6 +466,9 @@ html.tk-open{overflow:hidden}
 .ck-day{margin-bottom:12px;color:var(--dim)}
 .hd-ta{display:block;min-height:150px;padding:12px 14px;line-height:1.45;resize:vertical}
 .hd-new label{display:grid;gap:8px;font-size:20px;font-weight:700}
+.hd-sh{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.hd-sh .btn{min-height:64px;font-size:19px;font-weight:700}
+.hd-sh .btn[aria-pressed=true]{background:#fff;border-color:#fff;color:#0e0c0d}
 .hd-new .hd-left{min-height:26px;font-size:16px;color:var(--dim)}
 .hd-new .st-lost{margin-top:8px;color:var(--yellow);font-weight:600}
 .hd-b{display:grid;gap:10px;margin-top:6px}
@@ -485,6 +488,19 @@ html.tk-open{overflow:hidden}
 @media (min-width:900px){#st-body .hd-b{grid-template-columns:repeat(3,minmax(0,1fr))}#st-body .hd-b .hd-n{grid-column:1/-1}}
 /* ==/7== */
 /* ==8 DAY== */
+.dy-top{margin-bottom:18px}
+.dy-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:12px}
+.dy-head p{color:var(--dim)}
+.dy-head .btn{min-height:64px;padding:0 24px;font-size:20px;font-weight:700}
+.dy-big li:first-child b{font-size:28px}
+.dy-bars{display:flex;align-items:flex-end;gap:4px;height:136px;margin-top:12px;padding-bottom:22px}
+.dy-bars div{position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--line)}
+.dy-bars i{width:100%;max-width:44px;border-radius:4px 4px 0 0;background:#8f8689}
+.dy-bars .top i{background:#fff}
+.dy-bars b{font-size:15px;line-height:20px}
+.dy-bars small{position:absolute;top:100%;font-size:14px;line-height:22px;color:var(--dim);white-space:nowrap}
+.dy-old{color:var(--dim);font-size:16px;margin-bottom:8px}
+@media (max-width:699px){.dy-head .btn{width:100%}.dy-bars{gap:2px}.dy-bars b{font-size:13px}}
 /* ==/8== */
 @media print{
   #stock,.st-dlg,#st-said,.st-open #app{display:none!important}
@@ -1220,7 +1236,7 @@ const active=()=>all().filter(i=>!i.hidden);
 /* an answer that left before our change must not take it back */
 const merge=(s,b,i)=>!b?i:performance.now()-(s.mine.get(i.id)??-1e9)<15000&&(i.at||0)<(b.at||0)?{...b,demand:i.demand}:s.ops.some(o=>o.id===i.id&&o.tried)?{...i,qty:b.qty,by:b.by,at:b.at}:i;
 const snapshot=(s,d)=>{const old=s.items;s.raw=d;s.items=new Map(d.items.map(i=>[i.id,merge(s,old.get(i.id),i)]));s.loaded=true;
-  if(S===s){paint();if(view==='day'&&dayS&&dayS.today){clearTimeout(dayS.t);dayS.t=setTimeout(()=>{if(S===s&&view==='day')loadDay(true)},1200)}}};
+  if(S===s){paint();if(view==='day'&&dayS&&(dayS.today||dayS.day===runDay())){daySoon()}}};
 /* a snapshot that passed our answer on the way can know a later change, of another tablet: the later one counts */
 const confirmed=(s,items)=>{for(const a of items){const r=s.raw&&s.raw.items.find(x=>x.id===a.id),i=r&&(r.at||0)>(a.at||0)?r:a;
     s.items.set(i.id,merge(s,s.items.get(i.id),i));s.mine.set(i.id,performance.now())}
@@ -1313,8 +1329,8 @@ const touch=()=>{touched=performance.now();seenAt=Date.now()};
 $('st-body').addEventListener('scroll',()=>{touched=performance.now()},{passive:true});
 /* a finger that is down holds the rows. A tap right after they moved by themselves was meant for the row that was there before,
    so it does nothing, unless this row was there already. detail 0 = the keyboard */
-$('st-body').addEventListener('pointerdown',e=>{held=true;const n=e.target.closest('.st-row'),w=wasAt.get(n);
-  skip=!!n&&performance.now()-movedAt<B.cfg.movedMs&&!(w&&e.clientY>=w.top&&e.clientY<=w.bottom)},true);
+$('st-body').addEventListener('pointerdown',e=>{held=true;const n=e.target.closest('.st-row,.ck-row'),w=wasAt.get(n);
+  skip=!!n&&performance.now()-movedAt<B.cfg.movedMs&&!(w&&e.clientY>=w.top&&e.clientY<=w.bottom&&e.clientX>=w.left&&e.clientX<=w.right)},true);
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(held){held=false;touched=performance.now()}},true);
 for(const t of['mousedown','click'])$('st-body').addEventListener(t,e=>{if(skip&&e.detail){e.preventDefault();e.stopPropagation()}},true);
 
@@ -1424,7 +1440,8 @@ VIEW.prep={bar:true,
     refs.uncT.hidden=!n;set(refs.unc,n===1?'פריט אחד עוד לא נספר, ולכן הוא לא ברשימה.':n+' פריטים עוד לא נספרו, ולכן הם לא ברשימה.');
     refs.end.hidden=!(t.make.length+t.order.length+t.soon.length);refs.copy.hidden=!(t.order.length||t.soon.some(i=>!made(i.cat)))}};
 const line=i=>i.name+': '+amount(i.need,i.unit);
-const copyList=async(a,b)=>{const text='להזמין, '+$('who').textContent+'\n'+a.map(line).join('\n');let ok=false;
+const copyList=(a,b)=>copyText('להזמין, '+$('who').textContent+'\n'+a.map(line).join('\n'),b);
+const copyText=async(text,b)=>{let ok=false;
   try{await navigator.clipboard.writeText(text);ok=true}catch(e){const t=el('textarea',{style:'position:fixed;top:0;opacity:0'});t.value=text;$('st-body').append(t);t.select();try{ok=document.execCommand('copy')}catch(e){}t.remove();b.focus()}
   const was=b.dataset.t||(b.dataset.t=b.textContent);set(b,ok?'הועתק':'ההעתקה לא הצליחה');setTimeout(()=>set(b,was),2500)};
 const paper=()=>{if(!S||$('stock').hidden)return $('st-paper').replaceChildren();const t=todo();
@@ -1438,22 +1455,30 @@ const q=(n,u)=>n==null?'לא נספר':amount(n,u);
 const LOG={undo:r=>'בוטלה תוספת: '+q(r.after,r.unit)+', לפני כן '+q(r.before,r.unit),count:r=>'ספירה: '+q(r.after,r.unit)+(r.before==null?'':', לפני כן '+q(r.before,r.unit)),set:r=>'תיקון: '+q(r.after,r.unit)+', לפני כן '+q(r.before,r.unit),
   add:r=>'נוספו '+amount(r2(r.after-(r.before||0)),r.unit)+', עכשיו '+q(r.after,r.unit),use:r=>'ירדו '+amount(r2(r.before-r.after),r.unit)+', נשארו '+q(r.after,r.unit),out:()=>'סומן נגמר',
   min:r=>'מינימום: '+q(r.after,r.unit)+', לפני כן '+q(r.before,r.unit),step:r=>'קפיצה: '+q(r.after,r.unit)+', לפני כן '+q(r.before,r.unit),hide:()=>'הוסתר',show:()=>'חזר לרשימה',new:r=>'פריט חדש'+(r.after==null?'':', '+q(r.after,r.unit))};
-const loadDay=async(quietly)=>{const s=S,d=dayS;if(!d)return;const day=d.day;d.no=(d.no||0)+1;const no=d.no;
-  if(!quietly){refs.list.replaceChildren(el('p',{class:'st-none',role:'status'},'טוען'))}
-  let r=null,bad=null;try{r=await Live.stockDay(s.m,day)}catch(e){bad=e}
-  if(S!==s||view!=='day'||d!==dayS||no!==d.no)return;
+/* the screen opens on the working day of the shift tools, which after midnight is still the one before */
+const runDay=()=>{const d=S&&S.shift;return d&&d.day||null};
+const daySoon=()=>{clearTimeout(dayS.t);dayS.t=setTimeout(()=>{if(S&&view==='day')loadDay(true)},1200)};
+const loadDay=async(quietly)=>{const s=S,d=dayS;if(!d)return;d.no=(d.no||0)+1;const no=d.no,gone=()=>S!==s||view!=='day'||d!==dayS||no!==d.no;
+  if(!quietly){refs.top.replaceChildren();refs.list.replaceChildren(el('p',{class:'st-none',role:'status'},'טוען'))}
+  let sum=null;if(!d.day){if(!runDay())sum=await sumOf(s,null);if(gone())return;d.day=runDay()||(sum.data?sum.data.day:null)}
+  const day=d.day;let r=null,bad=null;[r,sum]=await Promise.all([Live.stockDay(s.m,day).catch(e=>{bad=e;return null}),sum||sumOf(s,day)]);
+  if(gone())return;
   if(bad){if(bad.code==='auth')return lock(ENDED);
     if(quietly)return;return refs.list.replaceChildren(el('p',{class:'st-none',role:'alert'},bad.code==='offline'?'אין חיבור, והסיכום לא נטען.':'הסיכום לא נטען.'),el('div',{class:'st-end'},btn('לנסות שוב',()=>loadDay())))}
-  if(!day)d.now=r.day;d.day=r.day;d.today=!!r.summary.order;if(!d.today&&r.day===d.now)d.now=shift(d.now,1); /* midnight passed */
-  paintDay(r)};
+  if(sum.auth)return lock(ENDED);
+  d.day=r.day;d.run=runDay();d.today=!!r.summary.order;if(d.today)d.now=r.day;else if(!d.now||r.day===d.now)d.now=shift(r.day,1); /* midnight passed */
+  paintDay(r,dayTop(refs.top,sum,quietly))};
 const box=(title,rows,none,x)=>el('section',{class:'st-box'},el('h3',null,title,x||null),rows.length?el('ul',null,rows.map(([a,b])=>el('li',{class:'num'},el('b',null,a),el('span',null,b)))):el('p',null,none));
-const paintDay=r=>{const m=r.summary,d=dayS;dayTop(refs.top,r.day,d.today);const open=refs.log&&refs.log.open,top=$('st-body').scrollTop;refs.date.value=r.day;refs.date.max=d.now;refs.date.min=shift(d.now,-89);dis(refs.next,d.today);dis(refs.prev,r.day<=shift(d.now,-89));
+/* above = the summary of the working day is on the screen, with what ran out. Between midnight and 04:00 the present lists come from the stock here */
+const paintDay=(r,above)=>{const d=dayS,late=!d.today&&S.loaded&&r.day===runDay(),t=late?todo():null,m=late?{...r.summary,order:t.order.concat(t.soon.filter(i=>!made(i.cat))),prepare:t.make.concat(t.soon.filter(i=>made(i.cat)))}:r.summary;
+  const open=refs.log&&refs.log.open,top=$('st-body').scrollTop;refs.date.value=r.day;refs.date.max=d.now;refs.date.min=shift(d.now,-89);dis(refs.next,d.today);dis(refs.prev,r.day<=shift(d.now,-89));
   const did=c=>m.prepared.filter(i=>made(i.cat)===c).map(i=>[i.name,amount(i.qty,i.unit)]),need=a=>a.map(i=>[i.name,'לפחות '+amount(i.need,i.unit)+', '+(i.soon?'עוד מעט ייגמר, ':'')+left(i)]);
-  let copy=null;if(d.today&&m.order.length)copy=btn('העתקה',()=>copyList(m.order,copy));
+  let copy=null;if(m.order&&m.order.length)copy=btn('העתקה',()=>copyList(m.order,copy));
   const log=el('details',{class:'st-box',ontoggle:()=>{if(log.open&&!log.children[1])log.append(el('ul',null,r.rows.map(x=>el('li',{class:'num'},el('span',null,B.time(x.at)+', '+x.by),el('b',null,x.name),el('span',{style:'flex-basis:100%'},(LOG[x.kind]||(()=>x.kind))(x))))),r.total>r.rows.length?el('p',null,'מוצגים '+r.rows.length+' העדכונים האחרונים מתוך '+r.total+'.'):'')}},el('summary',{class:'num'},'כל העדכונים ('+r.total+')'));refs.log=log;
   refs.list.replaceChildren(...[
-    d.today?el('div',{class:'st-two'},box('מה להזמין מחר',need(m.order),'אין מה להזמין.',copy),box('מה להכין',need(m.prepare),'אין מה להכין.')):null,
-    el('div',{class:'st-two'},box('מה נגמר',m.ranOut.map(i=>[i.name,B.time(i.at)+', '+i.by+', '+(i.ended?d.today?'עדיין חסר':'נשאר חסר בסוף היום':'חזר למלאי')]),'שום פריט לא נגמר.'),
+    m.order?el('div',{class:'st-two'},box('מה להזמין מחר',need(m.order),'אין מה להזמין.',copy),box('מה להכין',need(m.prepare),'אין מה להכין.')):null,
+    above?el('p',{class:'dy-old'},'עדכוני המלאי, לפי תאריך, מחצות עד חצות'):null,
+    el('div',{class:'st-two'},above?null:box('מה נגמר',m.ranOut.map(i=>[i.name,B.time(i.at)+', '+i.by+', '+(i.ended?d.today?'עדיין חסר':'נשאר חסר בסוף היום':'חזר למלאי')]),'שום פריט לא נגמר.'),
       box('מי עדכן',m.people.map(p=>[p.name,(p.count===1?'עדכון אחד, ':p.count+' עדכונים, ')+B.time(p.first)+(p.count>1?' עד '+B.time(p.last):'')]),'לא היו עדכונים.')),
     el('div',{class:'st-two'},box('מה הוכן',did(true),'לא נרשמו הכנות.'),box('מה התקבל',did(false),'לא נרשמו קבלות.')),
     r.total?log:null].filter(Boolean));
@@ -1462,8 +1487,40 @@ VIEW.day={open(b){dayS={day:null,today:true};const to=n=>()=>{if(!dayS.day||off(
     b.append(el('div',{class:'st-days'},refs.prev=btn('יום קודם',to(-1)),refs.date=el('input',{class:'st-in',type:'date','aria-label':'יום',onchange:()=>{const v=refs.date.value;if(!v||!dayS.now||v>dayS.now||v<shift(dayS.now,-89)){if(dayS.day)refs.date.value=dayS.day;return}dayS.day=v;loadDay()}}),refs.next=btn('יום הבא',to(1))),
       refs.top=el('div'),refs.list=el('div'));loadDay()},paint(){}};
 
-/* ==8 DAY== the summary of the day, above the stock of the day. Called with its empty place each time a day was loaded, also by itself after a change */
-const dayTop=(place,day,today)=>{};
+/* ==8 DAY== the summary of the working day, above the stock of the day. The text for WhatsApp is made of the same parts as the screen */
+/* {data} of kz_shift_day, or why there is none: {none: a text, again: worth another try}, {auth} */
+const NODAY='השרת עוד לא עודכן, ולכן סיכום ההזמנות עוד לא זמין.';
+const sumOf=async(s,day)=>{if(s.shift&&s.shift.missing)return{none:NODAY};const run=s.shift&&s.shift.day;
+  if(day&&run&&day>run)return{none:'יום העבודה הזה מתחיל ב־04:00. עד אז ההזמנות והמשימות נספרות ביום הקודם.'};
+  try{return{data:await Live.shiftDay(s.m,day)}}catch(e){return e.code==='auth'?{auth:true}:e.code==='missing'?{none:NODAY}:e.code==='invalid'?{none:'אין סיכום הזמנות ליום הזה.'}:{none:e.code==='offline'?'אין חיבור, וסיכום ההזמנות לא נטען.':'סיכום ההזמנות לא נטען.',again:true}}};
+const hh=h=>String(h%24).padStart(2,'0')+':00',ords=n=>n===1?'הזמנה אחת':n+' הזמנות',long=day=>new Date(day+'T12:00:00Z').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'});
+/* the parts: {t: title, rows: [[bold, plain]], none: text when there are no rows, bars: orders per hour, note} */
+const dayParts=x=>{const parts=[{t:'הזמנות מהאתר',big:true,none:'לא היו הזמנות מהאתר.',rows:[...(x.orders?[[ords(x.orders),''],...Object.entries(SHIFTS).map(([k,[t,h]])=>[t+', '+h,ords(x.shifts[k])])]:[]),...(x.cancelled?[[x.cancelled===1?'הזמנה אחת בוטלה':x.cancelled+' הזמנות בוטלו','מחוץ לסיכום']]:[])]}];
+  if(x.orders){const top=Math.max(...x.hours.map(h=>h.count)),best=x.hours.filter(h=>h.count===top),flat=best.length>3;
+    parts.push({t:'שעות שיא',bars:x.hours,top:flat?0:top,rows:flat?[['אין שעה עמוסה במיוחד','עד '+ords(top)+' בשעה']]:best.map(h=>[hh(h.hour)+' עד '+hh(h.hour+1),ords(h.count)])},
+      {t:'הכי נמכרים',rows:x.products.map(p=>[p.name,p.count===1?'יחידה אחת':p.count+' יחידות'])});
+    if(x.flavors.length)parts.push({t:'הטעמים המבוקשים',rows:x.flavors.map(p=>[p.name,p.count===1?'נבחר פעם אחת':'נבחר '+p.count+' פעמים'])})}
+  parts.push({t:'מה נגמר',none:'שום פריט לא נגמר.',rows:x.ranOut.map(i=>[i.name,B.time(i.at)+', '+i.by+', '+(i.ended?x.today?'עדיין חסר':'נשאר חסר בסוף היום':'חזר למלאי')])});
+  if(x.used)parts.push({t:'משימות שלא בוצעו',none:x.today?'הכול בוצע.':'לא נשארו משימות פתוחות.',note:x.today?'':'בלי הכנות מהמלאי.',rows:x.tasks.map(t=>[t.text,[t.need?'לפחות '+amount(t.need,t.unit):'',t.worker||'בלי עובד'].filter(Boolean).join(', ')])},
+    {t:'פתיחה וסגירה',none:'הכול סומן.',rows:x.marked||x.today?LISTS.map(([l,t])=>[t,x.checks.filter(c=>c.list===l)]).filter(a=>a[1].length).map(([t,a])=>['לא סומן ב'+t,a.map(c=>c.name).join(', ')]):[['הרשימות לא מולאו ביום הזה','']]});
+  return parts};
+const HOURS='יום עבודה מ־04:00 עד 04:00',COUNTER='רק הזמנות מהאתר, בלי מכירות בדלפק.';
+const dayText=(x,parts)=>['*סיכום יום, '+$('who').textContent+'*',long(x.day),HOURS,COUNTER,...parts.flatMap(p=>['','*'+p.t+'*',...(p.rows.length?p.rows.map(([a,b])=>a+(b?': '+b:'')):[p.none]),...(p.note?[p.note]:[])])].join('\n');
+/* 08:00 to 01:00, and further when there were orders outside of it. The empty hours too */
+const dayBars=p=>{const at=h=>(h+24-DAWN)%24,by=new Map(p.bars.map(h=>[at(h.hour),h.count])),k=[...by.keys(),at(8),at(0)],a=Math.min(...k),max=Math.max(...by.values());
+  return el('div',{class:'dy-bars',role:'img','aria-label':'הזמנות לפי שעה: '+p.bars.map(h=>hh(h.hour)+', '+h.count).join('. ')},Array.from({length:Math.max(...k)-a+1},(_,i)=>{const c=by.get(a+i)||0;
+    return el('div',{class:c&&c===p.top?'top':null},c?el('b',null,String(c)):null,el('i',{style:'height:'+Math.round(c/max*88)+'px'}),(a+i)%3===1?el('small',{class:'num'},hh(a+i+DAWN)):null)}))};
+/* returns whether the summary is on the screen */
+const dayTop=(place,sum,quietly)=>{const x=sum.data;
+  if(!x){if(quietly&&sum.again&&place.dataset.v)return true;place.dataset.v='';place.className='dy-top';
+    place.replaceChildren(el('p',{class:'st-none',role:'status'},sum.none),...(sum.again?[el('div',{class:'st-end'},btn('לנסות שוב',()=>loadDay()))]:[]));return false}
+  const{now,...rest}=x,v=JSON.stringify(rest);if(place.dataset.v===v&&place.firstChild)return true; /* nothing changed: the button keeps its focus and its text */
+  const parts=dayParts(x),had=place.contains(document.activeElement);let copy;place.dataset.v=v;place.className='dy-top';
+  const boxes=parts.map(p=>{const b=box(p.t,p.rows,p.none);if(p.big)b.classList.add('dy-big');if(p.bars)b.append(dayBars(p));if(p.note)b.append(el('p',null,p.note));return b}),two=[];
+  for(let i=0;i<boxes.length;i+=2)two.push(el('div',{class:'st-two'},boxes.slice(i,i+2)));
+  place.replaceChildren(el('div',{class:'dy-head'},el('div',null,el('p',null,el('b',{class:'num'},long(x.day))),el('p',{class:'num'},HOURS),el('p',null,COUNTER)),copy=btn('העתקה לוואטסאפ',()=>copyText(dayText(x,parts),copy),'main')),...two);
+  if(had)copy.focus({preventScroll:true});return true};
+onShift.push(()=>{if(view==='day'&&dayS&&dayS.day&&[runDay(),dayS.run].includes(dayS.day))daySoon()});
 /* ==/8== */
 
 /* ==6 TASKS== who does what. The preparations come from the server by themselves */
@@ -1545,14 +1602,19 @@ const askDone=id=>{const t=task(id);if(!t)return;const f=field('כמה הוכן,
 /* ==/6== */
 
 /* ==7 CHECK== the opening and closing lists: VIEW.check. The handover: VIEW.hand. A tab is on the screen when its VIEW is here */
-const LISTS=[['open','פתיחה'],['close','סגירה']],listName=c=>LISTS.find(x=>x[0]===c)[1];
+/* the hours of the shifts, by the clock of Israel. As shift_from and shift_of on the server: the day starts at DAWN, the night shift at DUSK.
+   A handover is written around the change, so until LATE it is offered as the one of the morning */
+const SHIFTS={morning:['בוקר','08:45 עד 17:00'],night:['לילה','17:00 עד 01:00']},DAWN=4,DUSK=17,LATE=18;
+const hourNow=()=>+new Date(B.now()).toLocaleString('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hourCycle:'h23'});
+const shiftAt=turn=>{const h=hourNow();return h>=DAWN&&h<turn?'morning':'night'};
+const LISTS=[['open','פתיחה'],['close','סגירה']],LISTOF={open:'morning',close:'night'},listName=c=>LISTS.find(x=>x[0]===c)[1];
 const checks=()=>{const d=shiftNow();return d&&d.check||null};
-/* day: the list that was on the screen. After midnight a mark, or its undo, still belongs to that day */
+/* day: the list that was on the screen. After the day changed (04:00, see shift_day on the server) a mark, or its undo, still belongs to that day */
 const mark=(id,on,quiet,day)=>{const c=checks(),i=c&&c.items.find(x=>x.id===id);if(!i)return;day=day||c.day;if(day===c.day&&i.done===on)return;
   const text=listName(i.list)+', '+i.name,at=B.now();
   send({name:text,check:id,call:(m,rid)=>Live.setCheck(m,{requestId:rid,id,done:on,day}),
     apply:d=>{const x=d.check&&d.check.day===day&&d.check.items.find(x=>x.id===id);if(x)Object.assign(x,{done:on,by:on?d.name:null,at:on?at:null})},
-    done:r=>{if(r.check.day!==day)alert_('כבר אחרי חצות. ״'+text+'״ נרשם ביום הקודם.')}});
+    done:r=>{if(r.check.day!==day)alert_('יום העבודה כבר התחלף. ״'+text+'״ נרשם ביום הקודם.')}});
   if(quiet)set($('st-say'),text+', הפעולה בוטלה');else offer((on?'סומן: ':'הסימון ירד: ')+text,()=>mark(id,!on,true,day))};
 const checkRow=i=>{const r={};let at=-1e9;
   const tap=()=>{const x=checks().items.find(x=>x.id===i.id);if(performance.now()-at<600)return;at=performance.now();mark(i.id,!x.done)}; /* a double tap counts once */
@@ -1565,18 +1627,27 @@ const checkRow=i=>{const r={};let at=-1e9;
 VIEW.check={bar:true,shift:true,
   open(b){b.append(refs.day=el('p',{class:'ck-day num'}),refs.two=el('div',{class:'st-two'}),refs.none=el('p',{class:'st-none',role:'status'}))},
   paint(){const c=checks(),no=c?'':shiftNone()||OLDER;refs.none.hidden=!no;set(refs.none,no);refs.day.hidden=refs.two.hidden=!!no;if(no)return;
-    if(!refs.rows){refs.rows=new Map();refs.box={};for(const[l,t]of LISTS){const h={};refs.two.append(h.b=el('section',{class:'st-box ck-box','aria-label':t},el('h3',null,t,h.n=el('span',{class:'num'})),
+    if(!refs.rows){refs.rows=new Map();refs.box={};for(const[l,t]of LISTS){const h={};refs.two.append(h.b=el('section',{class:'st-box ck-box','aria-label':t},el('h3',null,t+', משמרת '+SHIFTS[LISTOF[l]][0],h.n=el('span',{class:'num'})),
       c.items.filter(i=>i.list===l).map(i=>{const r=checkRow(i);refs.rows.set(i.id,r);return r.box})));refs.box[l]=h}}
     if(refs.was&&refs.was!==c.day)offer('יום חדש, הרשימות התחילו מחדש.');refs.was=c.day;
-    set(refs.day,'הרשימה של היום, '+c.day.slice(8)*1+'/'+c.day.slice(5,7)*1+'. מחר היא מתחילה מחדש לבד.');
+    set(refs.day,'הרשימה של יום העבודה '+c.day.slice(8)*1+'/'+c.day.slice(5,7)*1+'. ב־04:00 בלילה היא מתחילה מחדש לבד.');
+    flip();
     for(const i of c.items){const r=refs.rows.get(i.id);if(r)r.paint(i)}
     for(const[l]of LISTS){const a=c.items.filter(i=>i.list===l),n=a.filter(i=>i.done).length;set(refs.box[l].n,n===a.length?'הכול סומן':n+' מתוך '+a.length);refs.box[l].b.classList.toggle('all',n===a.length)}}};
+/* the list of the shift that is running comes first. On an open screen it moves only after a pause, never under the finger, see "slide" */
+const flip=()=>{const first=LISTS.find(x=>LISTOF[x[0]]===shiftAt(DUSK))[0],was=refs.first;if(!refs.box||was===first)return;
+  if(was){if(held||performance.now()-touched<B.cfg.settleMs)return;wasAt=new Map([...refs.rows.values()].map(r=>[r.box,r.box.getBoundingClientRect()]));movedAt=performance.now()}
+  const on=document.activeElement;refs.first=first;refs.two.prepend(refs.box[first].b);if(on!==document.activeElement&&refs.two.contains(on))on.focus({preventScroll:true})};
+B.on('tick',()=>{if(S&&view==='check'&&!$('stock').hidden)flip()});
 B.on('change',()=>{if(S&&view==='check')paint()});
 
 /* ---------- the handover ----------
-   hand = the one being written: {text, by, at, rid}. In memory only, it outlives a lock like the count does. rid stays until it was saved */
+   hand = the one being written: {text, by, at, rid, shift}. In memory only, it outlives a lock like the count does. rid stays until it was saved */
 let hand=null,handAt=-1e9;
 const hands=()=>{const d=shiftNow();return d&&d.handover||[]},handOf=id=>hands().find(h=>h.id===id),unread=()=>hands().filter(h=>!h.mine&&!h.readAt);
+const handWho=h=>(h.shift?'משמרת '+SHIFTS[h.shift][0]+', ':'')+h.by+', '+when(h.at);
+/* the shift of the form: as it was chosen, or as it was when the writing began. Until then it follows the clock */
+const handShift=()=>refs.sh||shiftAt(LATE);
 const handBody=(c,note)=>{const part=(t,a,none)=>el('section',null,el('h4',null,t),el('ul',null,(a.length?a:[none]).map(x=>el('li',{class:'num'},x)))),least=x=>x.need?', לפחות '+amount(x.need,x.unit):'';
   return el('div',{class:'hd-b'},note?el('section',{class:'hd-n'},el('h4',null,'הערה'),el('p',{class:'hd-note'},note)):null,
     part('מה נשאר פתוח',[...c.tasks.map(t=>t.text+least(t)+(t.worker?' ('+t.worker+')':'')),...LISTS.map(([l,t])=>[t,c.checks.filter(x=>x.list===l)]).filter(x=>x[1].length).map(([t,a])=>'לא סומן ב'+t+': '+a.map(x=>x.name).join(', '))],'הכול סגור.'),
@@ -1587,9 +1658,9 @@ const readHand=id=>{const h=handOf(id);if(!h||h.mine||h.readAt)return;const at=B
   send({name:'קראתי, העברת המשמרת של '+h.by,call:(m,rid)=>Live.readHand(m,{requestId:rid,id}),apply:d=>{const x=(d.handover||[]).find(x=>x.id===id);if(x&&!x.readAt)Object.assign(x,{readBy:d.name,readAt:at})}});
   set($('st-say'),'סומן כנקרא')};
 const handCard=id=>{const h=handOf(id),r={},isNew=!h.mine&&!h.readAt;
-  const box=el('div',{class:'st-row hd','data-id':id,role:'group','aria-label':'העברת משמרת של '+h.by},r.d=el('details',{open:isNew||null},el('summary',{class:'num'},r.t=el('b'),r.s=el('span')),handBody(h.content,h.note)),
+  const box=el('div',{class:'st-row hd','data-id':id,role:'group','aria-label':'העברת משמרת, '+handWho(h)},r.d=el('details',{open:isNew||null},el('summary',{class:'num'},r.t=el('b'),r.s=el('span')),handBody(h.content,h.note)),
     isNew?r.go=btn('קראתי',()=>{if(!off(r.go))readHand(id)},'do'):null);
-  return{box,paint(){const h=handOf(id);if(!h)return;const now=!h.mine&&!h.readAt;box.classList.toggle('new',now);set(r.t,h.by+', '+when(h.at));set(r.s,h.readAt?'נקרא: '+h.readBy+', '+when(h.readAt):now?'עוד לא נקרא':'המשמרת הבאה עוד לא קראה');
+  return{box,paint(){const h=handOf(id);if(!h)return;const now=!h.mine&&!h.readAt;box.classList.toggle('new',now);set(r.t,handWho(h));set(r.s,h.readAt?'נקרא: '+h.readBy+', '+when(h.readAt):now?'עוד לא נקרא':'המשמרת הבאה עוד לא קראה');
     if(r.go){dis(r.go,!now);set(r.go,now?'קראתי':'נקרא')}}}};
 /* the unread ones are on top when the screen opens. One that comes later goes to the list below, so the text that is being written does not move */
 VIEW.hand={shift:true,
@@ -1600,38 +1671,40 @@ VIEW.hand={shift:true,
   open(b){if(S.greet)S.greet=false;
     /* the button stays at the bottom only while this part is on the screen, so it is never next to what has to be read */
     b.append(refs.hdTop=el('div',{class:'hd-top'}),refs.none=el('p',{class:'st-none',role:'status'}),
-      refs.new=el('div',null,el('section',{class:'st-box hd-new'},el('label',null,'הערה למשמרת הבאה, לא חובה',refs.ta=el('textarea',{class:'st-in hd-ta',rows:4,maxlength:1000,placeholder:'למשל: מחר ב־9:00 מגיע טכנאי למקרר','aria-describedby':'hd-left',
-          oninput:()=>{const v=refs.ta.value;hand=v?{text:v,by:S.m.name,at:B.now(),rid:null}:null;refs.typed=true;refs.old.hidden=true;set(refs.msg,'');paint()}})),
+      refs.new=el('div',null,el('section',{class:'st-box hd-new'},el('div',{class:'hd-sh',role:'group','aria-label':'איזו משמרת מסתיימת'},
+          Object.entries(SHIFTS).map(([k,[t]])=>(refs.shs=refs.shs||{})[k]=btn('משמרת '+t,()=>{if(S.handing)return;refs.sh=k;if(hand)Object.assign(hand,{shift:k,rid:null});paint()}))),el('label',null,'הערה למשמרת הבאה, לא חובה',refs.ta=el('textarea',{class:'st-in hd-ta',rows:4,maxlength:1000,placeholder:'למשל: מחר ב־9:00 מגיע טכנאי למקרר','aria-describedby':'hd-left',
+          oninput:()=>{const v=refs.ta.value;refs.sh=handShift();hand=v?{text:v,by:S.m.name,at:B.now(),rid:null,shift:refs.sh}:null;refs.typed=true;refs.old.hidden=true;set(refs.msg,'');paint()}})),
         refs.left=el('p',{class:'hd-left num',id:'hd-left'}),refs.old=el('p',{class:'st-lost num',hidden:true}),
         el('h3',null,'נכנס לבד להעברה'),refs.pre=el('div')),
       el('div',{class:'st-save'},refs.msg=el('p',{class:'st-msg',role:'alert'}),refs.save=btn('',saveHand,'main'))),
       refs.list=el('div',{class:'st-list'}));
-    if(hand){refs.ta.value=hand.text;refs.old.hidden=!hand.text;set(refs.old,'טיוטה של '+hand.by+', '+when(hand.at)+', עוד לא נשמרה.')}},
+    if(hand){refs.sh=hand.shift;refs.ta.value=hand.text;refs.old.hidden=!hand.text;set(refs.old,'טיוטה של '+hand.by+', '+when(hand.at)+', עוד לא נשמרה.')}},
   paint(){const ok=!!checks(),no=ok?'':shiftNone()||OLDER;refs.none.hidden=!no;set(refs.none,no);refs.new.hidden=!ok;if(!ok)return;
     if(refs.tops)refs.tops.forEach(c=>c.paint());
+    for(const k in refs.shs)refs.shs[k].setAttribute('aria-pressed',String(k===handShift()));
     const c=S.loaded&&handNow(),j=JSON.stringify(c&&[c.tasks,c.checks,c.out,c.order.map(i=>[i.name,i.need])]);if(refs.preJ!==j){refs.preJ=j;refs.pre.replaceChildren(c?handBody(c,''):el('p',null,'טוען את המלאי'))}
     const n=1000-refs.ta.value.length;set(refs.left,n>200?'':n?'נשארו '+n+' תווים.':'זה האורך המלא, 1000 תווים. מה שמעבר לו לא נכנס.');
     const wait=performance.now()-handAt<3000&&!hand;refs.ta.readOnly=!!S.handing;dis(refs.save,S.handing||wait);set(refs.save,S.handing?'שומר':wait?'נשמר':'שמירה למשמרת הבאה')}};
 const saveHand=async()=>{const s=S;if(!s||s.handing||!checks()||off(refs.save))return;
-  const h=hand=hand||{text:'',by:s.m.name,at:B.now(),rid:null};h.rid=h.rid||Live.id();set(refs.msg,'');s.handing=true;paint();
+  const h=hand=hand||{text:'',by:s.m.name,at:B.now(),rid:null,shift:handShift()};h.rid=h.rid||Live.id();set(refs.msg,'');s.handing=true;paint();
   /* first what is still on its way, so that the server fills in what the screen shows */
   if(s.ops.length){s.bad=false;await pump(s,true);if(s.ops.length&&!s.busy)await pump(s,true)}
   if(s.jobs.length)await work(s);
   let r=null,bad=s.ops.length||s.jobs.length?{code:'offline'}:null;
   /* half of a pair, as a cut emoji leaves, is not text for the server */
-  if(!bad)try{r=await Live.writeHand(s.m,{requestId:h.rid,note:[...h.text].filter(c=>c!=='\0'&&!(c.length===1&&c>='\uD800'&&c<='\uDFFF')).join('')})}catch(e){bad=e}
+  if(!bad)try{r=await Live.writeHand(s.m,{requestId:h.rid,shift:h.shift,note:[...h.text].filter(c=>c!=='\0'&&!(c.length===1&&c>='\uD800'&&c<='\uDFFF')).join('')})}catch(e){bad=e}
   s.handing=false;if(r){if(hand===h)hand=null;handAt=performance.now();fresh(s,r)}
   if(S!==s){if(r&&!S&&B.mode==='live')said('העברת המשמרת נשמרה.');return}
   if(bad&&bad.code==='auth')return lock(ENDED);
   const text=r?'נשמר. המשמרת הבאה תראה את זה בכניסה.':(bad.code==='offline'?'אין חיבור. ':bad.code==='limit'?'יש כבר 20 העברות ביממה האחרונה. ':bad.code==='invalid'?'הטקסט לא התקבל. ':'יש תקלה. ')+'ההעברה לא נשמרה, והטקסט נשאר כאן.';
   if(view!=='hand'){paint();return alert_(r?'העברת המשמרת נשמרה.':'העברת המשמרת לא נשמרה. הטקסט מחכה בלשונית העברת משמרת.')}
-  if(r){refs.ta.value='';refs.old.hidden=true;arrange(true,true);setTimeout(()=>{if(S===s)paint()},3050)}
+  if(r){refs.sh=null;refs.ta.value='';refs.old.hidden=true;arrange(true,true);setTimeout(()=>{if(S===s)paint()},3050)}
   refs.msg.classList.toggle('good',!!r);set(refs.msg,text);paint()};
 /* right after the login, over the empty first screen. When something else is already open it waits: for the dialog to close, or for the first screen */
 const greet=()=>{const s=S;if(!s||!s.greet||$('stock').hidden)return;const a=unread(),h=a[0];if(!h){if(shiftNow())s.greet=false;return}
   if($('sd').open)return;if(view!=='tasks'){if(!s.told&&!undo){s.told=true;offer('יש העברת משמרת שעוד לא נקראה, מ'+h.by+'.')}return}
   s.greet=false;const note=el('p',{class:'num'});
-  sheet('העברת משמרת',form(()=>{$('sd').close();readHand(h.id)},el('p',{class:'num'},'מאת '+h.by+', '+when(h.at)),handBody(h.content,h.note),
+  sheet('העברת משמרת',form(()=>{$('sd').close();readHand(h.id)},el('p',{class:'num'},handWho(h)),handBody(h.content,h.note),
     a.length>1?el('p',{class:'num'},(a.length===2?'יש עוד העברה אחת שלא נקראה':'יש עוד '+(a.length-1)+' העברות שלא נקראו')+', בלשונית העברת משמרת.'):null,note,
     el('div',{class:'st-two2 hd-f'},el('button',{type:'submit',class:'btn main'},'קראתי'),btn('אחר כך',()=>$('sd').close()))),null);
   sheetLive=()=>{const x=handOf(h.id);note.hidden=!(x&&x.readAt);set(note,x&&x.readAt?'כבר סומן כנקרא: '+x.readBy+', '+when(x.readAt):'')};sheetLive()};
