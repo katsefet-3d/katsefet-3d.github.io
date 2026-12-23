@@ -222,6 +222,8 @@ html.tk-open{overflow:hidden}
 #gate h1{font-size:26px;line-height:1.3;text-align:center}
 #gate label{display:block;margin:20px 0 8px;font-size:18px;font-weight:600}
 #gate .in{display:flex;gap:10px}
+#gate select{width:100%;min-height:64px;padding:0 16px;border:2px solid #6d6568;border-radius:12px;background:var(--card);color:#fff;font:inherit;font-size:20px}
+#gate select[aria-invalid=true]{border-color:#f04747}
 #gate input{flex:1;min-width:0;min-height:64px;padding:0 16px;border:2px solid #6d6568;border-radius:12px;background:var(--card);color:#fff;font:inherit;font-size:24px;direction:ltr;text-align:center}
 #gate input[aria-invalid=true]{border-color:#f04747}
 #gate .in .btn{min-width:88px}
@@ -341,7 +343,11 @@ html.tk-open{overflow:hidden}
 <!-- ==4 LIVE== -->
 <main id="gate">
   <form id="gt" autocomplete="off" novalidate>
-    <h1>כניסה לסניף בן יהודה</h1>
+    <h1>כניסה לסניף</h1>
+    <label for="gt-br">סניף</label>
+    <select id="gt-br" aria-describedby="gt-err"><option value="">בחירת סניף</option>
+      <optgroup label="ירושלים"><option value="benyehuda">בן יהודה</option><option value="yafo">יפו</option><option value="mahane">מחנה יהודה</option><option value="malha">קניון מלחה</option><option value="hadar">קניון הדר</option><option value="yovel">קריית היובל</option><option value="rova">הרובע היהודי</option><option value="sarei">שרי ישראל</option><option value="cinema">סינמה סיטי</option><option value="ramot">קניון רמות</option><option value="eshkol">רמת אשכול</option><option value="rehavia">רחביה</option><option value="pisgat">קניון פסגת זאב</option><option value="shaul">גבעת שאול</option><option value="kerem">בית הכרם</option><option value="hevron">דרך חברון</option><option value="shefa">קניון רב שפע</option></optgroup>
+      <optgroup label="ערים נוספות"><option value="ofakim">אופקים</option><option value="efrat">אפרת</option><option value="ashdod">אשדוד</option><option value="kishon">בית שמש, נחל קישון</option><option value="shaarhair">בית שמש, קניון שער העיר</option><option value="beitar">ביתר עלית</option><option value="bneibrak">בני ברק</option><option value="geva">גבע בנימין</option><option value="shmuel">גבעת שמואל</option><option value="etzion">כפר עציון</option><option value="mevaseret">מבשרת ציון</option><option value="modiin">מודיעין</option><option value="dcity">מישור אדומים, DCITY</option><option value="magic">מישור אדומים, מג׳יק קאס</option><option value="adumim">מעלה אדומים</option><option value="nessziona">נס ציונה</option><option value="gat">קריית גת</option><option value="rehovot">רחובות</option></optgroup></select>
     <label for="gt-code">קוד הסניף</label>
     <div class="in"><input id="gt-code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="72" aria-describedby="gt-err" data-1p-ignore data-lpignore="true"><button type="button" class="btn" id="gt-eye" aria-pressed="false" aria-label="הצגת הקוד">הצגה</button></div>
     <p class="err" id="gt-err" role="alert"></p>
@@ -754,7 +760,7 @@ B.on('mode',()=>{n=null});B.on('change',B.renderShift);B.on('tick',late);
 
 /* ==4 LIVE== the code screen, orders from the server, load */
 {
-const $=id=>document.getElementById(id),root=document.documentElement,el=B.el,BRANCH='benyehuda',KEY='katsefet-branch-live';
+const $=id=>document.getElementById(id),root=document.documentElement,el=B.el,KEY='katsefet-branch-live',LAST='katsefet-branch-last';
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const on=!!(window.Live&&Live.on);
 B.cfg.nagAfter=60000;B.cfg.nagEvery=30000;B.cfg.holdMs=3000;
@@ -764,20 +770,24 @@ B.phone=p=>p.replace(/^(0[57]\d|0\d)(\d{7})$/,'$1-$2');
 let ses=null,stop=null,data=null,known=null,seen=new Set(),holds=new Map(),load=null,rang=0,link='',linkT=0;
 
 /* --- the login, kept until it ends. No order is ever stored on the device --- */
-B.keep=()=>{if(ses)try{localStorage.setItem(KEY,JSON.stringify({token:ses.token,expiresAt:ses.expiresAt,muted:B.muted,seen:[...seen]}))}catch(e){/* private mode: the login lasts until the page closes */}};
+B.keep=()=>{if(ses)try{localStorage.setItem(KEY,JSON.stringify({token:ses.token,branch:ses.branch,expiresAt:ses.expiresAt,muted:B.muted,seen:[...seen]}))}catch(e){/* private mode: the login lasts until the page closes */}};
 const forget=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 const kept=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.token==='string'&&s.token&&s.expiresAt>Live.now())return s}catch(e){}return null};
 
 const gate=(msg='')=>{B.mode=null;root.classList.remove('live');root.classList.add('gated');B.orders=[];B.emit('mode');B.emit('change');
-  document.title='כניסה לסניף, קצפת';hidePass();$('gt-code').value='';error(msg);$('gt-code').focus({preventScroll:true})};
+  document.title='כניסה לסניף, קצפת';hidePass();$('gt-code').value='';error(msg);
+  try{const l=localStorage.getItem(LAST);if(l&&!$('gt-br').value)$('gt-br').value=l}catch(e){}
+  if($('gt-br').selectedIndex<0)$('gt-br').value='';$($('gt-br').value?'gt-code':'gt-br').focus({preventScroll:true})};
 const leave=msg=>{const s=ses;if(stop)stop();stop=null;ses=null;data=null;known=null;B.branch=null;load=null;holds.clear();seen=new Set();B.muted=false;
   clearTimeout(linkT);link='';$('oops').hidden=true;if($('ld').open)$('ld').close();$('ld-offl').replaceChildren();sleep();gate(msg);return s};
 const ended='הכניסה הסתיימה. צריך להקליד שוב את קוד הסניף.';
 const over=()=>{forget();leave(ended)};
 
-const enter=(s,old)=>{ses={token:s.token,expiresAt:s.expiresAt};seen=new Set(old&&Array.isArray(old.seen)?old.seen:[]);B.muted=!!old&&old.muted===true;
+/* the names are those of the list on the code screen */
+const named=id=>{const o=[...$('gt-br').options].find(o=>o.value&&o.value===id),g=o&&o.parentNode.label;set($('who'),!o?'הסניף':'סניף '+(g==='ירושלים'?g+', ':'')+o.textContent)};
+const enter=(s,old)=>{ses={token:s.token,branch:s.branch,expiresAt:s.expiresAt};seen=new Set(old&&Array.isArray(old.seen)?old.seen:[]);B.muted=!!old&&old.muted===true;
   B.mode='live';B.orders=[];rang=performance.now();root.classList.remove('gated');root.classList.add('live');
-  $('leave').hidden=true;$('load').hidden=$('link').hidden=false;set($('who'),'סניף בן יהודה');B.keep();showLink('wait');
+  $('leave').hidden=true;$('load').hidden=$('link').hidden=false;named(s.branch);try{localStorage.setItem(LAST,s.branch)}catch(e){}B.keep();showLink('wait');
   B.emit('mode');B.emit('sound');B.emit('change');paintLoad();awake();
   stop=Live.watchBoard(ses,d=>{if(!d)return over();data=d;apply()},heard)};
 const demo=()=>{root.classList.remove('gated','live');$('leave').hidden=!on;$('load').hidden=$('link').hidden=$('shut').hidden=true;$('strip').className='strip';
@@ -792,19 +802,21 @@ addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;
   if(B.mode==='live'&&!stored())leave('');else if(on&&!B.mode){const s=kept();if(s)enter(s,s)}});
 
 /* --- code screen --- */
-const error=t=>{set($('gt-err'),t);$('gt-code').setAttribute('aria-invalid',String(!!t&&t!==ended))};
+const error=t=>{set($('gt-err'),t);$('gt-br').removeAttribute('aria-invalid');$('gt-code').setAttribute('aria-invalid',String(!!t&&t!==ended))};
 const hidePass=()=>{$('gt-code').type='password';$('gt-eye').setAttribute('aria-pressed','false');set($('gt-eye'),'הצגה')};
 $('gt-eye').addEventListener('click',()=>{const v=$('gt-code').type==='password';if(!v)hidePass();else{$('gt-code').type='text';$('gt-eye').setAttribute('aria-pressed','true');set($('gt-eye'),'הסתרה')}});
 let trying=false;
-const WHY={auth:'הקוד לא נכון. כדאי לבדוק ולנסות שוב.',limit:'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',offline:'אין חיבור לשרת, והקוד לא נבדק. כדאי לבדוק את האינטרנט ולנסות שוב.'};
+const WHY={auth:'הקוד לא מתאים לסניף שנבחר. כדאי לבדוק ולנסות שוב.',limit:'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',offline:'אין חיבור לשרת, והקוד לא נבדק. כדאי לבדוק את האינטרנט ולנסות שוב.'};
 $('gt').addEventListener('submit',async e=>{e.preventDefault();if(trying)return;if(!on)return location.reload();
+  const br=$('gt-br').value;if(!br){error('צריך לבחור סניף.');$('gt-code').setAttribute('aria-invalid','false');$('gt-br').setAttribute('aria-invalid','true');return $('gt-br').focus()}
   const code=$('gt-code').value.trim();if(!code){error('צריך להקליד את קוד הסניף.');return $('gt-code').focus()}
   trying=true;error('');$('gt-go').setAttribute('aria-disabled','true');set($('gt-go'),'בודק');
-  let s=null,why='';try{s=await Live.login(BRANCH,code)}catch(x){why=WHY[x.code]||'יש תקלה בשרת. כדאי לנסות שוב בעוד רגע.'}
+  let s=null,why='';try{s=await Live.login(br,code)}catch(x){why=WHY[x.code]||'יש תקלה בשרת. כדאי לנסות שוב בעוד רגע.'}
   trying=false;$('gt-go').removeAttribute('aria-disabled');set($('gt-go'),'כניסה');
   if(B.mode){if(s)Live.logout(s).catch(()=>{});return} /* went to the demo, or another tab logged in, meanwhile */
   if(!s){error(why);$('gt-code').focus();return $('gt-code').select()}
   $('gt-code').value='';hidePass();enter(s);$('load').focus({preventScroll:true})});
+$('gt-br').addEventListener('change',()=>error(''));
 $('gt-demo').addEventListener('click',()=>{demo();B.quiet()});
 $('leave').addEventListener('click',()=>{$('leave').hidden=true;gate();B.quiet()});
 $('ld-out').addEventListener('click',()=>{forget();const s=leave('');B.quiet();if(s)Live.logout(s).catch(()=>{/* offline: the login ends by itself on the server */})});

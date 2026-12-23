@@ -2,10 +2,13 @@
 -- אפשר להריץ שוב בכל עת, ההזמנות והקוד נשמרים.
 --
 -- אחרי ההרצה, שני צעדים:
--- 1. קוד כניסה לסניף. מריצים בחלון ריק ב־SQL Editor, עם קוד אמיתי במקום המילים שבגרשיים:
+-- 1. קודי כניסה לסניפים. מריצים בחלון ריק ב־SQL Editor:
+--      select * from katsefet.new_branch_codes();
+--    מתקבלת טבלה עם קוד אקראי לכל סניף שעוד אין לו קוד. היא מוצגת פעם אחת בלבד, כי בשרת נשמר רק גיבוב.
+--    מעתיקים אותה למקום שמור, ונותנים לכל סניף רק את הקוד שלו.
+--    להחלפת קוד של סניף אחד, עם קוד של 6 תווים לפחות (הקוד החדש מנתק את מי שמחובר, ואחר כך מוחקים את השורה):
 --      select katsefet.set_branch_code('benyehuda', 'PUT-CODE-HERE');
---    לפחות 6 תווים, עדיף 8 ומעלה עם אותיות ומספרים. אחר כך מוחקים את השורה מהעורך.
---    עד שיש קוד, הסניף לא מקבל הזמנות. קוד חדש מנתק את כל מי שמחובר.
+--    סניף בלי קוד לא מחובר. סניף חדש מתחיל סגור להזמנות, עד שלוחצים בו "פתוח" בלוח "עומס וזמנים".
 -- 2. בקובץ live.js, בשורות הראשונות: ב־url את כתובת הפרויקט (Project URL),
 --    וב־key את המפתח הציבורי (Publishable key). לעולם לא מפתח סודי (secret או service_role).
 
@@ -74,7 +77,44 @@ create index if not exists hits_branch on katsefet.hits(kind, branch_id, at);
 create index if not exists hits_ip on katsefet.hits(kind, ip, at);
 
 insert into katsefet.settings(secret) values (extensions.gen_random_bytes(32)) on conflict do nothing;
-insert into katsefet.branches(id, name) values ('benyehuda', 'בן יהודה') on conflict do nothing;
+-- The ids are those of G.BRANCHES in index.html. A branch starts closed, until its staff opens it.
+insert into katsefet.branches(id, name, state) values
+  ('benyehuda', 'ירושלים, בן יהודה', 'open'),
+  ('yafo', 'ירושלים, יפו', 'closed'),
+  ('mahane', 'ירושלים, מחנה יהודה', 'closed'),
+  ('malha', 'ירושלים, קניון מלחה', 'closed'),
+  ('hadar', 'ירושלים, קניון הדר', 'closed'),
+  ('yovel', 'ירושלים, קריית היובל', 'closed'),
+  ('rova', 'ירושלים, הרובע היהודי', 'closed'),
+  ('sarei', 'ירושלים, שרי ישראל', 'closed'),
+  ('cinema', 'ירושלים, סינמה סיטי', 'closed'),
+  ('ramot', 'ירושלים, קניון רמות', 'closed'),
+  ('eshkol', 'ירושלים, רמת אשכול', 'closed'),
+  ('rehavia', 'ירושלים, רחביה', 'closed'),
+  ('pisgat', 'ירושלים, קניון פסגת זאב', 'closed'),
+  ('shaul', 'ירושלים, גבעת שאול', 'closed'),
+  ('kerem', 'ירושלים, בית הכרם', 'closed'),
+  ('hevron', 'ירושלים, דרך חברון', 'closed'),
+  ('shefa', 'ירושלים, קניון רב שפע', 'closed'),
+  ('ofakim', 'אופקים', 'closed'),
+  ('ashdod', 'אשדוד', 'closed'),
+  ('efrat', 'אפרת', 'closed'),
+  ('beitar', 'ביתר עלית', 'closed'),
+  ('bneibrak', 'בני ברק', 'closed'),
+  ('shaarhair', 'בית שמש, קניון שער העיר', 'closed'),
+  ('kishon', 'בית שמש, נחל קישון', 'closed'),
+  ('shmuel', 'גבעת שמואל', 'closed'),
+  ('geva', 'גבע בנימין', 'closed'),
+  ('nessziona', 'נס ציונה', 'closed'),
+  ('gat', 'קריית גת', 'closed'),
+  ('etzion', 'כפר עציון', 'closed'),
+  ('mevaseret', 'מבשרת ציון', 'closed'),
+  ('modiin', 'מודיעין', 'closed'),
+  ('adumim', 'מעלה אדומים', 'closed'),
+  ('magic', 'מישור אדומים, מג׳יק קאס', 'closed'),
+  ('dcity', 'מישור אדומים, DCITY', 'closed'),
+  ('rehovot', 'רחובות', 'closed')
+on conflict (id) do update set name = excluded.name;
 
 alter table katsefet.settings enable row level security;
 alter table katsefet.branches enable row level security;
@@ -253,6 +293,20 @@ begin
   delete from katsefet.sessions where branch_id = p_branch;
   delete from katsefet.hits where kind in ('login', 'known') and branch_id = p_branch;
   return 'הקוד נשמר';
+end $$;
+
+-- A random code for every branch that has none. Only the hashes are kept, so the answer is seen once.
+create or replace function katsefet.new_branch_codes() returns table(branch text, code text)
+language plpgsql set search_path = '' as $$
+declare b record; r bytea;
+begin
+  for b in select id, name from katsefet.branches where code_hash is null order by name loop
+    r := extensions.gen_random_bytes(8);
+    select string_agg(substr('23456789abcdefghijkmnpqrstuvwxyz', get_byte(r, n) % 32 + 1, 1), '' order by n) into code from generate_series(0, 7) n;
+    perform katsefet.set_branch_code(b.id, code);
+    branch := b.name;
+    return next;
+  end loop;
 end $$;
 
 /* ---------- the API ---------- */
