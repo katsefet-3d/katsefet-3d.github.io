@@ -350,7 +350,7 @@ button{cursor:pointer;touch-action:manipulation}
 @media(hover:hover){.pk button:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}}
 .pk button[aria-pressed=true]{background:var(--pink);box-shadow:inset 0 0 0 3px var(--ink)}
 .pk button[aria-pressed=true] b{font-weight:700}
-@media(min-width:1000px){.pk ul{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding-inline:20px}.pk button{padding-inline:4px}.pk button .en{font-size:.98rem}}
+@media(min-width:1000px){.pk ul{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding-inline:20px}.pk button{height:100%;padding-inline:4px}.pk button .en{font-size:.98rem;white-space:normal}}
 html{scroll-padding-block:12px calc(var(--bar) + var(--ex) + var(--ed) + 8px)}
 html:has(.s3-dlg[open]){overflow:hidden}
 #s3{min-width:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:6px}
@@ -616,7 +616,7 @@ html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
 .skip{position:fixed;z-index:90;top:8px;inset-inline-start:8px;padding:12px 18px;border-radius:12px;background:var(--a11-t);color:var(--a11-b);font-weight:700;outline-offset:2px}
 .skip:not(:focus){clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
 /* the choices */
-[data-calm] *,[data-calm] *::before,[data-calm] *::after,[data-calm] ::backdrop{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+[data-calm],[data-calm] *,[data-calm] *::before,[data-calm] *::after,[data-calm] ::backdrop{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 [data-calm] #sp{transition:opacity .3s!important}[data-calm] #sp.now{transition-duration:.1s!important}
 [data-read] *{font-family:Arial,"Arial Hebrew","Noto Sans Hebrew",sans-serif!important;font-stretch:normal!important;letter-spacing:.035em!important;word-spacing:.12em!important}
 [data-read] body{line-height:1.6}
@@ -905,6 +905,13 @@ dlg.addEventListener('close',()=>{if(dlg.open)return;const f=[from,...document.q
 let down=null;dlg.addEventListener('pointerdown',e=>{down=e.target});
 dlg.addEventListener('click',e=>{if(e.target!==dlg||down!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()});
 dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key!=='Tab')return;const b=[...dlg.querySelectorAll('button,summary,a')].filter(seen),i=b.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===b.length-1){e.preventDefault();b[e.shiftKey?b.length-1:0].focus()}});
+/* a control reached with Tab is never left under a bar that stays in place of a dialog. The page itself has scroll-padding */
+let tab=false;addEventListener('keydown',e=>{tab=e.key==='Tab'},true);addEventListener('pointerdown',()=>{tab=false},true);
+addEventListener('focusin',e=>{if(tab)requestAnimationFrame(()=>{const n=e.target.closest('label')||e.target,bars=[...document.querySelectorAll('.br-find,.bk-foot,.s3-foot,#od-bar')].filter(seen);if(!seen(n)||bars.some(b=>b.contains(n)))return;
+  let s=n.parentElement;while(s&&!/auto|scroll/.test(getComputedStyle(s).overflowY))s=s.parentElement;if(!s)return;
+  const r=n.getBoundingClientRect(),v=s.getBoundingClientRect();let top=Math.max(0,v.top),end=Math.min(innerHeight,v.bottom);
+  for(const b of bars)if(s.contains(b)){const q=b.getBoundingClientRect();if(q.top<=top+3)top=Math.max(top,q.bottom);else if(q.bottom>=end-3)end=Math.min(end,q.top)}
+  if(r.top<top+8)s.scrollBy(0,r.top-top-8);else if(r.bottom>end-8)s.scrollBy(0,Math.min(r.bottom-end+8,r.top-top-8))})});
 /* to the content. It takes the focus only for this, so a tap beside a button never moves it */
 document.querySelector('.skip').onclick=e=>{e.preventDefault();const m=[...document.querySelectorAll('#main')].find(seen);if(!m)return;if(!m.hasAttribute('tabindex')){m.tabIndex=-1;m.addEventListener('blur',()=>m.removeAttribute('tabindex'),{once:true})}m.focus({preventScroll:true});m.scrollIntoView({block:'start'})};
 /* with large text the bottom bar has its own height, so the page asks how much room to leave */
