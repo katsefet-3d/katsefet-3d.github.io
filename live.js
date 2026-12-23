@@ -97,6 +97,9 @@ const id=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(1
 const branch=async b=>{if(!on)return null;try{return await call('kz_branch',{p_branch:String(b)})}catch(e){if(e.code==='notfound')return null;throw e}};
 const readOrder=async t=>{const{topic,...data}=await call('kz_order',{p_token:tok(t)});return{data,topic}};
 const readBoard=async(s,rev)=>{const{topic,rev:r,same,...data}=await call('kz_board',{p_token:tok(s),p_rev:rev||null});return same?{same}:{data,topic,rev:r}};
+const readStock=async(m,rev)=>{const{topic,rev:r,same,...data}=await call('kz_stock',{p_token:tok(m),p_rev:rev||null});return same?{same}:{data,topic,rev:r}};
+/* reads by rev: an unchanged answer is a few bytes */
+const byRev=(read,s,fn,onLink)=>{let rev=null;return watch(async()=>{const r=await read(s,rev);if(r.rev)rev=r.rev;return r},fn,onLink,{end:['auth']})};
 
 window.Live={
   on,
@@ -112,8 +115,17 @@ window.Live={
   login:(b,code)=>call('kz_login',{p_branch:String(b),p_code:String(code)}),
   logout:async s=>{await call('kz_logout',{p_token:tok(s)})},
   board:async s=>(await readBoard(s)).data,
-  watchBoard:(s,fn,onLink)=>{let rev=null;return watch(async()=>{const r=await readBoard(s,rev);if(r.rev)rev=r.rev;return r},fn,onLink,{end:['auth']})}, /* fn(null), once, when the login ended */
+  watchBoard:(s,fn,onLink)=>byRev(readBoard,s,fn,onLink), /* fn(null), once, when the login ended */
   setStatus:(s,key,status)=>call('kz_status',{p_token:tok(s),p_key:String(key),p_status:status}),
-  setBranch:(s,o)=>call('kz_set',{p_token:tok(s),p:o})
+  setBranch:(s,o)=>call('kz_set',{p_token:tok(s),p:o}),
+  /* stock, for the shift manager. s = the staff login, m = what stockLogin gave: keep it in memory only.
+     A wrong code is the error 'auth' with the field 'code', 'auth' without a field = the staff login ended */
+  stockLogin:(s,code,name)=>call('kz_stock_login',{p_token:tok(s),p_code:String(code),p_name:String(name)}),
+  stockLogout:async m=>{await call('kz_stock_logout',{p_token:tok(m)})},
+  watchStock:(m,fn,onLink)=>byRev(readStock,m,fn,onLink), /* {items, name}. fn(null), once, when the manager's login ended */
+  /* keep the requestId for every retry of the same changes: they are applied once */
+  setStock:(m,o)=>call('kz_stock_set',{p_token:tok(m),p:{requestId:o.requestId||id(),kind:o.kind||'update',changes:o.changes}}),
+  addStock:(m,o)=>call('kz_stock_add',{p_token:tok(m),p:{...o,requestId:o.requestId||id()}}),
+  stockDay:(m,day)=>call('kz_stock_day',{p_token:tok(m),p_day:day||null})
 };
 })();

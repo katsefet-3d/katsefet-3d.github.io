@@ -254,6 +254,9 @@ button{cursor:pointer;touch-action:manipulation}
 @media(hover:hover){.s2-tog:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}}
 .s2-tog[aria-pressed=true]{background:var(--pink);box-shadow:inset 0 0 0 2px var(--ink)}
 .s2-tog[aria-pressed=true] span{color:var(--ink)}
+:is(.s2-opt,.s2-tog).out{background:#f0ecee;color:var(--muted);cursor:not-allowed}
+.s2-opt.out input{cursor:not-allowed}
+:is(.s2-opt,.s2-tog).out span{color:var(--warn);font-weight:700}
 @media(max-width:360px){.s2-top{grid-template-columns:minmax(0,1fr) 124px}.s2-data #s2-price{font-size:1.38rem}.s2-data .save{font-size:.76rem;padding-inline:5px;white-space:nowrap}.s2-data dl{gap:7px}.s2-data{padding-block:9px}.s2-tog{padding-inline:8px;gap:6px}.s2-near{padding-inline:10px}.s2-bar{gap:4px}.s2-zoom{gap:2px}}
 @media(max-width:420px){.s2-near{padding-inline:10px}.s2-bar{gap:6px}}
 @media(max-width:374px){.s2-bar{flex-wrap:wrap}.s2-bar .hd2{flex-basis:100%}.s2-near{margin-inline-end:auto}}
@@ -315,6 +318,7 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .s3-seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 @media(hover:hover){.s3-seg label:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}}
 .s3-seg label:has(:checked){background:var(--pink);box-shadow:inset 0 0 0 2px var(--ink)}
+.s3-seg label:has(:disabled){background:#f0ecee;color:var(--warn);cursor:not-allowed}.s3-seg input:disabled{cursor:not-allowed}
 .s3-seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .s3-seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .s3-in{width:100%;min-height:46px;border:1.5px solid #8b7d8f;border-radius:var(--r-s);background:var(--surface);padding:8px 12px}
@@ -384,6 +388,7 @@ html:has(.s3-dlg[open]){overflow:hidden}
 .bk-x li>.num{white-space:nowrap;color:var(--muted)}.bk-x .wo{gap:0 5px;font-size:.85rem}.bk-x .wo :is(s,b){font-size:.85rem;font-weight:400}
 .bk-q{display:flex;align-items:center;gap:2px}
 .bk-q b{min-width:26px;text-align:center}
+.bk-x .bk-xo{display:block;color:var(--warn);font-weight:700;font-size:.88rem}.bk-xo[hidden]{display:none!important}
 .bk-foot{position:sticky;bottom:-20px;background:var(--surface);margin:10px -20px -20px;padding:4px 20px 16px;border-top:1px solid var(--line)}
 .bk-foot .s3-tot{border:0;margin:0;padding-top:4px}
 #bk-f .ill{font-size:.8rem;margin:2px 0 0}.bk-foot .s3-foot{margin-top:8px}.bk-foot .s3-foot .btn{flex-basis:110px}.bk-foot .btn{flex-basis:110px;padding-inline:8px}
@@ -598,6 +603,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     </div>
   </div>
   <div class="s2-form" id="s2-form" role="group" aria-label="איך להגיש את הגלידה" hidden></div>
+  <p class="s3-note" id="s2-gone" role="status" hidden></p>
   <div class="rc" role="group" aria-labelledby="rc-h" aria-describedby="rc-ill">
     <div class="rc-hd"><h3 id="rc-h">שילובים מוכנים</h3><p class="ill" id="rc-ill"></p></div>
     <ul id="rc-list"></ul>
@@ -938,9 +944,37 @@ G.hasMain=b=>{const p=G.product(b.product),m=p.groups.filter(g=>p.main.includes(
 G.isComplete=b=>{const p=G.product(b.product);return G.hasMain(b)&&(!p.complete||p.complete(b))&&p.groups.every(g=>!G.groupOn(g,b.sel)||b.sel[g.id].length>=_min(g))};
 G.creamOf=id=>{const c=G.creamPrice(G.product(id));return c?{...G.FREE.cream,name:'קצפת',price:c}:G.FREE.cream};
 G.freeOf=b=>[b.cream&&G.hasMain(b)&&G.creamOf(b.product),b.medal!==false&&G.isComplete(b)&&G.FREE.medal].filter(Boolean);
-G.soldOut=b=>[...new Set(G.product(b.product).groups.flatMap(g=>g.type==='flavors'?b.sel[g.id]:[]))].map(G.flavor).filter(f=>!G.available(f)).map(f=>f.name);
+/* what the branch says has run out: a set of keys, 'flavor:mango', 'topping:nuts', 'option:cone/base/waffle', 'extra:...'. null = it does not say: the example stock decides about the flavours and nothing else runs out */
+let _out=null;
+G.managed=()=>!!_out;
+G.extraOut=name=>!!_out&&_out.has('extra:'+name);
+const _left=(p,g)=>(g.type==='flavors'?G.FLAVORS:g.options).some(o=>G.has(p,g,o));
+/* can option o of group g be chosen now. A kind ends with the last choice of a group it needs, like iced coffee with its three sizes */
+G.has=(p,g,o)=>{if(g.type==='flavors')return G.available(o);if(!_out||g.type==='text')return true;
+  return!_out.has(g.type==='multi'?'topping:'+o.id:'option:'+p.id+'/'+g.id+'/'+o.id)&&(g.id!=='kind'||p.groups.every(x=>!x.when||!_min(x)||!x.when({kind:[o.id]})||_left(p,x)))};
+/* what comes instead of a single choice that ran out: the nearest price that is not higher, otherwise the lowest. undefined = nothing is left */
+const _next=(p,g,id)=>{const cost=o=>g.id==='kind'?0:_n(o.price,0),max=cost(G.item(p.id,g.id,id)),L=g.options.filter(o=>G.has(p,g,o)).sort((a,b)=>cost(a)-cost(b)),low=L.filter(o=>cost(o)<=max);return low.find(o=>cost(o)===cost(low[low.length-1]))||L[0]};
+/* the default of a group, or what comes instead when it ran out */
+G.preset=(p,g)=>{const d=p.defaults[g.id];if(!d||!_out||G.has(p,g,G.item(p.id,g.id,d[0])))return d;const o=_next(p,g,d[0]);return o?[o.id]:d};
+/* the product cannot be made here now: nothing is left in a group that it needs */
+G.gone=p=>p.groups.some(g=>!g.when&&g.type!=='text'&&_min(g)>0&&!_left(p,g));
+const _say=(p,g,o)=>g.size?(p.id==='icecream'?'מארז ':/^\d/.test(o.name)?'כוס ':'גודל ')+o.name:(p.id==='froyo'&&g.id==='base'?'פרוזן ':p.id==='softserve'&&g.id==='flavor'?'גלידה אמריקאית ':g.id==='coat'?'ציפוי ':'')+o.name;
+const _outs=b=>{const p=G.product(b.product);return p.groups.flatMap(g=>g.type==='text'?[]:[...new Set(b.sel[g.id])].map(i=>G.item(p.id,g.id,i)).filter(o=>!G.has(p,g,o)).map(o=>({g,name:_say(p,g,o)})))},
+  _names=L=>[...new Set((L.some(x=>x.g.id==='kind')?L.filter(x=>x.g.id==='kind'):L).map(x=>x.name))];
+G.soldOut=b=>_names(_outs(b));
+G.outFlavors=b=>_outs(b).every(x=>x.g.type==='flavors');
+/* a build without what ran out. Flavours and additions leave, a single choice moves to one that is left -> {b, no: what ran out, off: what left, now: what came instead, cut: what the change took along} */
+G.fit=b=>{const p=G.product(b.product),L=_outs(b),sel={...b.sel},off=[],now=[];if(!L.length)return{b,no:[],off,now,cut:[]};
+  for(const g of new Set(L.map(x=>x.g))){if(g.type!=='single'){off.push(..._names(L.filter(x=>x.g===g)));sel[g.id]=sel[g.id].filter(i=>G.has(p,g,G.item(p.id,g.id,i)));continue}
+    const o=_next(p,g,sel[g.id][0]);if(o){sel[g.id]=[o.id];now.push(_say(p,g,o))}}
+  const many=p.groups.filter(g=>g.type==='multi'||g.type==='flavors'),fits=Object.fromEntries(many.map(g=>[g.id,sel[g.id].slice(0,G.groupMax(g,{product:p.id,sel}))])),n=G.makeBuild(p.id,{...b,sel:{...sel,...fits}});
+  return{b:n,no:_names(L),off,now,cut:_out?many.flatMap(g=>sel[g.id].slice(n.sel[g.id].length).map(i=>G.item(p.id,g.id,i).name)):[]}};
+/* the same in words. where = 'בסניף ...' */
+G.fitNews=(f,where,flavors)=>{const n=f.no.length;return!n?'':(n>1?'נגמרו היום':'נגמר היום')+' '+where+': '+f.no.join(', ')+'. '+[
+  flavors?(n>1?'הטעמים האלה הוסרו':'הטעם הוסר')+' מההרכבה.':f.off.length>0&&(f.now.length?'הוסר מההרכבה: '+f.off.join(', ')+'.':(n>1?'הוסרו':'הוסר')+' מההרכבה.'),
+  f.now.length>0&&'במקום נבחר: '+f.now.join(', ')+', ואפשר לשנות.',f.cut.length>0&&'ירדו גם: '+f.cut.join(', ')+'.'].filter(Boolean).join(' ')};
 G.makeBuild=(id,x={})=>{const p=G.product(id),given=x.sel||{},sel={};if(!p||Object.keys(given).some(k=>!_grp(p,k)))return null;
-  for(const g of p.groups){const d=p.defaults[g.id],v=given[g.id];if(g.type==='text')sel[g.id]=String(v==null?d||'':v).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'');
+  for(const g of p.groups){const d=G.preset(p,g),v=given[g.id];if(g.type==='text')sel[g.id]=String(v==null?d||'':v).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'');
     else{sel[g.id]=[].concat(v==null?d||[]:v).map(String);if(g.type==='single'&&!sel[g.id].length&&d)sel[g.id]=d.slice()}}
   for(const g of p.groups)if(!G.groupOn(g,sel))sel[g.id]=g.type==='text'?'':[];
   const b={product:id,sel,order:[],cream:p.cream===null?false:p.cream?x.cream===true:x.cream!==false,medal:x.medal!==false};
@@ -982,24 +1016,41 @@ G.toggleFree=id=>{const on=!G.getBuild()[id];if(G.setBuild({[id]:on},{from:'s2'}
 G.getProduct=()=>_pid;
 G.getBuild=()=>_dup(_build);
 G.setBuild=(patch,meta)=>{const c=G.getBuild(),p=patch||{};if(p.product&&p.product!==_pid)return false;
-  const n=G.makeBuild(_pid,{sel:Object.assign({},c.sel,p.sel),cream:p.cream==null?c.cream:p.cream,medal:p.medal==null?c.medal:p.medal,order:p.order||c.order});if(!n||G.soldOut(n).length)return false;
+  const n=G.makeBuild(_pid,{sel:Object.assign({},c.sel,p.sel),cream:p.cream==null?c.cream:p.cream,medal:p.medal==null?c.medal:p.medal,order:p.order||c.order});
+  /* what ran out cannot be added. What already stands here because nothing else is left does not block the rest */
+  if(!n||(!(meta&&['branch','basket'].includes(meta.from))&&(had=>G.soldOut(n).some(x=>!had.includes(x)))(G.soldOut(c))))return false;
   _build=n;_ordered=false;G.emit('build',{build:_dup(n),prev:c,meta:meta||{}});return true};
 G.setProduct=id=>{const p=G.product(id);if(!p)return false;if(id===_pid)return true;
   const prev=G.getBuild(),was=_pid;_wish.paid=false;_pid=id;_ordered=false;_build=G.makeBuild(id,{cream:G.wants(p,'cream'),medal:_wish.medal});
   G.hush();G.emit('product',{product:p,prev:G.product(was)});G.emit('build',{build:G.getBuild(),prev,meta:{from:'product'}});return true};
 G.markOrdered=()=>{_ordered=true};
 G.isPending=()=>!_ordered&&JSON.stringify(G.getBuild().sel)!==JSON.stringify(G.makeBuild(_pid).sel);
-/* branch: writes left and sold into the flavours, drops flavours that are sold out there, then emits 'branch' {branch,prev,removed:[flavour names]} */
-let _branch=null;
+/* branch: writes left and sold into the flavours, drops flavours that are sold out there, then emits 'branch' {branch,prev,removed:[names]}.
+   A branch that manages its stock tells what ran out, and only that counts: f.left is then 0 or not 0 and says nothing about an amount.
+   _lists = the last answer of every branch asked in this visit. _due = this branch was asked and has not answered yet, so nothing is taken out of a build because of the example */
+let _branch=null,_due=false,_late=[];const _lists=new Map();
+G.asks=()=>false;
 G.getBranch=()=>_branch;
+const _fill=()=>{_out=_lists.get(_branch.id)||null;G.FLAVORS.forEach((f,i)=>{const n=_branch.left[i];f.left=_out?_out.has('flavor:'+f.id)?0:n||50:n;f.sold=_branch.sold[i]})};
+/* the stage after a change. A build nobody touched follows the defaults, any other is fitted */
+const _plain=()=>JSON.stringify(_build.sel)===JSON.stringify(G.makeBuild(_pid).sel);
+const _settle=plain=>{const cur=G.getBuild(),fl=G.outFlavors(cur),f=plain?{b:G.makeBuild(_pid),no:[]}:_due?{b:cur,no:[]}:G.fit(cur);
+  if(JSON.stringify(f.b.sel)!==JSON.stringify(cur.sel))G.setBuild({sel:f.b.sel},{from:'branch'});const x=G.calcBuild(G.getBuild()).price;return{no:f.no,text:G.fitNews(f,'בסניף '+_branch.name,fl)+(f.now&&f.now.length&&x!==G.calcBuild(cur).price?' המחיר עכשיו '+G.ils(x)+'.':'')}};
+/* a toast is hidden behind an open dialog, so it waits for the dialog to close */
+const _tell=m=>{const open=()=>document.querySelector('dialog[open]'),go=()=>setTimeout(()=>{const d=open();if(d)return d.addEventListener('close',go,{once:true});G.toast(_late.join(' '),8000);_late=[]},60);
+  if(!open())return G.toast(m,8000);if(_late.push(m)===1)open().addEventListener('close',go,{once:true})};
 G.setBranch=id=>{const b=G.BRANCHES.find(x=>x.id===id);if(!b||b.soon)return false;if(b===_branch)return true;
-  const prev=_branch;_branch=b;G.FLAVORS.forEach((f,i)=>{f.left=b.left[i];f.sold=b.sold[i]});
-  const cur=G.getBuild(),removed=G.soldOut(cur),g=G.flavorGroup(cur);
-  if(removed.length){const keep=cur.sel[g.id].filter(i=>G.available(G.flavor(i)));G.setBuild({sel:{[g.id]:keep}},{from:'branch'})}
-  G.emit('branch',{branch:b,prev,removed});
-  const news=[removed.length&&(removed.length>1?'נגמרו היום':'נגמר היום')+' בסניף '+b.name+': '+removed.join(', ')+'. '+(removed.length>1?'הטעמים האלה הוסרו':'הטעם הוסר')+' מההרכבה.',G.orderNews()].filter(Boolean);
+  const prev=_branch,plain=_plain();_branch=b;_due=!_lists.has(id)&&G.asks();_fill();
+  const s=_settle(plain);G.emit('branch',{branch:b,prev,removed:s.no});
+  const news=_due?[]:[s.text,G.orderNews()].filter(Boolean);
   if(news.length)G.toast(news.join(' '),8000);
   return true};
+/* the answer of a branch: a list of keys, null = it does not manage its stock, undefined = no answer, what is known stays. Emits 'stock' {news, said} when something changed */
+G.setStock=(id,list)=>{if(list!==undefined)_lists.set(id,list&&new Set(list.map(String)));if(!_branch||_branch.id!==id)return;
+  const key=x=>x&&[...x].sort().join('|'),due=_due;_due=false;if(!due&&key(_out)===key(_lists.get(id)||null))return;
+  const plain=_plain(),had=due?[]:G.soldOut(G.getBuild()),bag=due?[]:G.orderOut();_fill();
+  const s=_settle(plain),e={news:s.no.some(x=>!had.includes(x))?s.text:'',said:false};G.emit('stock',e);
+  const news=[!e.said&&e.news,G.orderOut().some(x=>!bag.includes(x))&&!e.seen&&G.orderNews()].filter(Boolean);if(news.length)_tell(news.join(' '))};
 G.engine=(()=>{
 const E={supported:false,mesh:{}},M=E.mesh;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
@@ -1385,11 +1436,11 @@ const labs=Array.from({length:PER},()=>{const b=el('button',{type:'button',class
  b.addEventListener('focus',()=>{if(view&&b.matches(':focus-visible')&&b._p&&!b._p.visible)view.reset(500)});return b});
 /* what one scoop costs in the active product, null when it has no price of its own */
 const cost=f=>{const g=G.flavorGroup(G.getBuild());return!g||g.extra!=null||g.price===0?null:g.price||f.price},demo=()=>!G.product(G.getProduct()).real,pack=()=>!!(G.flavorGroup(G.getBuild())||{}).grams;
-const paint=()=>labs.forEach((b,i)=>{const f=shown[i];b._li.hidden=!f;if(!f){b.dataset.id='';return}
+const paint1=(b,i)=>{const f=shown[i];b._li.hidden=!f;if(!f){b.dataset.id='';return}
  const ok=G.available(f),t=tags(f),c=cost(f),st=ok?c==null?'':G.ils(c):'נגמר היום';b.dataset.id=f.id;b.classList.toggle('out',!ok);
  b.setAttribute('aria-label',[f.name,st,...t.map(x=>x[2]),heat&&'נמכרו היום '+f.sold].filter(Boolean).join(', '));b.setAttribute('aria-expanded',String(focus===f.id));
  b.replaceChildren(...[el('span',{class:'s1-chips'},t.filter(x=>x[1]).map(x=>el('i',{class:'s1-chip '+x[0]},x[1]))),el('span',{class:'n'},f.name),st&&el('span',{class:'p num'},st),heat&&el('span',{class:'q num'},f.sold)].filter(Boolean));
- b.style.borderColor=heat&&!view?heatCol(f):''});
+ b.style.borderColor=heat&&!view?heatCol(f):''},paint=()=>labs.forEach(paint1);
 const fbs=FILT.map(x=>el('button',{type:'button',class:'btn','aria-pressed':String(x===filt),onclick:()=>{filt=x;turnTo(0)}},x[1]+' ',el('span',{class:'num'},F.filter(x[2]).length)));
 $('s1-filt').append(...fbs);
 const prevB=$('s1-prev'),nextB=$('s1-next');
@@ -1402,15 +1453,15 @@ let fillTubs=()=>{};
 range();$('s1-ramp').style.background='linear-gradient(to left,'+RAMP.join(',')+')';
 const dots=n=>el('span',{class:'s1-dots','aria-hidden':'true'},[1,2,3,4,5].map(i=>el('i',{class:i<=n?'f':''})));
 const row=(k,c,...v)=>el('div',{class:c},el('dt',{},k),el('dd',{},...v));
-const fill=f=>{const ok=G.available(f),c=cost(f);card.replaceChildren(
- el('div',{class:'hd'},el('h3',{id:'s1-name'},f.name),ok?c!=null&&el('span',{class:'muted num'},G.ils(c)):el('span',{class:'s1-tag'},'נגמר היום'),el('span',{class:'ill'},ok&&demo()?'מחיר וזמינות להמחשה':'זמינות להמחשה')),
+const fill=f=>{const ok=G.available(f),c=cost(f),own=G.managed();card._k=f.id+ok+own;card.replaceChildren(...[
+ el('div',{class:'hd'},el('h3',{id:'s1-name'},f.name),ok?c!=null&&el('span',{class:'muted num'},G.ils(c)):el('span',{class:'s1-tag'},'נגמר היום'),own?ok&&demo()&&el('span',{class:'ill'},'מחיר להמחשה'):el('span',{class:'ill'},ok&&demo()?'מחיר וזמינות להמחשה':'זמינות להמחשה')),
  el('button',{type:'button',class:'btn icon x','aria-label':'סגירה',onclick:()=>close(true)},el('span',{'aria-hidden':'true'},'×')),
  el('ul',{class:'tags','aria-label':'תגיות'},tags(f).map(x=>el('li',{class:x[0]},x[2]))),
  el('p',{id:'s1-desc'},f.desc),
  el('dl',{},row('מתיקות','',dots(f.sweet),el('span',{class:'num'},f.sweet+' מתוך 5')),row('חמיצות','',dots(f.sour),el('span',{class:'num'},f.sour+' מתוך 5')),
-  row(pack()?'קלוריות ל־100 גרם':'קלוריות לכדור','',el('span',{class:'num'},pack()?Math.round(f.kcal*100/f.weight):f.kcal)),row('נשאר במיכל','',el('span',{class:'num'},f.left+'%')),
+  row(pack()?'קלוריות ל־100 גרם':'קלוריות לכדור','',el('span',{class:'num'},pack()?Math.round(f.kcal*100/f.weight):f.kcal)),!own&&row('נשאר במיכל','',el('span',{class:'num'},f.left+'%')),
   row('אלרגנים','al',f.allergens.length?f.allergens.join(', '):'ללא אלרגנים מהרשימה')),
- el('button',{type:'button',class:'btn primary add',disabled:!ok,onclick:()=>add(f.id)},ok?'הוסף '+G.product(G.getProduct()).to:'נגמר היום'))};
+ el('button',{type:'button',class:'btn primary add',disabled:!ok,onclick:()=>add(f.id)},ok?'הוסף '+G.product(G.getProduct()).to:'נגמר היום')])};
 const add=id=>{const f=G.flavor(id);if(!G.available(f)){G.toast(f.name+' נגמר היום');return false}return G.addScoop(id)};
 const choose=id=>{if(focus===id){add(id);return}
  const f=G.flavor(id),i=shown.indexOf(f);if(i<0)return;focus=id;opener=labs[i];labs.forEach(b=>b.setAttribute('aria-expanded',String(b===opener)));
@@ -1425,10 +1476,15 @@ let mixNow=0;const setHeat=on=>{heat=on;heatBtn.setAttribute('aria-pressed',Stri
 heatBtn.addEventListener('click',()=>setHeat(!heat));
 /* another branch: same page and camera, new amounts */
 G.on('branch',()=>{range();refresh(page);if(focus){fill(G.flavor(focus));if(view)view.flyTo(focusCam(shown.indexOf(G.flavor(focus))),0)}});
+/* something ran out or came back: only the labels and the card that changed are drawn again */
+const ill=()=>{$('s1-ill').textContent=G.managed()?demo()?'מחירים ומכירות להמחשה בלבד':'מכירות להמחשה בלבד':demo()?'זמינות ומחירים להמחשה בלבד':'זמינות להמחשה בלבד'};
+G.on('stock',()=>{ill();labs.forEach((b,i)=>{if(shown[i]&&b.classList.contains('out')===G.available(shown[i]))paint1(b,i)});fillTubs();
+ const f=focus&&G.flavor(focus);if(f&&card._k!==f.id+G.available(f)+G.managed()){const had=card.contains(document.activeElement);fill(f);if(had)(card.querySelector('.add:not(:disabled)')||card.querySelector('.x')).focus({preventScroll:true})}});
+G.on('branch',ill);
 /* the showcase belongs to products with an active flavours group. Hidden, its canvas has no box and the engine stops drawing it */
 const fit=keep=>{const off=!G.flavorGroup(G.getBuild());if(off===root.hidden)return;const a=keep&&document.activeElement,y=a&&a.getBoundingClientRect().top;
  if(off&&focus)close(false);root.hidden=off;if(a)scrollBy({top:a.getBoundingClientRect().top-y,behavior:'instant'})};
-G.on('product',()=>{if(focus)close(false);$('s1-ill').textContent=demo()?'זמינות ומחירים להמחשה בלבד':'זמינות להמחשה בלבד';paint();fit(false)});G.on('build',({meta})=>{if(meta.from!=='product')fit(true)});
+G.on('product',()=>{if(focus)close(false);ill();paint();fit(false)});G.on('build',({meta})=>{if(meta.from!=='product')fit(true)});
 if(!E.supported){refresh(0);root.classList.add('s1-flat');stage.removeAttribute('tabindex');stage.setAttribute('aria-label','רשימת הטעמים');$('s1-help').textContent='לחיצה על טעם פותחת פרטים.';return}
 /* scene: a stepped, gently concave marble counter */
 const R=22,arc=(s,z,y)=>{const a=s/R;return[(R-z)*Math.sin(a),y,R-(R-z)*Math.cos(a)]},M=E.mesh,END=3.16;
@@ -1663,18 +1719,21 @@ let frees=[];const buildFree=p=>{const c=G.creamPrice(p);frees=[c!==null&&['crea
 const at=(x,k)=>Array.isArray(x)?x[k]:x||0,pick=(g,ids)=>G.setBuild({sel:{[g.id]:ids}},{from:'s2'});
 /* 'שלוש חינם, כל נוספת 6 ₪' */
 const FREEN={1:'הראשונה',2:'שתיים',3:'שלוש',6:'שש'},terms=(g,k)=>{const n=at(g.incl,k),x=G.ils(at(g.extra,k)).replace('.00','');return g.type==='flavors'?n+' טעמים כלולים, טעם נוסף '+x:n?(FREEN[n]||n)+' חינם, כל נוספת '+x:'כל אחת '+x};
+/* an option that ran out says so in words, and cannot be chosen */
+const ended=(n,ctl,out)=>{n.classList.toggle('out',out);out?ctl.setAttribute('aria-disabled','true'):ctl.removeAttribute('aria-disabled')};
 const GROUP={
-  single(g){const L=(g.min===0?[{id:'',name:'ללא'}]:[]).concat(g.options),rs=L.map(o=>radio('s2-g-'+g.id,o.id,o.name,'',()=>{if(!pick(g,o.id?[o.id]:[])){refuse('הגודל הזה קטן מדי למה שכבר נבחר. קודם מסירים משהו.');paintAll(G.getBuild())}}));
+  single(g){const L=(g.min===0?[{id:'',name:'ללא'}]:[]).concat(g.options),rs=L.map(o=>radio('s2-g-'+g.id,o.id,o.name,'',()=>{if(!pick(g,o.id?[o.id]:[])){refuse(!o.id||G.has(G.product(G.getProduct()),g,o)?'הגודל הזה קטן מדי למה שכבר נבחר. קודם מסירים משהו.':o.name+' אזל היום. אפשר לבחור משהו אחר.');paintAll(G.getBuild())}}));
     return{n:G.el('fieldset',{},G.el('legend',{},g.label),G.el('div',{class:'s2-opts'+(L.length%3?' c2':'')},rs.map(r=>r.n))),
-      paint(b){const k=G.sizeIndex(b);rs.forEach((r,j)=>{const p=g.shown?g.shown[j]:at(L[j].price,g.size?j:k);r.i.checked=(b.sel[g.id][0]||'')===r.val;r.s.textContent=p?G.ils(p):'';r.s.hidden=!p})}}},
+      paint(b){const k=G.sizeIndex(b);rs.forEach((r,j)=>{const p=g.shown?g.shown[j]:at(L[j].price,g.size?j:k),out=!!L[j].id&&!G.has(G.product(b.product),g,L[j]);r.i.checked=(b.sel[g.id][0]||'')===r.val;ended(r.n,r.i,out);r.i.disabled=out;r.s.textContent=out?'אזל':p?G.ils(p):'';r.s.hidden=!p&&!out})}}},
   multi(g){const id='s2-gh-'+g.id,sub=G.el('small',{}),ts=g.options.map(o=>{const i=G.el('i',{class:'s2-ord','aria-hidden':'true',style:'background:'+o.color+';color:'+onCol(o.color)}),pr=G.el('span',{class:'num'});
       return{o,i,pr,n:G.el('button',{type:'button',class:'s2-tog','aria-pressed':'false',onclick(){const b=G.getBuild(),p=G.product(b.product),cur=b.sel[g.id],on=cur.includes(o.id),max=G.groupMax(g,b);
+        if(!on&&!G.has(p,g,o))return refuse(o.name+' אזל היום. אפשר לבחור משהו אחר.');
         if(!on&&!p.main.includes(g.id)&&!G.hasMain(b))return refuse(p.first);
         if(!on&&cur.length>=max)return refuse(g.cap?'בהדגמה אפשר עד '+max+' תוספות למנה. כדי להחליף, מסירים תוספת אחרת.':'אפשר לבחור עד '+max+'. כדי להחליף, מסירים בחירה אחרת.');
         pick(g,on?cur.filter(x=>x!==o.id):[...cur,o.id])}},i,o.name,pr)}});
     return{n:G.el('div',{role:'group','aria-labelledby':id},G.el('h3',{id},g.label,sub),[...new Set(g.options.map(o=>o.sec))].flatMap(s=>[s&&G.el('h4',{class:'s2-sec'},s),G.el('div',{class:'s2-tops'},ts.filter(t=>t.o.sec===s).map(t=>t.n))])),
       paint(b){const k=G.sizeIndex(b),max=G.groupMax(g,b),cur=b.sel[g.id];sub.textContent=[g.extra>0&&terms(g,k),g.extra===0&&'הכול כלול במחיר',max<g.options.length&&(g.cap?'עד '+max+' בהדגמה':'לבחור עד '+max)].filter(Boolean).join(', ');
-        ts.forEach(t=>{const j=cur.indexOf(t.o.id);t.n.setAttribute('aria-pressed',String(j>=0));t.i.textContent=j<0?'':cur.length>1?j+1:'✓';const pr=G.part(g,t.o,j<0?cur.length:j,1,k).price;t.pr.textContent=pr||g.extra==null?G.ils(pr):'כלול'})}}},
+        ts.forEach(t=>{const j=cur.indexOf(t.o.id);t.n.setAttribute('aria-pressed',String(j>=0));t.i.textContent=j<0?'':cur.length>1?j+1:'✓';const pr=G.part(g,t.o,j<0?cur.length:j,1,k).price;const out=j<0&&!G.has(G.product(b.product),g,t.o);ended(t.n,t.n,out);t.pr.textContent=out?'אזל':pr||g.extra==null?G.ils(pr):'כלול'})}}},
   flavors(g){const id='s2-gh-'+g.id,sub=G.el('small',{class:'num'}),box=G.el('div',{class:'s2-chips'});
     return{n:G.el('div',{role:'group','aria-labelledby':id},G.el('h3',{id},g.label,sub),box),
       paint(b){const cur=b.sel[g.id],max=G.groupMax(g,b),k=G.sizeIndex(b),key=cur.join()+k;sub.textContent=g.extra>0?terms(g,k):cur.length+' מתוך '+max;if(box._k===key)return;box._k=key;const had=box.contains(document.activeElement);
@@ -1687,7 +1746,9 @@ const GROUP={
 let ui=[];
 const buildUI=p=>{buildFree(p);$('s2-src').textContent=$('s2-src2').textContent=$('s2-src3').textContent=G.priceNote(p);$('s2-note').textContent=(p.real?'':'גם גדלים, ')+'משקל, קלוריות ואלרגנים להמחשה.';ui=p.groups.filter(g=>g.type!=='single'||g.min===0||g.options.length>1).map(g=>({g,...GROUP[g.type](g)}));$('s2-gen').replaceChildren(...ui.map(u=>u.n));
   $('s2-en').textContent=p.my[0];$('s2-he').textContent=p.my[1];$('s2-hint').textContent=p.hint;$('s2').style.setProperty('--stage',p.bg)};
-const paintAll=b=>ui.forEach(u=>{u.n.hidden=!G.groupOn(u.g,b.sel);u.paint(b)});
+/* the product itself, when nothing is left to make it from */
+G.goneText=()=>{const p=G.product(G.getProduct());return G.getBranch()&&G.gone(p)?p.he+': אזל כרגע בסניף '+G.getBranch().name+'. אפשר לבחור מוצר אחר.':''};
+const paintAll=b=>{const t=G.goneText();if($('s2-gone').textContent!==t)$('s2-gone').textContent=t;$('s2-gone').hidden=!t;ui.forEach(u=>{u.n.hidden=!G.groupOn(u.g,b.sel);u.paint(b)})};
 /* the live panel, the same for every product */
 const rm=$('s2-rm'),row=l=>G.el('tr',{},G.el('th',{scope:'row'},l.label),G.el('td',{},String(l.weight)),G.el('td',{},String(l.kcal)),G.el('td',{},l.free&&!l.price?'חינם':l.group&&!l.price?'כלול':G.ils(l.price)));
 function panel(b){const r=G.calcBuild(b);
@@ -1708,6 +1769,7 @@ const change=(b,p)=>{const n=b.order.length,m=p.order.length,nm=(x,e)=>G.item(x.
   if(n===m-1){const now=b.order.map(String),e=p.order.find(x=>{const i=now.indexOf(String(x));if(i<0)return true;now.splice(i,1)});return nm(p,e||p.order[m-1])+' הוסר'}
   return'ההרכבה עודכנה'};
 G.on('product',({product})=>{clearTimeout(sayT);$('s2-live').textContent='';buildUI(product);mount()});
+for(const e of['branch','stock'])G.on(e,()=>paintAll(G.getBuild()));
 G.on('build',({build,prev,meta})=>{panel(build);paintAll(build);if(meta.from==='product')return;
   if(act){act.ctx.wait=delay;act.ctx.pace=pace;act.scene.update(act.ctx,build,prev,meta);act.ctx.wait=0;v.invalidate();const k=camKey();if(k!==act.key){act.key=k;refit()}}
   if(meta.from==='basket')return;
@@ -2063,12 +2125,16 @@ LV.shut=()=>{if(!LV.info)return'';const s=G.branchStatus(G.getBranch(),new Date(
   return s.open===false?`הסניף סגור עכשיו${s.text?', '+s.text:''}. אפשר להרכיב כבר עכשיו, ולשלוח את ההזמנה כשהסניף פתוח.`:LV.info.state==='closed'?'הסניף לא מקבל כרגע הזמנות מהאתר. אפשר להשאיר את הסל פתוח ולנסות שוב מאוחר יותר.':''};
 const paintEta=n=>{const i=LV.info;n.replaceChildren(...(!i||LV.shut()?[]:[i.state==='busy'&&el('span',{class:'od-busy'},'עמוס עכשיו'),'מוכן בעוד '+mins(i.estimate)].filter(Boolean)));return n};
 const demo=$('demo').textContent;
-const news=()=>{const i=LV.info,k=JSON.stringify([i,LV.shut()]);if(k===key)return;key=k;document.querySelectorAll('.od-eta:not(#br-live)').forEach(paintEta);
+const news=()=>{const i=LV.info,k=JSON.stringify([i,LV.shut(),G.managed()]);if(k===key)return;key=k;document.querySelectorAll('.od-eta:not(#br-live)').forEach(paintEta);
   const h=$('br-live');h.hidden=!i;if(i)LV.shut()?h.textContent=LV.shut().split('. ')[0]+'.':paintEta(h);if(i&&G.branchStatus(G.getBranch(),new Date(now())).open===false)h.textContent='שליחת הזמנות מהאתר אפשרית כשהסניף פתוח.';
-  $('demo').textContent=i?'הזמנה מהסל נשלחת לסניף, והתשלום באיסוף. זמינות ומכירות להמחשה בלבד.':demo;G.emit('live')};
-const put=i=>{LV.info=i&&{state:i.state,estimate:i.estimate};news()},watch=id=>{if(stop)stop();const end=stop=L.watchBranch(id,i=>{put(i);if(!i)end()})};
-/* what a send found out. The watch starts over, because it tells only what is new to it */
-LV.set=i=>{const was=JSON.stringify(LV.info);put(i);if(JSON.stringify(LV.info)!==was)watch(G.getBranch().id)};
+  $('demo').textContent=i?'הזמנה מהסל נשלחת לסניף, והתשלום באיסוף. '+(G.managed()?'מכירות להמחשה בלבד.':'זמינות ומכירות להמחשה בלבד.'):demo;G.emit('live')};
+const put=i=>{LV.info=i&&{state:i.state,estimate:i.estimate};news()};
+/* what ran out comes with the state. A server or a branch without a stock has no list. No answer at all: what was known stays */
+const take=(id,i)=>G.setStock(id,i&&Array.isArray(i.soldOut)?i.soldOut:null);
+const watch=id=>{if(stop)stop();const end=stop=L.watchBranch(id,i=>{take(id,i);put(i);if(!i)end()},k=>{if(k==='offline')G.setStock(id)})};
+G.asks=()=>!!L;
+/* what a send found out. answer = i came from the server as it is, with the stock. The watch starts over, because it tells only what is new to it */
+LV.set=(i,answer)=>{const id=G.getBranch().id,all=()=>JSON.stringify([LV.info,G.FLAVORS.map(f=>f.left>0),G.orderOut()]),was=all();if(answer)take(id,i);put(i);if(all()!==was)watch(id)};
 if(L)G.on('branch',({branch})=>{put(null);watch(branch.id)});
 /* the orders: {t: token, n: number, b: branch, at, st: status, end} are kept on the device, o is the last answer of the server */
 const A=[],dlg=$('od-dlg'),bar=$('od-bar'),STEP=[['new','התקבלה','#fcef31'],['prep','בהכנה','#fcb2ce'],['ready','מוכנה לאיסוף','#a5d387']],over=a=>a.st==='done'||a.st==='cancelled',left=o=>Math.ceil((o.pickupAt-now())/MIN);
@@ -2121,7 +2187,7 @@ setInterval(()=>{news();if(A.length)paint()},1e4);
 LV.draft=null;
 LV.begin=d=>{LV.draft=d;d.sent=true;store('kz-draft',{id:d.id,b:d.b,at:Date.now(),i:d.i,x:d.x})};
 LV.end=()=>{LV.draft=null;store('kz-draft',null)};
-LV.arrived=async d=>{try{return await L.send({branch:d.b,name:'',phone:'',items:[],requestId:d.id})}catch(e){if(['invalid','closed','notfound'].includes(e.code))return null;throw e}};
+LV.arrived=async d=>{try{return await L.send({branch:d.b,name:'',phone:'',items:[],requestId:d.id})}catch(e){if(['invalid','closed','notfound','soldout'].includes(e.code))return null;throw e}};
 LV.resume=restore=>{const d=store('kz-draft');if(!d)return;if(!d.id||!(d.at>Date.now()-2*HOUR))return store('kz-draft',null);LV.draft={...d,sent:true};
   const go=async()=>{if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;let r;try{r=await LV.arrived(d)}catch(e){return void setTimeout(go,8000)}
     if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;if(r){LV.end();LV.add(r,d.b);LV.show(r.token)}else{LV.end();LV.draft={id:d.id,b:d.b,sent:false};restore(d)}};go()};
@@ -2246,7 +2312,7 @@ const table=r=>r.table||(r.table=(()=>{let L=[[]];for(const gid of[...r.base,...
 const costs=(r,k)=>{const t=table(r);return t.cost[k]||(t.cost[k]=(()=>{const a=t.L.map(ix=>amount(r,ix,k)),of=j=>Int32Array.from(a,x=>x[j]);return{p:of(0),k:of(1)}})())};
 /* every allowed core at size k: fn(ix, price, kcal) */
 const cores=(r,k,{ban=0,ok,all,only},fn)=>{const sel=Object.fromEntries(r.p.groups.map(g=>[g.id,[]])),ix=[];
-  const may=i=>{const x=r.items[i];return(!only||x.gid!=='kind'||x.id===only)&&!(bits(x.o.allergens)&ban)&&(!x.fl||((all||G.available(x.o))&&(!ok||ok(x.o))))};
+  const may=i=>{const x=r.items[i];return(!only||x.gid!=='kind'||x.id===only)&&!(bits(x.o.allergens)&ban)&&(x.fl?(all||G.available(x.o))&&(!ok||ok(x.o)):all||!x.g||G.has(r.p,x.g,x.o))};
   const walk=n=>{if(n===r.core.length){const c=ix.filter(i=>r.items[i].real);return fn(c,...amount(r,ix,k))}
     const gid=r.core[n],push=s=>{ix.push(...s);walk(n+1);ix.length-=s.length};
     if(gid==='fixed'){const i=r.at['fixed.'+r.p.fixed.id];if(may(i))push([i]);return}
@@ -2258,7 +2324,11 @@ const cores=(r,k,{ban=0,ok,all,only},fn)=>{const sel=Object.fromEntries(r.p.grou
 const search=(r,k,lim)=>{const g=r.p.groups.find(g=>g.id==='kind');if(!g)return seek(r,k,lim);
   /* a group that is off for one kind counts for nothing there: search each kind by itself */
   let top=null;for(const o of g.options){const h=seek(r,k,{...lim,only:o.id,off:x=>!!x.when&&!x.when({kind:[o.id]})});if(h&&(!top||h.best>top.best+1e-9||(h.best>top.best-1e-9&&h.price<top.price)))top=h}return top};
-const seek=(r,k,lim)=>{const off=lim.off,idle=ix=>ix.every(i=>{const x=r.items[i];return!off(x.g)||x.id===(r.p.defaults[x.gid]||[])[0]});const{price=Infinity,kcal=Infinity,ban=0}=lim,t=table(r),C=costs(r,k),ok=Int32Array.from(t.L.keys()).filter(i=>!(t.ban[i]&ban)&&C.p[i]<=price&&C.k[i]<=kcal&&(!off||idle(t.L[i]))),N=ok.length;let best=-Infinity,bp=0,core=null,at=0;if(!N)return null;
+/* the additions and bases that ran out, by item number, or null */
+const lost1=r=>{const L=G.managed()&&r.items.map(x=>!!x.g&&!x.fl&&!G.has(r.p,x.g,x.o));return L&&L.some(Boolean)?L:null};
+/* nothing can be made: the product, or this size of it, ran out */
+const ended=(r,k)=>{const g=r.p.groups.find(g=>g.size&&!g.when);return G.gone(r.p)||(!!g&&!G.has(r.p,g,g.options[k]))};
+const seek=(r,k,lim)=>{const no=lost1(r),off=lim.off,idle=ix=>ix.every(i=>{const x=r.items[i];return!off(x.g)||x.id===(r.p.defaults[x.gid]||[])[0]});const{price=Infinity,kcal=Infinity,ban=0}=lim,t=table(r),C=costs(r,k),ok=Int32Array.from(t.L.keys()).filter(i=>!(t.ban[i]&ban)&&C.p[i]<=price&&C.k[i]<=kcal&&(!off||idle(t.L[i]))&&(!no||!t.L[i].some(x=>no[x]&&!(off&&off(r.items[x].g))))),N=ok.length;let best=-Infinity,bp=0,core=null,at=0;if(!N)return null;
   const sh=Int32Array.from(ok,i=>t.shape[i]),e=Float64Array.from(ok,i=>t.e[i]),q=Float64Array.from(ok,i=>t.q[i]),pr=Int32Array.from(ok,i=>C.p[i]),kc=Int32Array.from(ok,i=>C.k[i]),cut=(a,m)=>m.get(a)||(m.set(a,Float64Array.from(ok,i=>a[i])),m.get(a)),cx=new Map(),none=cut(t.one,cx),nil=cut(t.nil,cx);
   cores(r,k,lim,(ix,p,c0)=>{const lp=price-p,lk=kcal-c0;if(lp<0||lk<0)return;const c=coreOf(r,ix),key=[c.n,c.sw,c.so,c.cr,c.chunky].join();let g=t.grids.get(key);
     if(!g){const bare={...c,mix:0};g=Float64Array.from(t.shapes,d=>{const v=curves(r,bare,d);return v.balance+v.texture-v.crowd});t.grids.set(key,g)}
@@ -2274,13 +2344,13 @@ const around=(r,k,q)=>{const b=G.getBuild(),mine=b.product===r.p.id,c=mine?b:G.m
 const pack=(r,h,x)=>{const sel={...x.sel};for(const g of r.p.groups)if(!(g.id in sel))sel[g.id]=[];for(const i of[...h.core,...h.add])if(r.items[i].g)sel[r.items[i].gid].push(r.items[i].id);
   const kind=r.p.groups.find(g=>r.core.includes(g.id)&&g.type==='single'&&!sel[g.id].length&&G.groupOn(g,sel));if(kind)sel[kind.id]=[kind.options.find(o=>!num(o.weight,9)).id]; /* a choice that is no ingredient, like a fruit shake */
   const build=G.makeBuild(r.p.id,{sel,cream:x.cream,medal:x.medal}),c=G.calcBuild(build);return{build,off:x.off,parve:G.isParveBuild(build),score:G.scoreBuild(build).value,price:c.price,kcal:c.kcal,allergens:c.allergens}};
-const sizeAt=(p,size)=>{const g=p.groups.find(g=>g.size);return g?Math.max(0,g.options.findIndex(o=>o.id===String(size==null?p.defaults[g.id][0]:size))):0};
+const sizeAt=(p,size)=>{const g=p.groups.find(g=>g.size);return g?Math.max(0,g.options.findIndex(o=>o.id===String(size==null?G.preset(p,g)[0]:size))):0};
 const limits=q=>({ban:q.type==='allergen'?bits([q.value]):q.type==='parve'?bits(['חלב']):0,ok:q.type==='parve'?f=>f.kind==='parve':undefined});
 /* opts: {product?, size?: id of a size option, type:'budget'|'kcal'|'allergen'|'parve', value: agorot | kcal | allergen name | unused}. parve = G.isParveBuild */
-G.findBest=({product,size,type,value})=>{const r=rulesOf(product||G.getProduct()),k=sizeAt(r.p,size),x=around(r,k,{type,value});
+G.findBest=({product,size,type,value})=>{const r=rulesOf(product||G.getProduct()),k=sizeAt(r.p,size),x=around(r,k,{type,value});if(ended(r,k))return null;
   const h=search(r,k,{...limits({type,value}),price:type==='budget'?value-x.price:Infinity,kcal:type==='kcal'?value-x.kcal:Infinity});return h&&pack(r,h,x)};
 /* the least this product can cost or weigh in calories: amounts add up, so core and additions are chosen apart */
-const lowest=(r,k,type)=>{const t=table(r),C=costs(r,k),a=type==='kcal'?C.k:C.p;let j=0,m=Infinity,core=null;a.forEach((x,i)=>{if(x<a[j])j=i});
+const lowest=(r,k,type)=>{const t=table(r),C=costs(r,k),a=type==='kcal'?C.k:C.p,no=lost1(r);let j=-1,m=Infinity,core=null;if(ended(r,k))return null;a.forEach((x,i)=>{if((j<0||x<a[j])&&!(no&&t.L[i].some(q=>no[q])))j=i});if(j<0)return null;
   cores(r,k,{},(ix,p,c)=>{const x=type==='kcal'?c:p;if(x<m){m=x;core=ix}});return core&&pack(r,{core,add:t.L[j]},around(r,k))};
 /* why no branch can ever serve this limit, or '' */
 const never=(r,q)=>{if(q.type!=='parve'&&q.type!=='allergen')return'';const l={...limits(q),all:true};let any=false;if(table(r).ban.some(b=>!(b&l.ban)))cores(r,0,l,()=>{any=true});if(any)return'';
@@ -2308,9 +2378,14 @@ const setErr=(m,inp)=>{err.hidden=!m;err.textContent=m||'';['s3-budget','s3-kcal
 const clearRes=()=>{setErr('');$('s3-out').replaceChildren()};
 /* a suggested limit follows the size until the customer types one */
 const suggest=()=>{const k=sizeAt(R.p,sizeOf());for(const[id,v]of[['s3-budget',R.bud],['s3-kcal',R.kc]])if(!typed[id])$(id).value=num(v,k)};
+/* a size that ran out cannot be asked for */
+const paintSizes=()=>{const g=R.p.groups.find(g=>g.size&&!g.when);if(!g)return;let moved=false;const L=[...form.querySelectorAll('[name=s3-n]')];
+  L.forEach((i,j)=>{const out=!G.has(R.p,g,g.options[j]);i.disabled=out;out?i.setAttribute('aria-disabled','true'):i.removeAttribute('aria-disabled');i.nextSibling.textContent=g.options[j].name+(out?', אזל':'');if(out&&i.checked)moved=true});
+  if(moved){L.forEach(i=>{i.checked=i.value===G.preset(R.p,g)[0]});suggest()}};
 for(const id of['s3-budget','s3-kcal'])$(id).addEventListener('input',()=>{typed[id]=true});
 /* another branch: an old result or an undo with a flavour that is sold out here is no longer valid */
-G.on('branch',()=>{clearRes();if(undo)G.soldOut(undo).length?setUndo(null):setUndo(undo,R.the+mf(' הוחלף.',' הוחלפה.'))});
+G.on('stock',()=>{paintSizes();if(undo&&G.soldOut(undo).length)setUndo(null);render(G.getBuild())});
+G.on('branch',()=>{clearRes();paintSizes();if(undo)G.soldOut(undo).length?setUndo(null):setUndo(undo,R.the+mf(' הוחלף.',' הוחלפה.'))});
 const at=()=>G.getBranch()?'בסניף '+G.getBranch().name:'';
 form.addEventListener('input',clearRes);
 form.addEventListener('change',e=>{if(e.target.name==='s3-n')suggest();for(const t of['budget','kcal','allergen','parve'])$('s3-f-'+t).hidden=t!==type()});
@@ -2337,7 +2412,7 @@ form.addEventListener('submit',e=>{e.preventDefault();clearRes();
   show()});
 /* compare: two slots per product, each {build, pic} */
 const saved={},HEB={A:'א׳',B:'ב׳'},slot={},tag=k=>R.the.slice(1)+' '+HEB[k],mine=()=>saved[R.p.id]||(saved[R.p.id]={A:null,B:null});
-const needMain=()=>G.toast(R.p.first);
+const needMain=()=>G.toast(G.goneText()||R.p.first);
 const drawSlot=k=>{const c=mine()[k],s=slot[k],t=tag(k);s.load.hidden=s.clear.hidden=!c;s.info.replaceChildren();s.head.textContent=t;
   s.save.textContent='שמירה כ'+t;s.load.setAttribute('aria-label','טעינת '+t+' לבמה');s.clear.setAttribute('aria-label','ניקוי '+t);
   if(!c){s.pic.replaceChildren(el('p',null,`בונים ${R.the.slice(1)} ושומרים ${mf('אותו','אותה')} כאן.`));return}
@@ -2358,7 +2433,7 @@ for(const k of['A','B']){const s=slot[k]={head:el('h3',{id:'s3-sl'+k}),pic:el('d
 const dlg=$('s3-dlg'),db=$('s3-db'),order=$('s3-order');let after=null;
 const line=(l,label)=>el('li',null,el('span',null,label||l.label),el('span',{class:'num'},l.free&&!l.price?'חינם':l.group&&!l.price?'כלול':G.ils(l.price)));
 /* required choices that are still missing, in words */
-const lacks=b=>R.p.groups.filter(g=>G.groupOn(g,b.sel)&&g.type!=='text'&&b.sel[g.id].length<least(g)).map(g=>{const n=b.sel[g.id].length,m=least(g);return g.type==='flavors'?`צריך לבחור עוד ${m-n===1?'טעם אחד':m-n+' טעמים'}: בחרת ${n} מתוך ${m}.`:`חסרה בחירה: ${g.label}.`});
+const lacks=b=>G.goneText()?[G.goneText()]:R.p.groups.filter(g=>G.groupOn(g,b.sel)&&g.type!=='text'&&b.sel[g.id].length<least(g)).map(g=>{const n=b.sel[g.id].length,m=least(g);return g.type==='flavors'?`צריך לבחור עוד ${m-n===1?'טעם אחד':m-n+' טעמים'}: בחרת ${n} מתוך ${m}.`:`חסרה בחירה: ${g.label}.`});
 /* sections of price lines: base and size first, then every group in the order it was chosen */
 const sections=(b,L)=>{const p=R.p,out=[],ul=(t,li,tag='ul')=>li.length&&out.push(el('h3',null,t),el(tag,null,li));
   const single=g=>g.type==='single',of=g=>L.filter(l=>l.group===g.id);
@@ -2393,6 +2468,9 @@ const confirmed=()=>{const b=G.getBuild(),t=G.calcBuild(b),w=G.woltOf(b);G.markO
   db.replaceChildren(el('p',{class:'s3-note'},'במוצר האמיתי הכפתור יוביל להזמנה בוולט. כאן לא נפתח קישור, לא נשלח דבר ולא בוצע תשלום.'),
     el('p',null,`${R.the} שלך: ${names(b).join(', ')}. ${w?'מחיר בוולט'+(w.size?', '+w.size:''):R.p.real?'מחיר איסוף':'מחיר'} `,el('span',{class:'nw num'},G.ils(w?w.price:t.price)+'.')),el('p',{class:'ill'},w?WPRICE+(w.added?WADD:'.'):R.p.real?WDIFF:DEMO+'. המחיר בוולט עשוי להיות שונה.'),el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){dlg.close()}},'סגירה')));
   dlg.scrollTop=0;$('s3-dh').focus()};
+/* the summary is open and the build on the stage lost something: say so and show the new sums. Taps right after it do not count */
+let calm=0;const still=e=>{if(performance.now()<calm){e.preventDefault();e.stopImmediatePropagation()}};dlg.addEventListener('click',still,true);
+G.on('stock',e=>{if(!e.news||!dlg.open||$('s3-dh').textContent!=='סיכום ההזמנה')return;summary();db.prepend(el('p',{class:'s3-note',role:'alert'},e.news));e.said=true;calm=performance.now()+600;dlg.scrollTop=0;$('s3-dh').focus()});
 order.onclick=()=>{if(!G.getBranch()){G.toast('קודם בוחרים סניף.');if(!$('br-dlg').open)$('br-change').click();return}
   if(!G.hasMain(G.getBuild()))return needMain();after=null;summary();dlg.showModal();dlg.scrollTop=0;$('s3-dh').focus()};
 dlg.addEventListener('close',()=>{const f=after;after=null;f?f():order.focus({preventScroll:true})});
@@ -2481,20 +2559,24 @@ const inBag=()=>[items.length&&count(items.length),units()&&(units()===1?'פרי
 /* whose prices these are: the products without a real one are named */
 const bagNote=()=>{const all=[...new Set(items.map(it=>it.build.product))].map(G.product),demo=all.filter(p=>!p.real);return!demo.length?REAL:demo.length===all.length&&!units()?DEMO:REAL+'. מחירים להמחשה בלבד: '+demo.map(p=>p.he).join(', ')+'.'};
 const bagDemo=()=>{const L=[...new Set(items.map(it=>G.product(it.build.product)).filter(p=>!p.real).map(p=>p.he))];return L.length?' מחירים להמחשה בלבד: '+L.join(', ')+'.':''};
-/* a build without the flavours that are sold out in this branch */
-const fit=b=>{const no=short({build:b});if(!no.length)return{b,no};const sel={...b.sel};for(const g of G.product(b.product).groups)if(g.type==='flavors')sel[g.id]=sel[g.id].filter(i=>G.available(G.flavor(i)));return{b:G.makeBuild(b.product,{...b,sel}),no}};
-const load=x=>{const{b,no}=fit(x);if(b.product!==G.getProduct())G.setProduct(b.product);G.setBuild({sel:b.sel,order:b.order,cream:b.cream,medal:b.medal},{from:'basket'});return no};
-const lost=no=>no.length?(no.length>1?'נגמרו היום':'נגמר היום')+' '+at()+': '+no.join(', ')+'. ':'';
+/* extras in the basket that ran out, and how what ran out is called */
+const xout=()=>EXTRAS.filter(x=>x.n>0&&G.extraOut(x.name)),ended1=L=>(L.every(it=>G.outFlavors(it.build))?'טעם':'משהו')+' שנגמר';
+/* why the basket cannot be ordered in this branch, or '' */
+const halt=()=>{const bad=items.filter(it=>short(it).length),x=xout(),br=G.getBranch(),n=x.map(x=>x.name).join(', ');return[bad.length>0&&(bad.length===1?'בהרכבה אחת':'ב'+(bad.length===2?'':'־')+count(bad.length))+' יש '+ended1(bad)+' בסניף '+br.name+', ולכן עוד אי אפשר להזמין.',
+  x.length>0&&n+': אזל בסניף '+br.name+(bad.length?', וגם זה צריך לרדת מהסל.':'. כדי להזמין צריך להוריד מהסל.')].filter(Boolean).join(' ')};
+const load=x=>{const{b,no,now,cut}=G.fit(x);if(b.product!==G.getProduct())G.setProduct(b.product);G.setBuild({sel:b.sel,order:b.order,cream:b.cream,medal:b.medal},{from:'basket'});no.now=now;no.cut=cut;return no};
+const lost=no=>no.length?(no.length>1?'נגמרו היום':'נגמר היום')+' '+at()+': '+no.join(', ')+'. '+(no.now&&no.now.length?'במקום נבחר: '+no.now.join(', ')+'. ':'')+(no.cut&&no.cut.length?'ירדו גם: '+no.cut.join(', ')+'. ':''):'';
 const same=()=>JSON.stringify(G.getBuild());
-const bar=()=>{const n=items.length+units(),bad=items.some(it=>short(it).length);$('bk-n').textContent=n;bag.classList.toggle('has',n>0);bag.classList.toggle('bad',bad);
-  bag.setAttribute('aria-label','הסל, '+(n?inBag()+', '+G.ils(total()):'ריק')+(bad?'. יש בו טעם שנגמר בסניף':''));
+const bar=()=>{const n=items.length+units(),out=items.filter(it=>short(it).length),bad=out.length+xout().length>0;$('bk-n').textContent=n;bag.classList.toggle('has',n>0);bag.classList.toggle('bad',bad);
+  bag.setAttribute('aria-label','הסל, '+(n?inBag()+', '+G.ils(total()):'ריק')+(bad?'. יש בו '+(xout().length?'משהו שנגמר':ended1(out))+' בסניף':''));
   add.textContent=edit?'שמירת השינויים':'הוסף להזמנה';order.hidden=!!edit;stop.hidden=!edit;$('bk-edit').hidden=!edit;$('bk-edit').textContent=edit?'עורכים עכשיו את '+full(edit.it):''};
 const begin=it=>{const draft={build:G.getBuild(),done:!G.isPending()},wish=G.wish();edit={it,draft,keep:{...wish}};const no=load(it.build);for(const f of['cream','medal'])G.setWish(G.product(it.build.product),f,it.build[f]);edit.base=same();bar();clearRes();
-  leave=()=>{show();$('s2-stage').focus({preventScroll:true});const t=lost(no)+(no.length?'אפשר לבחור טעם אחר. ':'')+(draft.done?'':'מה שהיה בבונה נשמר ויחזור בסוף העריכה.');if(t)G.toast(t.trim(),7000)};bk.close()};
+  leave=()=>{show();$('s2-stage').focus({preventScroll:true});const t=lost(no)+(no.length?G.outFlavors(it.build)?'אפשר לבחור טעם אחר. ':'אפשר לבחור משהו אחר. ':'')+(draft.done?'':'מה שהיה בבונה נשמר ויחזור בסוף העריכה.');if(t)G.toast(t.trim(),7000)};bk.close()};
 /* leave the editing: the builder gets back what was there before */
 const finish=()=>{const{draft,keep}=edit;edit=null;const no=load(draft.build);Object.assign(G.wish(),keep);if(draft.done)G.markOrdered();bar();clearRes();return no.length?lost(no)+'הוסר ממה שהיה בבונה.':''};
 G.editing=()=>edit&&{name:full(edit.it),changed:same()!==edit.base,stop(){const t=finish();if(t)G.toast(t,7000)}};
-G.orderNews=()=>{const n=items.filter(it=>short(it).length).length;return n?(n===1?'בהרכבה אחת בסל':'ב'+(n===2?'':'־')+count(n)+' בסל')+' יש טעם שנגמר בסניף הזה.':''};
+G.orderOut=()=>[...items.flatMap(short),...xout().map(x=>x.name)];
+G.orderNews=()=>{const L=items.filter(it=>short(it).length),n=L.length,x=xout();return[n&&(n===1?'בהרכבה אחת בסל':'ב'+(n===2?'':'־')+count(n)+' בסל')+' יש '+ended1(L)+' בסניף הזה.',x.length&&'בסל יש פריטים נלווים שאזלו בסניף הזה: '+x.map(x=>x.name).join(', ')+'.'].filter(Boolean).join(' ')};
 const sure=(h,d,y,f)=>{$('bk-ah').textContent=h;$('bk-ad').textContent=d;$('bk-yes').textContent=y;yes=f;ask.showModal();$('bk-ah').focus()};
 $('bk-no').onclick=()=>ask.close();$('bk-yes').onclick=()=>{const f=yes;yes=null;ask.close();if(f)f()};
 /* a second quick tap must not hit the next item */
@@ -2506,13 +2588,15 @@ const copyName=n=>{const t=n.trim();if(!t)return'';const m=/^(.*?)(?: \d+)?$/.ex
 const FULL='הסל מלא, עד '+MAX+' הרכבות. כדי להוסיף, מוחקים הרכבה.';
 const twin=it=>{if(items.length>=MAX)return draw(it,FULL,'dup');const b=it.build,c={id:++ids,name:copyName(it.name),build:G.makeBuild(b.product,b),pic:null};gone=null;items.splice(items.indexOf(it)+1,0,c);draw(c,'נוסף עותק: '+full(c)+'.')};
 const drop=it=>{const i=items.indexOf(it),t=full(it);let x='';if(edit&&edit.it===it)x=' העריכה שלה נסגרה. '+finish();items.splice(i,1);gone={it,i,t};draw(null,(t+' נמחקה.'+x).trim())};
-const itemNode=(it,i)=>{const b=it.build,p=G.product(b.product),w=G.woltOf(b),no=short(it),on=edit&&edit.it===it,im=it.pic||(it.pic=G.buildSnapshot(b,168,200));im.setAttribute('aria-hidden','true');
+/* the note on an item of which something ran out */
+const noteOf=it=>{const no=short(it);return no.length>0&&el('p',{class:'s3-note'},lost(no)+(G.outFlavors(it.build)?'אפשר לערוך ולבחור טעם אחר, למחוק או להחליף סניף.':'אפשר לערוך ולבחור משהו אחר, למחוק או להחליף סניף.'))};
+const itemNode=(it,i)=>{const b=it.build,p=G.product(b.product),w=G.woltOf(b),on=edit&&edit.it===it,im=it.pic||(it.pic=G.buildSnapshot(b,168,200));im.setAttribute('aria-hidden','true');
   const bs=[['edit',on?'חזרה לעריכה':'עריכה',()=>edits(it)],['dup','שכפול',()=>twin(it)],['del','מחיקה',()=>drop(it)]].map(([k,t,f])=>el('button',{type:'button',class:'btn','data-k':k,onclick:once(f)},t)),label=()=>bs.forEach(n=>n.setAttribute('aria-label',n.textContent+' של '+full(it)));label();
   const nm=el('input',{class:'bk-name',type:'text',maxlength:NAME,autocomplete:'off',enterkeyhint:'done',placeholder:'למשל: '+EG[i%EG.length],'aria-label':'שם להרכבה '+(i+1)+', '+p.he,value:it.name,oninput(){it.name=tidy(nm.value);label();if(on)bar()},onchange(){nm.value=it.name},onkeydown(e){if(e.key==='Enter'&&!e.isComposing)nm.blur()}});
   return el('li',{class:'bk-it','data-id':it.id},on&&el('p',{class:'bk-now'},'בעריכה עכשיו'),
     el('div',{class:'bk-top'},el('div',{class:'bk-pic',style:'background:'+p.bg},im),el('div',null,nm,el('p',{class:'bk-row'},el('b',null,p.he+(w&&w.own?', ':''),w&&w.own&&el('span',null,w.own)),el('span',{class:'num'},G.ils(priceOf(it)))),w&&el('p',{class:'vs'},G.woltNode(w.price,priceOf(it),w.size),G.saveTag(w.price-priceOf(it))),
       p.main.length>0&&el('p',{class:'bk-info'},names(b).join(', ')),el('p',{class:'bk-info muted'},extras(b)),el('p',{class:'bk-info num'},'ציון ',el('b',null,f1(G.scoreBuild(b).value)),' מתוך 100'))),
-    no.length>0&&el('p',{class:'s3-note'},lost(no)+'אפשר לערוך ולבחור טעם אחר, למחוק או להחליף סניף.'),el('div',{class:'bk-acts'},bs))};
+    noteOf(it),el('div',{class:'bk-acts'},bs))};
 /* draw the basket and put the focus on a button of one item, on the undo of a deletion, or on the title */
 const draw=(at,msg,key='edit')=>{view='bag';const list=items.map(itemNode);$('bk-h').textContent='סל ההזמנה';
   if(gone)list.splice(gone.i,0,el('li',{class:'bk-gone'},el('span',null,gone.t+' נמחקה'),el('button',{type:'button',class:'btn','data-k':'back',onclick:once(()=>{const{it,i}=gone;gone=null;items.splice(i,0,it);draw(it,full(it)+' חזרה לסל.')})},'החזרה')));
@@ -2520,12 +2604,12 @@ const draw=(at,msg,key='edit')=>{view='bag';const list=items.map(itemNode);$('bk
   $('bk-msg').textContent=msg||'';const t=at?btnOf(at,key):gone?$('bk-b').querySelector('[data-k=back]'):$('bk-h');if(bk.open){t.focus({preventScroll:true});if(t!==$('bk-h'))t.closest('li').scrollIntoView({block:'nearest'})}};
 /* the sums and the way to order. Also after every step of an extra, which keeps the focus on its button */
 const foot=()=>{bar();const n=items.length,has=filled(),bad=items.filter(it=>short(it).length),br=G.getBranch(),low=under(total()),live=G.live.on(),shut=G.live.shut();$('bk-clear').hidden=!has;$('bk-sum').textContent=has?inBag()+', סניף '+br.name:'הסל ריק. מרכיבים מוצר ולוחצים על ״הוסף להזמנה״.';
-  const stuck=edit?'קודם מסיימים לערוך את '+full(edit.it)+'.':bad.length?(bad.length===1?'בהרכבה אחת':'ב'+(bad.length===2?'':'־')+count(bad.length))+' יש טעם שנגמר בסניף '+br.name+', ולכן עוד אי אפשר להזמין.':'',why=stuck||low,toStuck=()=>{const t=btnOf(edit?edit.it:bad[0],'edit');t.scrollIntoView({block:'center'});t.focus({preventScroll:true})};
+  const stuck=edit?'קודם מסיימים לערוך את '+full(edit.it)+'.':halt(),why=stuck||low,toStuck=()=>{const t=edit||bad.length?btnOf(edit?edit.it:bad[0],'edit'):xout()[0].less;t.scrollIntoView({block:'center'});t.focus({preventScroll:true})};
   const more=el('button',{type:'button','data-k':'more',class:'btn'+(has&&!low?'':' primary'),onclick(){leave=edit||!n?()=>{show();$('s2-stage').focus({preventScroll:true})}:()=>{const a=document.querySelector('.pk [aria-pressed=true]');document.querySelector('.pk').scrollIntoView({block:'start',behavior:G.reduced()?'auto':'smooth'});a.focus({preventScroll:true})};bk.close()}},edit?'חזרה לעריכה':has?'הוספת מוצר':'להרכבה');
   $('bk-f').replaceChildren(...(has?[stuck&&el('p',{class:'s3-note',id:'bk-why'},stuck),low&&el('p',{class:'s3-note',id:stuck?'bk-low':'bk-why',tabindex:'-1'},low),el('p',{class:'s3-tot'},el('span',null,'סך הכול לאיסוף'),el('span',{class:'num'},G.ils(total()))),versus(),el('p',{class:'ill'},bagNote()),shut&&el('p',{class:'s3-note',id:'od-why',tabindex:'-1'},shut),live&&!shut&&G.live.eta(),
     el('div',{class:'s3-foot'},live&&el('button',{type:'button',class:'btn od-main'+(low?'':' primary'),'data-k':'send','aria-disabled':(why||shut)&&'true','aria-describedby':[why&&'bk-why',shut&&'od-why'].filter(Boolean).join(' ')||null,onclick(){if(stuck)return toStuck();if(low)return look('bk-why');if(shut)return look('od-why');step()}},'שליחת הזמנה לסניף'),el('button',{type:'button','data-k':'wolt',class:'btn'+(low||live?'':' primary'),'aria-disabled':why&&'true','aria-describedby':why&&'bk-why',onclick(){if(!why)return sent();if(!stuck)return look('bk-why');toStuck()}},'הזמן בוולט'),more)].flat().filter(Boolean):[el('div',{class:'s3-foot'},more)]))};
-const shelf=el('section',{class:'bk-x','aria-labelledby':'bk-xh'},el('h3',{id:'bk-xh'},'תוספות נפרדות להזמנה'),el('ul',null,EXTRAS.map(x=>{const q=el('b',{class:'num',role:'status'},'0'),step=d=>()=>{x.n=Math.max(0,Math.min(20,x.n+d));x.paint();foot();$('bk-msg').textContent=''},less=el('button',{type:'button',class:'btn icon','aria-label':'פחות '+x.name,onclick:step(-1)},'−'),plus=el('button',{type:'button',class:'btn icon','aria-label':'עוד '+x.name,onclick:step(1)},'+');
-  x.paint=()=>{q.textContent=x.n;less.setAttribute('aria-disabled',String(!x.n));plus.setAttribute('aria-disabled',String(x.n>=20))};x.paint();return el('li',null,el('span',null,x.name,x.wolt!=null&&G.woltNode(x.wolt,x.price)),el('span',{class:'num'},G.ils(x.price)),el('div',{class:'bk-q',role:'group','aria-label':x.name},less,q,plus))})));
+const shelf=el('section',{class:'bk-x','aria-labelledby':'bk-xh'},el('h3',{id:'bk-xh'},'תוספות נפרדות להזמנה'),el('ul',null,EXTRAS.map(x=>{const q=el('b',{class:'num',role:'status'},'0'),tag=el('small',{class:'bk-xo',hidden:true}),step=d=>()=>{const out=G.extraOut(x.name);if(out&&d>0)return void($('bk-msg').textContent=x.name+': אזל, ואי אפשר להוסיף עכשיו.');x.n=out?0:Math.max(0,Math.min(20,x.n+d));x.paint();foot();$('bk-msg').textContent=''},less=el('button',{type:'button',class:'btn icon','aria-label':'פחות '+x.name,onclick:step(-1)},'−'),plus=el('button',{type:'button',class:'btn icon','aria-label':'עוד '+x.name,onclick:step(1)},'+');
+  x.less=less;x.paint=()=>{const out=G.extraOut(x.name);q.textContent=x.n;less.setAttribute('aria-disabled',String(!x.n));less.setAttribute('aria-label',(out?'להוריד מהסל: ':'פחות ')+x.name);plus.setAttribute('aria-disabled',String(out||x.n>=20));tag.hidden=!out;tag.textContent=!out?'':x.n?'אזל. לחיצה על − מורידה מהסל':'אזל'};x.paint();return el('li',null,el('span',null,x.name,tag,x.wolt!=null&&G.woltNode(x.wolt,x.price)),el('span',{class:'num'},G.ils(x.price)),el('div',{class:'bk-q',role:'group','aria-label':x.name},less,q,plus))})));
 const btnOf=(it,k)=>$('bk-b').querySelector(`[data-id="${it.id}"] [data-k=${k}]`);
 const openBag=(it,msg)=>{gone=null;leave=null;since=performance.now();draw(null);bk.showModal();bk.scrollTop=0;$('bk-h').focus();if(it){const t=btnOf(it,'edit');t.closest('li').scrollIntoView({block:'nearest'});t.focus({preventScroll:true})}$('bk-msg').textContent=msg||''};
 const sent=()=>{const c=compare(),W=c.all,ws=items.map(it=>G.woltOf(it.build)),adds=ws.some(w=>w&&w.added);view='sent';$('bk-h').textContent='זו הדגמה, ההזמנה לא נשלחה';$('bk-clear').hidden=true;$('bk-msg').textContent='';
@@ -2549,7 +2633,7 @@ const ILL='מחיר להמחשה, המחיר הסופי ייקבע בסניף',w
 const FIELD={name:'צריך לכתוב שם, מ־2 עד 40 תווים.',phone:'צריך לכתוב מספר טלפון ישראלי, למשל 050-1234567.',note:'ההערה ארוכה מדי, עד 300 תווים.'};
 const fault=(f,m)=>{const i=$('od-'+f),e=$('od-'+f+'-e');e.hidden=!m;e.textContent=m||'';m?i.setAttribute('aria-invalid','true'):i.removeAttribute('aria-invalid')};
 const wrong=m=>{const n=$('od-err');if(n){n.hidden=!m;n.textContent=m||''}else if(m)G.toast(m,8000)};
-const paintStep=()=>{const b=$('od-send'),s=LV.on()?LV.shut():'הסניף הפסיק לקבל הזמנות מהאתר.',again=LV.draft&&LV.draft.sent;b.textContent=busy?'ההזמנה נשלחת':again?'לנסות שוב':'שליחת ההזמנה';b.toggleAttribute('data-shut',!!s&&!again);(busy||(s&&!again))?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled');$('od-shut').hidden=!s||again;$('od-shut').textContent=s};
+const paintStep=()=>{const b=$('od-send'),s=LV.on()?LV.shut()||(halt()&&halt()+' חוזרים לסל כדי לתקן.'):'הסניף הפסיק לקבל הזמנות מהאתר.',again=LV.draft&&LV.draft.sent;b.textContent=busy?'ההזמנה נשלחת':again?'לנסות שוב':'שליחת ההזמנה';b.toggleAttribute('data-shut',!!s&&!again);(busy||(s&&!again))?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled');$('od-shut').hidden=!s||again;$('od-shut').textContent=s};
 const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שליחת הזמנה לסניף';$('bk-clear').hidden=true;$('bk-msg').textContent='';const L=wire(),demo=[...new Set(items.map(it=>G.product(it.build.product)).filter(p=>!p.real).map(p=>p.he))];
   const field=(k,label,a,tag='input',small)=>{const n=el(tag,{class:'s3-in',id:'od-'+k,'aria-describedby':'od-'+k+'-e',...a,oninput(){who[k]=n.value;if(n.hasAttribute('aria-invalid'))fault(k,'')}});n.value=who[k];return el('div',null,el('label',{for:'od-'+k},label,small&&el('small',null,' '+small)),n,el('p',{class:'s3-err',id:'od-'+k+'-e',hidden:true}))};
   const keep=el('input',{type:'checkbox',id:'od-keep',onchange(){who.keep=keep.checked}});keep.checked=who.keep;
@@ -2564,26 +2648,34 @@ const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שלי�
 const submit=async e=>{e.preventDefault();if(busy)return;wrong('');const name=clean(who.name),phone=clean(who.phone),note=clean(who.note),tel=phone.replace(/[^0-9+]/g,'').replace(/^(\+|00)?9720?/,'0');
   const bad={name:[...name].length<2,phone:!/^[\s0-9+().\u2010-\u2015-]+$/.test(phone)||!/^0([57]\d{8}|[23489]\d{7})$/.test(tel),note:note.length>300};for(const f in bad)fault(f,bad[f]&&FIELD[f]);const f=Object.keys(bad).find(f=>bad[f]);if(f)return $('od-'+f).focus();
   const br=G.getBranch().id,L=wire(),sig=JSON.stringify([br,name,tel,note,L]);let d=LV.draft;const again=()=>d&&d.sent&&d.sig===sig;
-  if(!again()&&(!LV.on()||LV.shut())){paintStep();return look('od-shut')}
-  const took=[...items],ex=EXTRAS.map(x=>x.n);busy=true;paintStep();$('bk-msg').textContent='שולחים את ההזמנה לסניף.';let out='';
+  if(!again()&&(!LV.on()||LV.shut()||halt())){paintStep();return look('od-shut')}
+  const took=[...items],ex=EXTRAS.map(x=>x.n);busy=true;paintStep();$('bk-msg').textContent='שולחים את ההזמנה לסניף.';let out='',back='';
   try{
     /* an earlier try may have arrived, and since then the order was changed */
     if(d&&d.sent&&!again()){const r=await LV.arrived(d);if(r){LV.end();LV.add(r,d.b);out='ההזמנה ששלחת קודם כבר התקבלה, מספר '+r.number+', בלי השינויים שאחריה. לשינוי בה מתקשרים לסניף. לחיצה נוספת תשלח את מה שבסל כהזמנה נוספת.';return}d.sent=false;LV.store('kz-draft',null)}
-    if(!again()){const i=await LV.server.branch(br);LV.set(i);if(!i||LV.shut())return;if(i.estimate-told>=5){told=i.estimate;out='זמן ההכנה התארך בינתיים, וההזמנה עוד לא נשלחה. אם הזמן החדש מתאים, אפשר לשלוח.';return}}
+    if(!again()){const i=await LV.server.branch(br);LV.set(i,true);if(!i||LV.shut()||halt())return;if(i.estimate-told>=5){told=i.estimate;out='זמן ההכנה התארך בינתיים, וההזמנה עוד לא נשלחה. אם הזמן החדש מתאים, אפשר לשלוח.';return}}
     if(!d||d.b!==br)d={id:LV.server.id(),b:br};Object.assign(d,{sig,i:took.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))});LV.begin(d);
     const r=await LV.server.send({branch:br,name,phone,items:L,note,requestId:d.id});LV.end();LV.store('kz-me',who.keep?{name,phone}:null);who.note='';if(!who.keep)who.name=who.phone='';
     /* the basket empties only now, and only from what was sent */
     if(edit&&took.includes(edit.it))finish();took.forEach(it=>{const i=items.indexOf(it);if(i>=0)items.splice(i,1)});EXTRAS.forEach((x,i)=>{x.n=Math.max(0,x.n-ex[i]);x.paint()});gone=null;bar();G.hush();LV.add(r,br);
     const go=()=>LV.show(r.token);if(bk.open){view='sent';leave=()=>{bag.focus({preventScroll:true});go()};bk.close()}else go();
   }catch(x){const sentIt=d&&d.sent;
-    if(sentIt&&['closed','invalid','limit','notfound'].includes(x.code)){d.sent=false;LV.store('kz-draft',null)}
+    if(sentIt&&['closed','invalid','limit','notfound','soldout'].includes(x.code)){d.sent=false;LV.store('kz-draft',null)}
     if(x.code==='invalid'&&FIELD[x.field]&&$('od-'+x.field)){fault(x.field,FIELD[x.field]);$('od-'+x.field).focus()}
     else if(x.code==='closed'){LV.set({state:'closed',estimate:LV.info?LV.info.estimate:0});out='ההזמנה לא נשלחה, כי הסניף הפסיק לקבל הזמנות.'}
     else if(x.code==='notfound')LV.set(null);
+    /* it ran out while the order was on its way: back to the basket, where the item is marked */
+    else if(x.code==='soldout'){back=(x.field?'״'+x.field+'״ נגמר ממש עכשיו בסניף':'משהו מההזמנה נגמר ממש עכשיו בסניף')+', ולכן ההזמנה לא נשלחה. אפשר לערוך, לבחור משהו אחר ולשלוח שוב.';try{const i=await LV.server.branch(br);if(G.getBranch().id===br)LV.set(i,true)}catch(e){/* the watch will tell */}}
     else out=x.code==='limit'?'נשלחו כבר כמה הזמנות בזמן קצר, ולכן ההזמנה לא נשלחה. אפשר לנסות שוב בעוד שעה או להתקשר לסניף.':x.code==='invalid'?'משהו בהזמנה לא תקין, והיא לא נשלחה. אפשר לחזור לסל, לבדוק ולנסות שוב.'
       :d&&d.sent?(x.code==='offline'?'החיבור נקטע, ולא ברור אם ההזמנה הגיעה.':'יש תקלה בשרת, ולא ברור אם ההזמנה הגיעה.')+' אפשר לנסות שוב, היא לא תישלח פעמיים.':(x.code==='offline'?'אין חיבור לשרת, וההזמנה לא נשלחה.':'יש תקלה בשרת, וההזמנה לא נשלחה.')+' כל מה שכתבת נשאר כאן, ואפשר לנסות שוב.';
-  }finally{busy=false;if(bk.open)$('bk-msg').textContent='';if(view==='step'&&$('od-send')){paintStep();if(bk.open)wrong(out)}if(out&&!bk.open)G.toast(out,9000)}};
-G.on('live',()=>{if(!bk.open)return;if(view==='step')return paintStep();if(view!=='bag')return;const k=$('bk-f').contains(document.activeElement)&&document.activeElement.dataset.k;foot();const t=k&&$('bk-f').querySelector(`[data-k=${k}]`);if(t)t.focus({preventScroll:true})});
+  }finally{busy=false;if(bk.open)$('bk-msg').textContent='';if(view==='step'&&$('od-send')){paintStep();if(bk.open)wrong(out)}if(back&&bk.open){const it=items.find(it=>short(it).length);draw(it||null,back);if(it)btnOf(it,'edit').scrollIntoView({block:'center'})}else if(back||(out&&!bk.open))G.toast(back||out,9000)}};
+const refoot=()=>{const k=$('bk-f').contains(document.activeElement)&&document.activeElement.dataset.k;foot();const t=k&&$('bk-f').querySelector(`[data-k=${k}]`);if(t)t.focus({preventScroll:true})};
+G.on('live',()=>{if(!bk.open)return;if(view==='step')paintStep();else if(view==='bag')refoot()});
+/* something ran out or came back: the notes change in place, so a name in the middle of typing stays. Taps right after the buttons moved do not count */
+bk.addEventListener('click',still,true);
+G.on('stock',e=>{bar();EXTRAS.forEach(x=>x.paint());if(!bk.open)return;if(view==='step'){e.seen=true;return paintStep()}if(view!=='bag')return;
+  for(const it of items){const li=$('bk-b').querySelector(`[data-id="${it.id}"]`),old=li&&li.querySelector('.s3-note'),n=li&&noteOf(it);if(!li||(old?old.textContent:'')===(n?n.textContent:''))continue;if(old)old.remove();if(n)li.querySelector('.bk-acts').before(n);calm=performance.now()+600}
+  refoot();e.seen=true;if(e.news){$('bk-msg').textContent=e.news;e.said=true}});
 if(LV.server)LV.resume(d=>{if(filled())return;for(const x of Array.isArray(d.i)?d.i:[]){const b=x&&x.build&&G.makeBuild(x.build.product,x.build);if(b&&items.length<MAX)items.push({id:++ids,name:tidy(String(x.name||'')),build:b,pic:null})}EXTRAS.forEach(x=>{x.n=Math.max(0,Math.min(20,Math.floor((d.x||{})[x.name])||0));x.paint()});if(!filled())return;
   if(!G.getBranch()){G.setBranch(d.b);if($('br-dlg').open)$('br-dlg').close()}bar();if(!document.querySelector('.s3-dlg[open]:not(#br-dlg)'))openBag(null,'ההזמנה לא הגיעה לסניף, והסל חזר. אפשר לשלוח אותה שוב.');else G.toast('ההזמנה לא הגיעה לסניף, והסל חזר.',8000)});
 bag.onclick=()=>{if(!G.getBranch())return order.onclick();openBag()};
@@ -2629,7 +2721,10 @@ const parse=s=>Object.fromEntries(s.split(';').map(x=>{const[g,v]=x.split('=');r
 /* one combination for every open branch, the same on every load and shared by two branches only when the good ones run out: good ones only, in stock there, those whose flavours sold most in that branch today first */
 const locals={},localOf=(pid,br)=>(locals[pid]||(locals[pid]=(()=>{const D=READY[pid],plain=s=>JSON.stringify(Object.values(G.makeBuild(pid,{sel:parse(s)}).sel).map(v=>[...v].sort())),fixed=Object.keys(D).filter(k=>k!=='here').map(k=>plain(D[k])),out={},used=new Set();
   const L=D.here[0].split('|').flatMap(a=>D.here[1].split('|').map(t=>a+';'+t)).filter(s=>!fixed.includes(plain(s))&&G.scoreBuild(G.makeBuild(pid,{sel:parse(s)})).value>=70).map(s=>{const x=parse(s);return{s,f:(x.scoops||x.flavors||[]).map(i=>G.FLAVORS.indexOf(G.flavor(i)))}}),N=L.length;
-  G.BRANCHES.forEach((b,n)=>{if(b.soon)return;let top=null,most=-1;for(const again of[false,true])if(!top)L.forEach((x,i)=>{if((!again&&used.has(x))||x.f.some(j=>!(b.left[j]>0)))return;const v=x.f.length?x.f.reduce((s,j)=>s+b.sold[j],0)/x.f.length:N-((i-n*11)%N+N)%N;if(v>most){most=v;top=x}});if(top){used.add(top);out[b.id]=top.s}});return out})()))[br.id];
+  G.BRANCHES.forEach((b,n)=>{if(b.soon)return;let top=null,most=-1;for(const again of[false,true])if(!top)L.forEach((x,i)=>{if((!again&&used.has(x))||x.f.some(j=>!(b.left[j]>0)))return;const v=x.f.length?x.f.reduce((s,j)=>s+b.sold[j],0)/x.f.length:N-((i-n*11)%N+N)%N;if(v>most){most=v;top=x}});if(top){used.add(top);out[b.id]=top.s}});return{L,out}})())).out[br.id];
+/* the same, unless something in it ran out: then the best seller of the others that can be made */
+const localNow=(pid,br)=>{const s=localOf(pid,br),ok=s=>!G.soldOut(G.makeBuild(pid,{sel:parse(s)})).length;if(!s||!G.managed()||ok(s))return s;
+  let top=null,most=-1;for(const x of locals[pid].L){const v=x.f.reduce((s,j)=>s+br.sold[j],0)/(x.f.length||1);if(v>most&&ok(x.s)){most=v;top=x.s}}return top||s};
 /* the combination with what the customer keeps: size aside, the dedication and the two free items. A diet turns a free item off for this build only, like the finder */
 const ready=(k,s)=>{const sel=parse(s),x=around(R,sizeAt(R.p,(sel.size||[])[0]),DIET[k]);return{off:x.off,build:G.makeBuild(R.p.id,{sel:{...x.sel,...sel},cream:x.cream,medal:x.medal})}};
 const brief=b=>[...(R.p.main.length?names(b):[]),...R.p.groups.filter(g=>!R.p.main.includes(g.id)&&g.type!=='text'&&!g.size&&!['kind','thick'].includes(g.id)&&!(['base','place'].includes(g.id)&&b.sel[g.id][0]===(R.p.defaults[g.id]||[])[0])).flatMap(g=>b.sel[g.id].map(i=>nameOf(b,g.id,i)))].join(', ');
@@ -2646,15 +2741,17 @@ const choose=c=>{const no=G.soldOut(c.build),name=KIND[c.k];if(no.length)return 
   clearRes();setUndo(mine?kept||was:on?was:null,'הורכב: '+name);chosen={k:c.k,key:mark(),mine,note};paintReady()};
 /* the cards of the active product. The buttons stay when only the branch changes, so the focus does too */
 const fill=c=>{const b=c.build=ready(c.k,c.s).build,no=G.soldOut(b),z=R.p.groups.find(g=>g.size),size=z&&b.sel.size.length?'גודל '+z.options.find(o=>o.id===b.sel.size[0]).name:'';if(no.length)c.n.setAttribute('aria-disabled','true');else c.n.removeAttribute('aria-disabled');
+  const key=JSON.stringify([c.k,b,no]);if(c.n._k===key)return;c.n._k=key;
   c.n.replaceChildren(...[el('b',null,KIND[c.k],c.k==='best'&&el('small',null,' בכל הסניפים')),el('span',null,brief(b)),el('span',{class:'rc-p num'},no.length?el('span',{class:'rc-out'},(no.length>1?'נגמרו כאן: ':'נגמר כאן: ')+no.join(', ')):el('span',null,size),el('strong',null,G.ils(G.calcBuild(b).price)))].filter(Boolean))};
-const deal=()=>{const D=READY[R.p.id],br=G.getBranch(),old=cards;cards=Object.keys(KIND).map(k=>({k,s:k==='here'?br&&localOf(R.p.id,br):D[k]})).filter(c=>c.s);
+const deal=()=>{const D=READY[R.p.id],br=G.getBranch(),old=cards;cards=Object.keys(KIND).map(k=>({k,s:k==='here'?br&&localNow(R.p.id,br):D[k]})).filter(c=>c.s);
   const keep=old.length&&old[0].p===R.p.id;cards.forEach(c=>{const o=keep&&old.find(x=>x.k===c.k);c.p=R.p.id;c.n=o?o.n:el('button',{type:'button','aria-pressed':'false',onclick:()=>choose(cards.find(x=>x.k===c.k))});fill(c)});
   if(cards.length!==old.length||!keep)$('rc-list').replaceChildren(...cards.map(c=>el('li',null,c.n)));paintReady()};
-G.on('branch',()=>{if(chosen&&chosen.k==='here')chosen=null;deal()});G.on('build',paintReady);
+G.on('branch',()=>{if(chosen&&chosen.k==='here')chosen=null;deal()});
+G.on('stock',()=>{const of=()=>(cards.find(c=>c.k==='here')||{}).s,was=of();deal();if(was!==of()&&chosen&&chosen.k==='here'){chosen=null;paintReady()}});G.on('build',paintReady);
 const render=b=>{const s=G.scoreBuild(b),has=s.value!=null;shBtn.setAttribute('aria-disabled',String(!!unready(b)));add.setAttribute('aria-disabled',String(!has||lacks(b).length>0));
   $('s3-b-price').textContent=G.ils(G.calcBuild(b).price);$('s3-empty').hidden=has;$('s3-score').hidden=!has;
   $('s3-b-score').textContent=has?f1(s.value):'אין';
-  order.setAttribute('aria-disabled',String(!has));$('s3-b-why').textContent=has?'':R.p.first;
+  order.setAttribute('aria-disabled',String(!has||!!G.goneText()));$('s3-b-why').textContent=has?'':R.p.first;
   if(!has){$('s3-val').textContent='';$('s3-why').replaceChildren();return}
   $('s3-val').textContent=f1(s.value);const v=$('s3-verdict');v.textContent=verdict(s.value);v.classList.toggle('low',s.value<45);
   $('s3-why').replaceChildren(el('li',{class:'muted'},el('span',null,'נקודת פתיחה'),el('b',{class:'num'},'50.0')),
@@ -2665,7 +2762,7 @@ const dress=()=>{R=rulesOf(G.getProduct());const p=R.p,g=p.groups.find(g=>g.size
   $('s3-empty').textContent=p.first+' הציון וההסבר יופיעו כאן.';
   $('s3-h3').textContent='השוואת '+R.pl;$('s3-undo1').textContent=$('s3-undo2').textContent='החזרת '+R.the+mf(' הקודם',' הקודמת');
   $('s3-size').hidden=!g;$('s3-size').querySelector('legend').textContent='איזה גודל';
-  $('s3-sizes').replaceChildren(...(g?g.options:[]).map(o=>el('label',null,el('input',{type:'radio',name:'s3-n',value:o.id,checked:o.id===p.defaults[g.id][0]}),o.name)));
+  $('s3-sizes').replaceChildren(...(g?g.options:[]).map(o=>el('label',null,el('input',{type:'radio',name:'s3-n',value:o.id,checked:o.id===p.defaults[g.id][0]}),o.name)));paintSizes();
   $('s3-f-parve').textContent=never(R,{type:'parve'})||'בלי חלב באף רכיב.'+(p.cream===null?'':' הקצפת החלבית תכובה.');
   delete typed['s3-budget'];delete typed['s3-kcal'];suggest();$('s3-cmp').style.setProperty('--stage',p.bg);drawSlot('A');drawSlot('B');drawDiff()};
 G.on('product',()=>{dress();chosen=null;deal()});
