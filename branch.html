@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="קצפת סניף">
 <!-- without a server in live.js this page is the demo only -->
-<script src="live.js?v=8b9e9c43" onerror="window.LIVE_LOST=true"></script>
+<script src="live.js?v=032dcac0" onerror="window.LIVE_LOST=true"></script>
 <script>if(window.LIVE_LOST||window.Live&&Live.on)document.documentElement.classList.add('gated')</script>
 <style>
 /* ==1 BOARD== base, header, columns, cards, undo bar */
@@ -321,8 +321,9 @@ html.tk-open{overflow:hidden}
 .st-ord .btn{margin:-2px;border-color:#fff}
 .st-ord.has{background:var(--yellow);border-color:var(--yellow);color:#0e0c0d}
 .st-ord.has .btn{background:#0e0c0d;border-color:var(--yellow);color:#fff}
-.st-tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 16px 8px;border-bottom:1px solid var(--line)}
-.st-tabs .btn{padding:0 6px;line-height:1.2;gap:4px 8px;flex-wrap:wrap}
+.st-tabs{flex:none;display:flex;gap:8px 16px;padding:0 16px 8px;border-bottom:1px solid var(--line)}
+.st-grp{flex:1 1 0;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:3px;border:1px solid #6d6568;border-radius:14px;background:var(--card)}
+.st-tabs .btn{min-height:52px;padding:0 6px;border-color:transparent;border-radius:10px;line-height:1.2;gap:2px 8px;flex-wrap:wrap}
 .st-tabs .btn[aria-pressed=true],.st-chips .btn[aria-pressed=true]{background:#fff;border-color:#fff;color:#0e0c0d}
 .st-tabs b:empty{display:none}
 .st-tabs b,.st-chips b{min-width:26px;padding:0 7px;border-radius:14px;background:var(--yellow);color:#0e0c0d;text-align:center;font-size:16px;line-height:26px}
@@ -406,6 +407,7 @@ html.tk-open{overflow:hidden}
 .st-dlg p.st-lost{padding:10px 14px;border:2px solid var(--yellow);border-radius:10px;color:#fff}
 #st-body [aria-disabled=true]{opacity:1;border-color:var(--line);background:none;color:#8f8689}
 #st-body .st-save [aria-disabled=true]{color:var(--dim)}
+@media (max-width:899px){.st-tabs{flex-direction:column}.st-grp{flex:none}}
 @media (min-width:900px){.st-filt{display:flex;gap:10px}.st-filt .st-in{flex:1}.st-filt .st-chips{flex-wrap:nowrap}}
 @media (max-width:699px){
   .st-head{flex-wrap:wrap;padding:8px 12px}
@@ -413,7 +415,7 @@ html.tk-open{overflow:hidden}
   .st-head .lock{margin-inline-start:auto;min-height:48px}
   .st-ord .btn{min-height:52px}
   .st-tabs{gap:6px;padding:0 12px 8px}
-  .st-tabs .btn{font-size:15px;padding:0 3px}
+  .st-tabs .btn{min-height:48px;font-size:15px;padding:0 2px}
   #st-body{padding:10px 12px 20px}
   .st-save{bottom:-20px}
   .st-chips{gap:6px}.st-chips .btn{padding:0 11px;min-height:48px;font-size:16px}
@@ -428,6 +430,28 @@ html.tk-open{overflow:hidden}
 }
 @media (max-width:360px){.st-act{gap:4px}.st-act .btn{padding:0 5px;font-size:15px}.st-act .pm{min-width:56px;font-size:30px}.st-act .q b{font-size:24px}.st-act .q.none b{font-size:15px}.st-act .more{min-width:44px}.live .head svg.logo{width:58px;height:35px}.live .head .acts{gap:6px}.st-tabs .btn{font-size:14px}}
 @media (max-height:480px){#stock{display:block;overflow-y:auto}#st-body{overflow:visible}#st-undo{position:sticky;min-height:60px;padding-block:2px}.st-save{bottom:0}}
+/* ==6 TASKS== */
+.ts-new{width:100%;min-height:64px;font-size:20px;font-weight:700}
+.ts-row .st-tag{--c:#c9c2c4}.ts-row .st-tag.s-low{--c:var(--yellow)}
+.ts-row .who{min-width:150px;max-width:190px;border-style:dashed;overflow-wrap:anywhere;line-height:1.2}
+.ts-row .who.has{border-style:solid;border-color:#fff;font-size:19px}
+.ts-row .do{min-width:110px}
+.ts-row.done{border-inline-start-color:var(--green);background:none}
+.ts-row.done h4{color:var(--dim);font-weight:600}
+.ts-row.done .do{background:none;color:#fff;font-weight:600;border-color:#6d6568}
+.ts-row.done .who{border-color:var(--line)}
+.st-form{display:grid;gap:10px;min-width:0}
+.st-pick{display:flex;flex-wrap:wrap;gap:8px}
+.st-pick .btn{min-height:56px;padding:0 16px;font-size:19px}
+.st-pick .btn[aria-pressed=true]{background:#fff;border-color:#fff;color:#0e0c0d}
+.st-dlg fieldset{min-width:0;margin:0;padding:0;border:0}
+.st-dlg legend{padding:0;margin-bottom:6px;font-size:18px;font-weight:600}
+@media (max-width:699px){.ts-new{min-height:56px}.ts-row .who{flex:1.3;min-width:0;max-width:none}.ts-row .do{flex:1;min-width:0}.st-pick .btn{padding:0 13px;font-size:18px}}
+/* ==/6== */
+/* ==7 CHECK== */
+/* ==/7== */
+/* ==8 DAY== */
+/* ==/8== */
 @media print{
   #stock,.st-dlg,#st-said,.st-open #app{display:none!important}
   .st-open{overflow:visible}
@@ -534,23 +558,23 @@ html.tk-open{overflow:hidden}
 <!-- ==5 STOCK== the body of the screen is built after the login and removed when it locks -->
 <section id="stock" aria-labelledby="st-h" hidden>
   <div class="strip" id="st-strip"><b id="st-who"></b><span id="st-link" role="status"></span></div>
-  <header class="st-head"><h2 id="st-h">מלאי<i></i><i></i><i></i></h2>
+  <header class="st-head"><h2 id="st-h">אחמ״ש<i></i><i></i><i></i></h2>
     <div class="st-ord" id="st-ord"><span class="num" id="st-new" role="status"></span><button type="button" class="btn" id="st-back">להזמנות</button></div>
     <button type="button" class="btn lock" id="st-lock">נעילה</button></header>
-  <nav class="st-tabs" id="st-tabs" aria-label="תצוגות המלאי"></nav>
+  <nav class="st-tabs" id="st-tabs" aria-label="מסכי האחמ״ש"></nav>
   <div id="st-off" role="alert" hidden><span class="num" id="st-offt"></span><button type="button" class="btn" id="st-again">לנסות שוב</button></div>
   <main id="st-body" tabindex="-1"></main>
   <div class="undo" id="st-undo" hidden><span id="st-undot"></span><button type="button" class="btn" id="st-undob">ביטול</button></div>
   <p class="sr" id="st-say" role="status" aria-live="polite"></p>
 </section>
 <dialog id="sl" class="st-dlg" aria-labelledby="sl-h">
-  <div class="ld-head"><h2 id="sl-h">כניסת אחמ״ש למלאי</h2><button type="button" class="btn" id="sl-x">סגירה</button></div>
+  <div class="ld-head"><h2 id="sl-h">כניסת אחמ״ש</h2><button type="button" class="btn" id="sl-x">סגירה</button></div>
   <form id="sl-f" autocomplete="off" novalidate>
     <label>שם<input class="st-in" id="sl-name" maxlength="20" autocomplete="off" aria-describedby="sl-err"></label>
     <label>קוד אחמ״ש, 6 ספרות<input class="st-in st-num" id="sl-code" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="sl-err" data-1p-ignore data-lpignore="true"></label>
     <p class="st-msg" id="sl-err" role="alert"></p>
     <button type="submit" class="btn main" id="sl-go">כניסה</button>
-    <p>השם נרשם ליד כל עדכון. המלאי ננעל לבד אחרי 15 דקות בלי שימוש.</p>
+    <p>כאן מנהלים את המשמרת ואת המלאי. השם נרשם ליד כל עדכון, והמסך ננעל לבד אחרי 15 דקות בלי שימוש.</p>
   </form>
 </dialog>
 <dialog id="sd" class="st-dlg" aria-labelledby="sd-h"><div class="ld-head"><h2 id="sd-h"></h2><button type="button" class="btn" id="sd-x">סגירה</button></div><div id="sd-b"></div></dialog>
@@ -1140,12 +1164,13 @@ const amount=(n,u)=>n+' '+u;
 const when=ms=>{const d=new Date(ms),t=B.time(ms);return d.toDateString()===new Date(B.now()).toDateString()?t:d.getDate()+'/'+(d.getMonth()+1)+' '+t};
 /* a number as typed: undefined = empty, null = not a number */
 const num=t=>{t=t.trim();if(!t)return undefined;return/^(\d{1,5}([.,]\d{1,2})?|[.,]\d{1,2})$/.test(t)?Number(t.replace(',','.')):null};
+const ENDED='הכניסה של האחמ״ש הסתיימה. צריך להקליד שוב את הקוד.';
 const BADNUM='צריך מספר, עד 2 ספרות אחרי הנקודה.';
 const btn=(text,fn,cls='',x={})=>el('button',{type:'button',class:'btn '+cls,onclick:fn,...x},text);
 const off=n=>n.getAttribute('aria-disabled')==='true',dis=(n,v)=>{if(off(n)!==!!v)n.setAttribute('aria-disabled',String(!!v))};
 
 /* S = the open stock: {m, items: Map as the server last said, ops: changes not yet confirmed, link, ...} */
-let S=null,view='stock',filter={cat:'',state:'',text:'',hidden:false},cat='flavor';
+let S=null,view='tasks',filter={cat:'',state:'',text:'',hidden:false},cat='flavor';
 let draft=new Map(),draftAt=0,lost=[]; /* a count that was typed, and names of changes that never arrived, outlive a lock */
 let amounts=new Map(),undo=null,undoT=0,seenAt=0,touched=-1e9,shown=null,nodes=new Map(),planT=0,refs={},dayS=null;
 
@@ -1176,18 +1201,40 @@ const pump=async(s,force)=>{if(s.busy)return s.busy;clearTimeout(s.opT);
     while(o=s.ops.find(o=>(force||o.due<=performance.now())&&s.ops.find(x=>x.id===o.id)===o)){
       const{id,rid}=o,c='qty'in o?{id,qty:o.qty}:o.out?{id,out:true}:{id,add:o.add};o.tried=true;
       let r=null,bad=null;try{r=await Live.setStock(s.m,{requestId:rid,kind:o.undo?'undo':'update',changes:[c]})}catch(e){bad=e}
-      if(bad&&bad.code==='auth'){s.busy=null;return S===s?lock('הכניסה למלאי הסתיימה. צריך להקליד שוב את קוד האחמ״ש.'):undefined}
+      if(bad&&bad.code==='auth'){s.busy=null;return S===s?lock(ENDED):undefined}
       if(bad&&bad.code!=='invalid'&&bad.code!=='notfound'){s.bad=true;break}
       s.ops.splice(s.ops.indexOf(o),1);s.bad=false;
       if(r)confirmed(s,r.items||[]);else if(S===s){if(undo&&undo.op===o)hideUndo();alert_('העדכון של '+s.items.get(id).name+' לא התקבל בשרת. כדאי לבדוק את הכמות.')}
       if(S===s)paint()}
     s.busy=null;if(S===s){plan(s);paint()}})()};
-const retry=()=>{if(S&&S.ops.length){S.bad=false;pump(S,true)}};
+const retry=()=>{if(S&&S.ops.length){S.bad=false;pump(S,true)}if(S&&S.jobs.length)work(S)};
+
+/* ---------- the shift tools: s.shift = {day, name, tasks, workers, check, handover, seq} as the server last said, or {missing:true} ----------
+   A one tap change is a job: {name: what it is about, call(m,requestId), apply(d): the same change on a copy of s.shift, done(answer)}.
+   Jobs go out one after the other, wait for the connection and keep their requestId. Dialogs use "sender" */
+const onShift=[]; /* functions (s, first) that run after every answer */
+const mayTake=(s,x)=>!(x.seq<s.seq); /* an answer that left before our change must not take it back */
+const shifted=(s,d)=>{if(!d.missing){if(!mayTake(s,d))return;s.seq=d.seq}const first=!s.shift||s.shift.missing;s.shift=d;s.calc=null;if(S===s){if(!d.missing)onShift.forEach(f=>f(s,first));paint()}};
+/* the answer of a write: whichever parts of s.shift it has */
+const fresh=(s,r)=>{if(r.items)confirmed(s,r.items);if(!s.shift||s.shift.missing||!mayTake(s,r))return;s.seq=r.seq;s.calc=null;for(const k in r)if(k in s.shift)s.shift[k]=r[k]};
+/* what the screen shows: with the jobs that are on their way. null = not loaded */
+const shiftNow=()=>{const s=S;if(!s||!s.shift||s.shift.missing)return null;if(!s.calc){s.calc=JSON.parse(JSON.stringify(s.shift));for(const j of s.jobs)if(j.apply)j.apply(s.calc)}return s.calc};
+const shiftNone=()=>!S||!S.shift?'טוען':S.shift.missing?'השרת עוד לא עודכן, ולכן המסך הזה עוד לא זמין. ההזמנות והמלאי עובדים כרגיל.':'';
+const send=job=>{const s=S;s.jobs.push(job={...job,rid:Live.id()});s.calc=null;if(!s.jobBad)work(s);paint();return job};
+const work=s=>{clearTimeout(s.jobT);return s.jobBusy=s.jobBusy||(async()=>{await null;let j;
+  while(j=s.jobs[0]){let r=null,bad=null;try{r=await j.call(s.m,j.rid)}catch(e){bad=e}
+    if(bad&&bad.code==='auth'){s.jobBusy=null;if(S===s)lock(ENDED);return}
+    if(bad&&!['invalid','notfound','changed','missing'].includes(bad.code)){s.jobBad=true;break}
+    s.jobs.shift();s.jobBad=false;s.calc=null;if(r)fresh(s,r);
+    if(S===s){if(!r)alert_('״'+j.name+'״: השינוי לא התקבל, כי משהו השתנה בינתיים.');else if(j.done)j.done(r);paint()}}
+  s.jobBusy=null;if(S===s){if(s.jobs.length)s.jobT=setTimeout(()=>work(s),B.cfg.retryMs);paint()}})()};
+/* the undo bar for a job. back = what "undo" does, or nothing */
+const offer=(text,back)=>{undo=back?{fn:back}:null;bar(text,!!back);clearTimeout(undoT);if(back)armUndo();else undoT=setTimeout(hideUndo,10000)};
 
 /* ---------- actions ---------- */
 /* in the lists the bar always keeps its place, so that "undo" never appears under a finger that taps */
 const bar=(t,can)=>{set($('st-undot'),t);$('st-undob').hidden=!can;if(can)$('st-undob').setAttribute('aria-label','ביטול, '+t);else $('st-undob').removeAttribute('aria-label');
-  $('st-undo').hidden=!t&&view!=='stock'&&view!=='prep';$('st-undo').classList.toggle('idle',!t)};
+  $('st-undo').hidden=!t&&!VIEW[view].bar;$('st-undo').classList.toggle('idle',!t)};
 const did=(id,op,before,after,text)=>{undo={id,op,before,after};bar(text,true);armUndo()};
 const armUndo=()=>{clearTimeout(undoT);undoT=setTimeout(()=>{if($('st-undob').matches(':focus-visible'))armUndo();else hideUndo()},B.cfg.stockUndoMs)};
 const hideUndo=()=>{clearTimeout(undoT);undo=null;bar('')};
@@ -1203,7 +1250,7 @@ const put=(id,q)=>{const i=get(id);if(!i||i.qty===q)return;const o=push(id,q===0
   did(id,o,i.qty,q,i.name+': '+(q===0?'סומן נגמר':q==null?'סומן כלא נספר':'עודכן ל־'+amount(q,i.unit)));paint()};
 const arrive=(id,n)=>{const i=get(id);if(!i||!n)return;const o=push(id,{add:n});amounts.delete(id);
   did(id,o,i.qty,r2(Math.min(big,(i.qty||0)+n)),i.name+': '+(made(i.cat)?'הוכנו ':'התקבלו ')+amount(n,i.unit));paint()};
-$('st-undob').addEventListener('click',()=>{const u=undo;if(!u||!S)return;const i=get(u.id);
+$('st-undob').addEventListener('click',()=>{const u=undo;if(!u||!S)return;if(u.fn){hideUndo();u.fn();$('st-body').focus({preventScroll:true});return}const i=get(u.id);
   if(S.ops.includes(u.op)&&!u.op.tried){S.ops.splice(S.ops.indexOf(u.op),1);plan(S);hideUndo()}
   else if(!i||i.qty!==u.after){alert_('הכמות השתנתה בינתיים, ולכן אין ביטול. אפשר לתקן אותה ברשימה.');return}
   else{push(u.id,{qty:u.before,undo:u.op.add>0});hideUndo()} /* undone work leaves the day's "prepared" too */
@@ -1224,6 +1271,7 @@ const arrange=(now,own)=>{clearTimeout(planT);if(!S||!refs.list||!VIEW[view].key
   else if(j!==shown){const left=now?0:B.cfg.settleMs-(held?0:performance.now()-touched);if(left<=0)slide(keys);else planT=setTimeout(()=>{arrange();paintList()},left+20)}};
 const paintList=()=>{for(const[k,n]of nodes)n.paint(k)};
 const head=(k,title,note)=>({box:el('h3',null,title,' ',el('span',{class:'num'},'')),paint(){set(this.box.lastChild,note(k))}});
+const many=k=>{const a=shown===null?[]:shown.split('|'),at=a.indexOf(k);let n=0;while(a[at+1+n]&&a[at+1+n][0]==='i')n++;return n?'('+n+')':''};
 const secKeys=(name,a)=>a.length?['h:'+name,...a.map(i=>'i:'+i.id)]:[];
 const touch=()=>{touched=performance.now();seenAt=Date.now()};
 ['pointerdown','keydown','input','wheel','touchmove'].forEach(t=>{for(const n of['stock','sd'])$(n).addEventListener(t,touch,{passive:true})});
@@ -1260,11 +1308,11 @@ const stockRow=k=>{const id=k.slice(2),r={},name=get(id).name;let n;
     r.minus.setAttribute('aria-label','פחות '+amount(i.step,i.unit)+', '+name);r.plus.setAttribute('aria-label','עוד '+amount(i.step,i.unit)+', '+name);
     dis(r.minus,!i.qty);dis(r.out,i.state==='out')}}};
 const VIEW={};
-VIEW.stock={
+VIEW.stock={bar:true,
   keys(){const a=all().filter(i=>(filter.hidden||!i.hidden)&&pass(i)),low=[...a.filter(i=>i.state==='out'),...a.filter(i=>i.state==='low')];
     return[...secKeys('low',low),...CATS.flatMap(([c])=>secKeys(c,a.filter(i=>i.cat===c&&!low.includes(i))))]},
   make(k){if(k[0]==='i')return stockRow(k);const c=k.slice(2);
-    return head(k,c==='low'?'צריך טיפול':CATS.find(x=>x[0]===c)[1],()=>{const a=shown===null?[]:shown.split('|'),at=a.indexOf(k);let n=0;while(a[at+1+n]&&a[at+1+n][0]==='i')n++;return n?'('+n+')':''})},
+    return head(k,c==='low'?'צריך טיפול':CATS.find(x=>x[0]===c)[1],()=>many(k))},
   open(b){refs.cnt={};refs.chips={};
     b.append(el('div',{class:'st-top'},
       el('div',{class:'st-cnt',role:'group','aria-label':'סינון לפי מצב'},[['out','נגמר'],['low','נמוך'],['new','עוד לא נספר']].map(([s,t])=>{const n=el('b',{class:'num'});
@@ -1310,7 +1358,7 @@ const saveCount=async()=>{const s=S;if(!s||s.counting||!draft.size)return;const 
   s.counting=false;
   if(r){s.countReq=null;confirmed(s,r.items);for(const[id,d]of sent)if(draft.get(id)&&draft.get(id).text===d.text)draft.delete(id);hideUndo()}
   if(S!==s)return;
-  if(bad&&bad.code==='auth')return lock('הכניסה למלאי הסתיימה. הספירה נשמרה כטיוטה עד הכניסה הבאה.');
+  if(bad&&bad.code==='auth')return lock('הכניסה של האחמ״ש הסתיימה. הספירה נשמרה כטיוטה עד הכניסה הבאה.');
   paint();
   say(r?(sent.length===1?'נשמר פריט אחד.':'נשמרו '+sent.length+' פריטים.'):bad.code==='offline'?'אין חיבור. הספירה לא נשמרה, והיא נשארת כאן. כדאי לנסות שוב.':'יש תקלה. הספירה לא נשמרה, והיא נשארת כאן. כדאי לנסות שוב.',!!r)};
 
@@ -1331,7 +1379,7 @@ const prepRow=k=>{const id=k.slice(2),r={},i0=get(id),verb=made(i0.cat)?'הוכ�
     r.dem.hidden=done||!(i.demand>0);set(r.dem,i.demand>0?'הזמנות ממתינות צריכות '+amount(i.demand,i.unit):'');
     r.wait.hidden=!ops;r.wait.classList.toggle('bad',!!S.bad);set(r.wait,!ops?'':S.bad?'עוד לא נשמר':'שומר');
     if(!amounts.has(id)&&document.activeElement!==r.inp)r.inp.value=String(i.need)}}};
-VIEW.prep={
+VIEW.prep={bar:true,
   keys(){const t=todo();return Object.keys(GROUP).flatMap(g=>secKeys(g,t[g]))},
   make:k=>k[0]==='i'?prepRow(k):head(k,GROUP[k.slice(2)],()=>'('+todo()[k.slice(2)].length+')'),
   open(b){b.append(refs.list=el('div',{class:'st-list'}),refs.none=el('p',{class:'st-none'}),
@@ -1359,12 +1407,12 @@ const loadDay=async(quietly)=>{const s=S,d=dayS;if(!d)return;const day=d.day;d.n
   if(!quietly){refs.list.replaceChildren(el('p',{class:'st-none',role:'status'},'טוען'))}
   let r=null,bad=null;try{r=await Live.stockDay(s.m,day)}catch(e){bad=e}
   if(S!==s||view!=='day'||d!==dayS||no!==d.no)return;
-  if(bad){if(bad.code==='auth')return lock('הכניסה למלאי הסתיימה. צריך להקליד שוב את קוד האחמ״ש.');
+  if(bad){if(bad.code==='auth')return lock(ENDED);
     if(quietly)return;return refs.list.replaceChildren(el('p',{class:'st-none',role:'alert'},bad.code==='offline'?'אין חיבור, והסיכום לא נטען.':'הסיכום לא נטען.'),el('div',{class:'st-end'},btn('לנסות שוב',()=>loadDay())))}
   if(!day)d.now=r.day;d.day=r.day;d.today=!!r.summary.order;if(!d.today&&r.day===d.now)d.now=shift(d.now,1); /* midnight passed */
   paintDay(r)};
 const box=(title,rows,none,x)=>el('section',{class:'st-box'},el('h3',null,title,x||null),rows.length?el('ul',null,rows.map(([a,b])=>el('li',{class:'num'},el('b',null,a),el('span',null,b)))):el('p',null,none));
-const paintDay=r=>{const m=r.summary,d=dayS,open=refs.log&&refs.log.open,top=$('st-body').scrollTop;refs.date.value=r.day;refs.date.max=d.now;refs.date.min=shift(d.now,-89);dis(refs.next,d.today);dis(refs.prev,r.day<=shift(d.now,-89));
+const paintDay=r=>{const m=r.summary,d=dayS;dayTop(refs.top,r.day,d.today);const open=refs.log&&refs.log.open,top=$('st-body').scrollTop;refs.date.value=r.day;refs.date.max=d.now;refs.date.min=shift(d.now,-89);dis(refs.next,d.today);dis(refs.prev,r.day<=shift(d.now,-89));
   const did=c=>m.prepared.filter(i=>made(i.cat)===c).map(i=>[i.name,amount(i.qty,i.unit)]),need=a=>a.map(i=>[i.name,'לפחות '+amount(i.need,i.unit)+', '+(i.soon?'עוד מעט ייגמר, ':'')+left(i)]);
   let copy=null;if(d.today&&m.order.length)copy=btn('העתקה',()=>copyList(m.order,copy));
   const log=el('details',{class:'st-box',ontoggle:()=>{if(log.open&&!log.children[1])log.append(el('ul',null,r.rows.map(x=>el('li',{class:'num'},el('span',null,B.time(x.at)+', '+x.by),el('b',null,x.name),el('span',{style:'flex-basis:100%'},(LOG[x.kind]||(()=>x.kind))(x))))),r.total>r.rows.length?el('p',null,'מוצגים '+r.rows.length+' העדכונים האחרונים מתוך '+r.total+'.'):'')}},el('summary',{class:'num'},'כל העדכונים ('+r.total+')'));refs.log=log;
@@ -1377,12 +1425,97 @@ const paintDay=r=>{const m=r.summary,d=dayS,open=refs.log&&refs.log.open,top=$('
   if(open)log.open=true;$('st-body').scrollTop=top};
 VIEW.day={open(b){dayS={day:null,today:true};const to=n=>()=>{if(!dayS.day||off(n<0?refs.prev:refs.next))return;dayS.day=shift(dayS.day,n);refs.date.value=dayS.day;loadDay()};
     b.append(el('div',{class:'st-days'},refs.prev=btn('יום קודם',to(-1)),refs.date=el('input',{class:'st-in',type:'date','aria-label':'יום',onchange:()=>{const v=refs.date.value;if(!v||!dayS.now||v>dayS.now||v<shift(dayS.now,-89)){if(dayS.day)refs.date.value=dayS.day;return}dayS.day=v;loadDay()}}),refs.next=btn('יום הבא',to(1))),
-      refs.list=el('div'));loadDay()},paint(){}};
+      refs.top=el('div'),refs.list=el('div'));loadDay()},paint(){}};
+
+/* ==8 DAY== the summary of the day, above the stock of the day. Called with its empty place each time a day was loaded, also by itself after a change */
+const dayTop=(place,day,today)=>{};
+/* ==/8== */
+
+/* ==6 TASKS== who does what. The preparations come from the server by themselves */
+const AREAS=[['cash','קופה'],['display','ויטרינה'],['crepes','קרפים'],['clean','ניקיון'],['other','אחר']];
+let who=''; /* filter: '' all, '-' nobody, '=name' */
+const tasks=()=>{const d=shiftNow();return d?d.tasks:[]},task=id=>tasks().find(t=>t.id===id)||null;
+const mine=t=>!who||(who==='-'?!t.worker:t.worker===who.slice(1));
+const names=()=>{const d=shiftNow();return d?[...new Set([...d.workers,...(d.name?[d.name]:[])])].sort((a,b)=>a.localeCompare(b,'he')):[]};
+const change=(t,o,apply)=>send({name:t.text,call:(m,rid)=>Live.setTask(m,{requestId:rid,id:t.id,...o}),apply:d=>{const x=d.tasks.find(x=>x.id===t.id);if(x)apply(x)}});
+const finish=(id,on,quiet)=>{const t=task(id);if(!t||t.done===on)return;
+  change(t,{action:on?'done':'undo'},x=>{x.done=on;x.undo=on});
+  if(quiet)set($('st-say'),t.text+', הפעולה בוטלה');else offer((on?'בוצע: ':'שוב פתוח: ')+t.text,()=>finish(id,!on,true))};
+const assign=(id,name,quiet)=>{const t=task(id),was=t&&t.worker;if(!t||was===name)return;
+  change(t,{action:'assign',worker:name},x=>{x.worker=name});
+  if(quiet)set($('st-say'),t.text+', הפעולה בוטלה');else offer(t.text+': '+(name||'בלי עובד'),()=>assign(id,was,true))};
+const taskRow=k=>{const id=k.slice(2),r={},prep=task(id).kind==='prep';let at=-1e9;
+  /* the button changes its meaning in place, so a double tap counts once */
+  const tap=()=>{const t=task(id);if(!t||performance.now()-at<600)return;at=performance.now();if(!t.done)return prep?askDone(id):finish(id,true);
+    if(!prep||t.need>0)return finish(id,false);
+    sheet(t.name,form(()=>{$('sd').close();finish(id,false,true)},el('p',null,'להחזיר את ההכנה למשימות הפתוחות? הכמות שנוספה תרד מהמלאי.'),el('div',{class:'st-two2'},el('button',{type:'submit',class:'btn main'},'כן, להחזיר'),btn('לא',()=>$('sd').close()))),null)};
+  const box=el('div',{class:'st-row ts-row','data-id':id,role:'group'},
+    el('div',null,el('h4',null,r.t=el('span'),r.tag=el('span',{class:'st-tag',hidden:true})),r.p=el('p',{class:'num',hidden:true}),r.wait=el('p',{class:'st-wait',hidden:true})),
+    el('div',{class:'st-act'},r.who=btn('',()=>askWho(id),'who'),r.go=btn('',tap,'do'),prep?null:r.more=btn('⋯',()=>askTask(task(id)),'more')));
+  return{box,paint(){const t=task(id);if(!t)return;const busy=S.jobs.some(j=>j.name===t.text);
+    box.className='st-row ts-row'+(t.done?' done':'');box.setAttribute('aria-label',t.text);set(r.t,t.text);
+    const tag=t.done?'בוצע':prep?STATE[t.state]:t.old?'מיום קודם':'';r.tag.hidden=!tag;set(r.tag,tag);r.tag.className='st-tag'+(t.done?' s-ok':prep?' s-'+t.state:' s-new');
+    r.p.hidden=!prep||t.done;if(prep&&!t.done)set(r.p,'לפחות '+amount(t.need,t.unit)+(t.qty>0?', '+left(t):''));
+    r.wait.hidden=!busy;r.wait.classList.toggle('bad',!!S.jobBad);set(r.wait,!busy?'':S.jobBad?'עוד לא נשמר':'שומר');
+    set(r.who,t.worker||(t.done?'בלי עובד':'שיוך לעובד'));r.who.classList.toggle('has',!!t.worker);r.who.setAttribute('aria-label',(t.worker?'עובד: '+t.worker:'שיוך לעובד')+', '+t.text);
+    set(r.go,t.done?'החזרה':'בוצע');r.go.hidden=t.done&&!t.undo;r.go.setAttribute('aria-label',(t.done?'החזרה לפתוחות, ':'בוצע, ')+t.text);
+    if(r.more)r.more.setAttribute('aria-label','עריכה, '+t.text)}}};
+VIEW.tasks={bar:true,shift:true,
+  badge:()=>tasks().filter(t=>!t.done).length,
+  keys(){const a=tasks().filter(mine),open=a.filter(t=>!t.done);
+    return[...AREAS.flatMap(([c])=>secKeys(c,open.filter(t=>t.area===c))),...secKeys('prep',open.filter(t=>t.kind==='prep')),...secKeys('done',a.filter(t=>t.done))]},
+  make(k){if(k[0]==='i')return taskRow(k);const c=k.slice(2);return head(k,c==='prep'?'הכנות מהמלאי':c==='done'?'בוצעו היום':AREAS.find(x=>x[0]===c)[1],()=>many(k))},
+  open(b){refs.chips=new Map();
+    b.append(el('div',{class:'st-top'},refs.add=btn('משימה חדשה',()=>askTask(null),'main ts-new'),refs.who=el('div',{class:'st-chips',role:'group','aria-label':'סינון לפי עובד'})),
+      refs.list=el('div',{class:'st-list'}),refs.none=el('p',{class:'st-none',role:'status'}))},
+  paint(){const a=tasks(),open=a.filter(t=>!t.done),on=[...new Set(a.filter(t=>t.worker).map(t=>t.worker))].sort((x,y)=>x.localeCompare(y,'he'));
+    if(who[0]==='='&&!on.includes(who.slice(1))){who='';arrange(true,true);paintList()}
+    const want=on.length?[['','הכול'],['-','בלי עובד'],...on.map(n=>['='+n,n])]:[];
+    for(const[k,n]of refs.chips)if(!want.some(w=>w[0]===k)){n.remove();refs.chips.delete(k)}
+    want.forEach(([k,t],i)=>{let n=refs.chips.get(k);if(!n){n=btn(t,()=>{who=k;arrange(true);paint()});n.append(el('b',{class:'num'}));refs.chips.set(k,n)}
+      if(refs.who.children[i]!==n)refs.who.insertBefore(n,refs.who.children[i]||null);
+      const c=open.filter(t=>!k||(k==='-'?!t.worker:t.worker===k.slice(1))).length;set(n.lastChild,c?String(c):'');n.lastChild.hidden=!c;n.setAttribute('aria-pressed',String(who===k))});
+    const no=shiftNone();refs.add.hidden=!!no;refs.who.hidden=!want.length;refs.none.hidden=!no&&!!nodes.size;set(refs.none,no||(who?'אין כאן משימות.':'אין משימות פתוחות. הכנות מהמלאי ייכנסו לכאן לבד.'))}};
+/* names to tap or to type. get() = the name, null = nobody, false = too short */
+const workerField=(label,value)=>{const f=field(label,value||'',{class:'st-in',inputmode:'text',maxlength:20,placeholder:'שם העובד'}),b=names().map(n=>btn(n,()=>{f.i.value=f.i.value===n?'':n;mark()}));
+  const mark=()=>b.forEach(n=>n.setAttribute('aria-pressed',String(n.textContent===f.i.value.trim())));f.i.addEventListener('input',mark);mark();
+  return{i:f.i,box:el('div',{class:'st-form'},f.box,b.length?el('div',{class:'st-pick',role:'group','aria-label':'עובדים אחרונים'},b):null),get:()=>{const v=f.i.value.trim();return!v?null:v.length<2?false:v}}};
+const SHORT='שם של עובד הוא 2 תווים לפחות.',GONE={notfound:'המשימה כבר לא קיימת.',missing:'השרת עוד לא עודכן, והמשימה לא נשמרה.'};
+const askWho=id=>{const t=task(id);if(!t)return;const pick=n=>{$('sd').close();assign(id,n)},f=field('שם אחר','',{class:'st-in',inputmode:'text',maxlength:20}),msg=el('p',{class:'st-msg',role:'alert'}),a=names();
+  sheet('מי עושה?',form(()=>{const v=f.i.value.trim();if(v.length<2){set(msg,SHORT);f.i.setAttribute('aria-invalid','true');return f.i.focus()}pick(v)},el('p',null,t.text),
+    a.length?el('div',{class:'st-pick',role:'group','aria-label':'עובדים אחרונים'},a.map(n=>btn(n,()=>pick(n),'',{'aria-pressed':String(n===t.worker)}))):null,
+    f.box,msg,el('button',{type:'submit',class:'btn main'},'שיוך'),t.worker?btn('בלי עובד',()=>pick(null)):null),a.length?null:f.i)};
+/* t = null: a new one */
+const askTask=t=>{if(!S||!shiftNow())return;const text=field('מה לעשות',t?t.text:'',{class:'st-in',inputmode:'text',maxlength:60}),w=workerField('מי עושה, לא חובה',t&&t.worker),msg=el('p',{class:'st-msg',role:'alert'});let area=t?t.area:'';
+  const ab=AREAS.map(([v,n])=>btn(n,()=>{area=v;mark()})),mark=()=>ab.forEach((n,i)=>n.setAttribute('aria-pressed',String(AREAS[i][0]===area)));mark();
+  const go=sender(msg,(m,rid,v)=>Live.setTask(m,{requestId:rid,...v}),null,{...GONE,limit:'יש כבר 100 משימות פתוחות. כדאי לסיים או למחוק חלק מהן.',invalid:'הטקסט או השם לא התקבלו. כדאי לכתוב אותם אחרת.'});
+  const ask=t&&el('div',{class:'ask',role:'group','aria-label':'מחיקה',hidden:true},el('p',null,'למחוק את המשימה?'),el('div',null,btn('כן, למחוק',()=>go({action:'delete',id:t.id}),'yes'),btn('לא',()=>{ask.hidden=true})));
+  sheet(t?'עריכת משימה':'משימה חדשה',form(()=>{const v=text.i.value.trim(),n=w.get();text.i.removeAttribute('aria-invalid');w.i.removeAttribute('aria-invalid');
+      if(v.length<2){set(msg,'צריך לכתוב מה לעשות, לפחות 2 תווים.');text.i.setAttribute('aria-invalid','true');return text.i.focus()}
+      if(!area){set(msg,'צריך לבחור אזור.');return ab[0].focus()}
+      if(n===false){set(msg,SHORT);w.i.setAttribute('aria-invalid','true');return w.i.focus()}
+      go(t?{action:'edit',id:t.id,text:v,area,worker:n}:{action:'add',text:v,area,worker:n})},
+    text.box,el('fieldset',null,el('legend',null,'אזור'),el('div',{class:'st-pick'},ab)),w.box,msg,el('button',{type:'submit',class:'btn main'},t?'שמירה':'הוספה'),
+    t?btn('מחיקה',()=>{ask.hidden=false;ask.scrollIntoView({block:'nearest'});ask.querySelectorAll('button')[1].focus()}):null,ask),text.i)};
+/* a preparation. seen = the quantity on the screen: another one by now means that somebody was faster, and nothing is added.
+   After an answer that got lost it stays as it was, so a second try never adds twice */
+const askDone=id=>{const t=task(id);if(!t)return;const f=field('כמה הוכן, '+t.unit,String(t.need)),msg=el('p',{class:'st-msg',role:'alert'}),now=el('p',{class:'num'});let seen=t.qty;
+  const go=sender(msg,async(m,rid,v)=>{const s=S;if(s&&s.ops.length)await pump(s,true);try{return await Live.setTask(m,{requestId:rid,...v})}catch(e){if(e.code==='changed'){const x=task(id);if(x)seen=x.qty}throw e}},
+    r=>{const x=(r.tasks||[]).find(x=>x.id===id);offer(t.name+': '+(!last.add?'בוצע, המלאי לא השתנה':x&&!x.done?'נוספו '+amount(last.add,t.unit)+' למלאי, עוד חסרים '+amount(x.need,t.unit):'בוצע, נוספו '+amount(last.add,t.unit)+' למלאי'),x&&x.undo?()=>finish(id,false,true):null)},
+    {...GONE,notfound:'ההכנה כבר לא נדרשת, והמלאי לא השתנה.',changed:'הכמות במלאי השתנתה בינתיים, ולכן לא נוסף דבר. כדאי לבדוק ואז ללחוץ שוב.'});
+  let last={};const run=v=>{last=v;go({action:'done',id,...v})};
+  const show=()=>{const x=task(id);set(now,x&&!x.done?'רשום במלאי '+amount(x.qty,x.unit)+', צריך להכין לפחות '+amount(x.need,x.unit)+'.':'ההכנה כבר סומנה, או שכבר אין בה צורך.')};
+  sheet(t.name,form(()=>{const n=num(f.i.value);if(!n){set(msg,BADNUM);f.i.setAttribute('aria-invalid','true');return f.i.focus()}f.i.removeAttribute('aria-invalid');run({add:n,seen})},
+    now,f.box,msg,el('button',{type:'submit',class:'btn main'},'בוצע ועדכון המלאי'),btn('בוצע בלי עדכון',()=>run({}))),f.i);sheetLive=show;show()};
+/* ==/6== */
+
+/* ==7 CHECK== the opening and closing lists: VIEW.check. The handover: VIEW.hand. A tab is on the screen when its VIEW is here */
+/* ==/7== */
 
 /* ---------- dialogs: one sheet, emptied when it closes ---------- */
-let opener=null;
+let opener=null,sheetLive=null; /* sheetLive: repaints what an open sheet shows */
 const sheet=(title,form,first)=>{opener=document.activeElement;set($('sd-h'),title);$('sd-b').replaceChildren(form);$('sd').showModal();if(first){first.focus();if(first.select)first.select()}B.quiet()};
-$('sd').addEventListener('close',()=>{$('sd-b').replaceChildren();set($('sd-h'),'');B.quiet();if(S&&!$('stock').hidden){if(opener&&opener.isConnected)opener.focus({preventScroll:true});else $('st-body').focus({preventScroll:true})}opener=null});
+$('sd').addEventListener('close',()=>{sheetLive=null;$('sd-b').replaceChildren();set($('sd-h'),'');B.quiet();if(S&&!$('stock').hidden){if(opener&&opener.isConnected)opener.focus({preventScroll:true});else $('st-body').focus({preventScroll:true})}opener=null});
 $('sd-x').addEventListener('click',()=>$('sd').close());
 $('sl-x').addEventListener('click',()=>$('sl').close());
 for(const d of[$('sd'),$('sl')]){let down=null;d.addEventListener('pointerdown',e=>{down=e.target});
@@ -1393,10 +1526,10 @@ const askQty=id=>{const i=get(id);if(!i)return;const f=field('כמה יש עכש
   sheet(i.name,form(()=>{const n=num(f.i.value);if(n==null){set(msg,BADNUM);f.i.setAttribute('aria-invalid','true');return f.i.focus()}$('sd').close();put(id,n)},f.box,msg,el('button',{type:'submit',class:'btn main'},'שמירה')),f.i)};
 const FAIL={offline:'אין חיבור. השינוי לא נשמר, כדאי לנסות שוב.',exists:'כבר יש פריט בשם הזה בקטגוריה.',limit:'יש כבר יותר מדי פריטים של הסניף.'};
 /* sends once at a time; the same values keep the same requestId, so a retry never counts twice */
-const sender=(msg,call,done)=>{let busy=false,req={};return async v=>{if(busy)return;const s=S,j=JSON.stringify(v);if(req.j!==j)req={j,rid:Live.id()};busy=true;set(msg,'');let r=null,bad=null;
+const sender=(msg,call,done,why={})=>{let busy=false,req={};return async v=>{if(busy)return;const s=S,j=JSON.stringify(v);if(req.j!==j)req={j,rid:Live.id()};busy=true;set(msg,'');let r=null,bad=null;
   try{r=await call(s.m,req.rid,v)}catch(e){bad=e}busy=false;if(S!==s)return;
-  if(r){confirmed(s,r.items||[r.item]);const open=msg.isConnected;if(open)$('sd').close();arrange(open,true);paint();return done&&done(r)}
-  if(bad.code==='auth')return lock('הכניסה למלאי הסתיימה. צריך להקליד שוב את קוד האחמ״ש.');set(msg,bad.code==='invalid'&&bad.field==='name'?'השם צריך להיות באורך 2 עד 40 תווים.':FAIL[bad.code]||'יש תקלה. השינוי לא נשמר, כדאי לנסות שוב.')}};
+  if(r){if(r.seq)fresh(s,r);else confirmed(s,r.items||[r.item]);const open=msg.isConnected;if(open)$('sd').close();arrange(open,true);paint();return done&&done(r)}
+  if(bad.code==='auth')return lock(ENDED);set(msg,why[bad.code]||(bad.code==='invalid'&&bad.field==='name'?'השם צריך להיות באורך 2 עד 40 תווים.':FAIL[bad.code]||'יש תקלה. השינוי לא נשמר, כדאי לנסות שוב.'))}};
 const askItem=id=>{const i=get(id);if(!i)return;const a=field('מינימום, '+i.unit,String(i.min)),b=field('קפיצה בפלוס ומינוס',String(i.step)),msg=el('p',{class:'st-msg',role:'alert'});
   const send=sender(msg,(m,rid,c)=>Live.setStock(m,{requestId:rid,kind:'update',changes:[{id,...c}]}));
   sheet(i.name,form(()=>{const m=num(a.i.value),s=num(b.i.value);a.i.removeAttribute('aria-invalid');b.i.removeAttribute('aria-invalid');
@@ -1416,23 +1549,25 @@ const askNew=()=>{const c=el('select',{class:'st-in'},CATS.map(([v,t])=>el('opti
     name.box,el('div',{class:'st-two2'},el('label',null,'קטגוריה',c),unit.box),el('datalist',{id:'sd-u'},['ק״ג','יח׳','ליטר','חבילה'].map(u=>el('option',{value:u}))),el('div',{class:'st-two2'},step.box,min.box),qty.box,msg,el('button',{type:'submit',class:'btn main'},'הוספה')),name.i)};
 
 /* ---------- the screen ---------- */
-const TABS=[['stock','מלאי'],['count','ספירת בוקר'],['prep','מה להכין'],['day','סיכום יום']],tab={};
-for(const[v,t]of TABS){$('st-tabs').append(tab[v]=btn(t,()=>go(v)));tab[v].append(el('b',{class:'num'}))}
+const TABS=[['משמרת',[['tasks','משימות'],['check','פתיחה וסגירה'],['hand','העברת משמרת'],['day','סיכום יום']]],['מלאי',[['stock','מלאי'],['count','ספירת בוקר'],['prep','מה להכין']]]],tab={};
+for(const[name,a]of TABS){const g=el('div',{class:'st-grp',role:'group','aria-label':name});for(const[v,t]of a)if(VIEW[v]){g.append(tab[v]=btn(t,()=>go(v)));tab[v].append(el('b',{class:'num'}))}
+  g.style.flexGrow=g.children.length;$('st-tabs').append(g)}
 const empty=()=>{clearTimeout(planT);if(dayS)clearTimeout(dayS.t);dayS=null;nodes.clear();wasAt.clear();held=skip=false;shown=null;refs={};$('st-body').replaceChildren()};
 const go=v=>{if(!S)return;empty();view=v;if(!undo)hideUndo();VIEW[v].open($('st-body'));$('st-body').scrollTop=0;paint();if(view!=='day')arrange(true);paint()};
 const LINK={live:['','מחובר'],poll:['poll','מתחבר מחדש'],offline:['offline','אין חיבור'],wait:['','מתחבר']};
 const orders=()=>{const n=B.waiting();$('st-ord').classList.toggle('has',n>0);set($('st-new'),n?n===1?'הזמנה חדשה אחת':n+' הזמנות חדשות':'אין הזמנות חדשות')};
-const paint=()=>{const s=S;if(!s||$('stock').hidden)return;const down=navigator.onLine===false?'offline':s.link||'wait';
+const paint=()=>{const s=S;if(!s||$('stock').hidden)return;const own=VIEW[view].shift,down=navigator.onLine===false||own&&s.shiftLink==='offline'?'offline':s.link||'wait';
   $('st-strip').className='strip '+LINK[down][0];set($('st-link'),LINK[down][1]);
-  if(VIEW[view].keys&&(s.loaded||s.items.size)){arrange();paintList()}
-  VIEW[view].paint();
+  if(VIEW[view].keys&&(own?shiftNow():s.loaded||s.items.size)){arrange();paintList()}
+  VIEW[view].paint();if(sheetLive)sheetLive();
+  for(const v in tab)if(VIEW[v].badge)set(tab[v].lastChild,String(VIEW[v].badge()||''));
   if(s.loaded){const t=todo(),n=t.make.length+t.order.length+t.soon.length;set(tab.prep.lastChild,n?String(n):'')}
   set(tab.count.lastChild,draft.size?String(draft.size):'');
   for(const v in tab)tab[v].setAttribute('aria-pressed',String(v===view));
-  const w=s.bad?s.ops.length:0,o=down==='offline';$('st-off').hidden=!o&&!w;
-  set($('st-offt'),o||w?[o?'אין חיבור.'+(s.loaded?' המלאי לא מעודכן, הוא נכון ל־'+B.time(s.fine)+'.':' המלאי עוד לא נטען.'):'',w?(w===1?'עדכון אחד עוד לא נשמר':w+' עדכונים עוד לא נשמרו')+', ננסה שוב לבד.':''].filter(Boolean).join(' '):'')};
+  const w=(s.bad?s.ops.length:0)+(s.jobBad?s.jobs.length:0),o=down==='offline';$('st-off').hidden=!o&&!w;
+  set($('st-offt'),o||w?[o?'אין חיבור.'+(own?shiftNow()?' המסך לא מעודכן, הוא נכון ל־'+B.time(s.fine)+'.':' המסך עוד לא נטען.':s.loaded?' המלאי לא מעודכן, הוא נכון ל־'+B.time(s.fine)+'.':' המלאי עוד לא נטען.'):'',w?(w===1?'עדכון אחד עוד לא נשמר':w+' עדכונים עוד לא נשמרו')+', ננסה שוב לבד.':''].filter(Boolean).join(' '):'')};
 $('st-again').addEventListener('click',()=>{retry();if(S)dispatchEvent(new Event('online'))});
-const linked=(s,l)=>{const was=s.link;s.link=l;if(l!=='offline'){s.fine=B.now();if(was==='offline'||s.bad)if(S===s)retry()}if(S===s)paint()};
+const linked=(s,l)=>{const was=s.link;s.link=l;if(l!=='offline'){s.fine=B.now();if(was==='offline'||s.bad||s.jobBad)if(S===s)retry()}if(S===s)paint()};
 addEventListener('online',()=>{if(S){paint();retry()}});addEventListener('offline',()=>{if(S){S.fine=B.now();paint()}});
 /* the last sign of life, for "true as of" */
 B.on('tick',()=>{const s=S;if(!s)return;if(s.link&&s.link!=='offline'&&navigator.onLine!==false)s.fine=B.now();check()});
@@ -1441,25 +1576,25 @@ const show=()=>{$('stock').hidden=false;$('app').inert=true;root.classList.add('
   set($('st-who'),$('who').textContent+', '+S.m.name);go(view);tab[view].focus({preventScroll:true});B.quiet()};
 const hide=()=>{if($('sd').open)$('sd').close();hideUndo();empty();amounts=new Map();$('st-paper').replaceChildren();set($('st-who'),'');set($('st-offt'),'');set($('st-say'),'');for(const v in tab)set(tab[v].lastChild,'');
   $('stock').hidden=true;$('app').inert=false;root.classList.remove('st-open')};
-const boss=()=>{const ok=B.mode==='live'&&!!B.branch&&B.branch.manager===true;$('boss').hidden=!ok;$('boss').classList.toggle('open',!!S);$('boss').setAttribute('aria-label',S?'אחמ״ש, המלאי פתוח':'אחמ״ש, כניסה למלאי')};
+const boss=()=>{const ok=B.mode==='live'&&!!B.branch&&B.branch.manager===true;$('boss').hidden=!ok;$('boss').classList.toggle('open',!!S);$('boss').setAttribute('aria-label',S?'אחמ״ש, המסך פתוח':'אחמ״ש, כניסה')};
 /* back to the orders locks too, because the tablet is shared: the stock opens again only with the code */
 $('st-back').addEventListener('click',()=>$('st-lock').click());
 let saidT=0;const said=t=>{clearTimeout(saidT);set($('st-said'),t);$('st-said').hidden=!t;if(t)saidT=setTimeout(()=>said(''),10000)};
 /* locks at once; what is still on its way gets one more try in the background */
-const lock=async(msg='')=>{const s=S;if(!s)return;S=null;const was=!$('stock').hidden;s.stop();clearTimeout(s.opT);clearTimeout(s.sureT);filter={cat:'',state:'',text:'',hidden:false};view='stock';hide();boss();said(B.mode==='live'?msg:'');
+const lock=async(msg='')=>{const s=S;if(!s)return;S=null;const was=!$('stock').hidden;s.stop();clearTimeout(s.opT);clearTimeout(s.sureT);filter={cat:'',state:'',text:'',hidden:false};view='tasks';hide();boss();said(B.mode==='live'?msg:'');
   if(was&&B.mode==='live'&&!$('boss').hidden){$('boss').focus({preventScroll:true});B.quiet()}
-  if(s.busy)await s.busy;if(s.ops.length)await pump(s,true);
-  if(s.ops.length&&s.branch===(B.session()||{}).branch){lost=lost.concat(s.ops.map(o=>s.items.get(o.id).name));said((s.ops.length===1?'עדכון אחד של האחמ״ש לא נשמר':s.ops.length+' עדכונים של האחמ״ש לא נשמרו')+'. הפרטים יופיעו בכניסה הבאה למלאי.')}
+  clearTimeout(s.jobT);if(s.busy)await s.busy;if(s.ops.length)await pump(s,true);if(s.jobBusy)await s.jobBusy;if(s.jobs.length)await work(s);
+  const n=s.ops.length+s.jobs.length;if(n&&s.branch===(B.session()||{}).branch){lost=lost.concat(s.ops.map(o=>s.items.get(o.id).name),s.jobs.map(j=>j.name));said((n===1?'עדכון אחד של האחמ״ש לא נשמר':n+' עדכונים של האחמ״ש לא נשמרו')+'. הפרטים יופיעו בכניסה הבאה.')}
   Live.stockLogout(s.m).catch(()=>{/* offline: it ends by itself on the server */})};
-$('st-lock').addEventListener('click',()=>{if(!S)return;const n=S.ops.length;if(!S.bad||!n)return lock();
+$('st-lock').addEventListener('click',()=>{if(!S)return;const n=S.ops.length+S.jobs.length;if(!(S.bad||S.jobBad)||!n)return lock();
   sheet('לנעול עכשיו?',form(()=>{},el('p',null,(n===1?'עדכון אחד עוד לא נשמר':n+' עדכונים עוד לא נשמרו')+' בשרת. אם אין חיבור גם עכשיו, הם יאבדו.'),el('div',{class:'st-two2'},btn('לנעול בכל זאת',()=>lock()),btn('להישאר',()=>$('sd').close(),'main'))),null)});
 /* the wall clock, so that a tablet that slept locks when it wakes */
 const check=()=>{const s=S;if(!s)return;const now=Date.now();if(now<seenAt)seenAt=now;
-  if(Live.now()>=s.m.expiresAt)lock('הכניסה למלאי הסתיימה. צריך להקליד שוב את קוד האחמ״ש.');
-  else if(now-seenAt>=B.cfg.idleMs)lock('המלאי ננעל אחרי 15 דקות בלי שימוש.')};
+  if(Live.now()>=s.m.expiresAt)lock(ENDED);
+  else if(now-seenAt>=B.cfg.idleMs)lock('מסך האחמ״ש ננעל אחרי 15 דקות בלי שימוש.')};
 document.addEventListener('visibilitychange',check);
 addEventListener('pagehide',()=>{lock()});
-addEventListener('beforeunload',e=>{if(S&&(S.ops.length||draft.size)){pump(S,true);e.preventDefault()}});
+addEventListener('beforeunload',e=>{if(S&&(S.ops.length||S.jobs.length||draft.size)){pump(S,true);e.preventDefault()}});
 
 /* ---------- login ---------- */
 let trying=0;
@@ -1479,11 +1614,12 @@ $('sl-f').addEventListener('submit',async e=>{e.preventDefault();if($('sl-go').g
     if(bad.code==='invalid')return slErr('השם צריך להיות באורך 2 עד 20 תווים, בלי סימנים מיוחדים.','sl-name');
     slErr(bad.code==='auth'?'קוד האחמ״ש לא נכון. כדאי לבדוק ולנסות שוב.':WHY[bad.code]||'יש תקלה בשרת. כדאי לנסות שוב בעוד רגע.','sl-code');return $('sl-code').select()}
   try{localStorage.setItem(NAME,m.name)}catch(x){}
-  const s=S={m,branch:ses.branch,items:new Map(),ops:[],mine:new Map(),link:'',fine:B.now(),busy:null,bad:false};
+  const s=S={m,branch:ses.branch,items:new Map(),ops:[],mine:new Map(),link:'',fine:B.now(),busy:null,bad:false,shift:null,seq:0,calc:null,jobs:[],jobBusy:null,jobBad:false,shiftLink:''};who='';
   if(Date.now()-draftAt>12*3600000)draft.clear();
   $('sl').close();boss();show();
-  s.stop=Live.watchStock(m,d=>{if(!d)return S===s&&lock('הכניסה למלאי הסתיימה. צריך להקליד שוב את קוד האחמ״ש.');snapshot(s,d)},l=>linked(s,l));
-  if(lost.length){const a=[...new Set(lost)];lost=[];sheet('עדכונים שלא נשמרו',form(()=>$('sd').close(),el('p',{class:'st-lost'},'בפעם הקודמת לא נשמרו עדכונים של: '+a.join(', ')+'. כדאי לבדוק את הכמויות.'),el('button',{type:'submit',class:'btn main'},'הבנתי')),null)}});
+  const a=Live.watchStock(m,d=>{if(!d)return S===s&&lock(ENDED);snapshot(s,d)},l=>linked(s,l)),b=Live.watchShift(m,d=>{if(!d)return S===s&&lock(ENDED);shifted(s,d)},l=>{const was=s.shiftLink;s.shiftLink=l;if(S===s){if(l!=='offline'&&was==='offline'&&s.jobs.length)work(s);paint()}});
+  s.stop=()=>{a();b()};
+  if(lost.length){const a=[...new Set(lost)];lost=[];sheet('עדכונים שלא נשמרו',form(()=>$('sd').close(),el('p',{class:'st-lost'},'בפעם הקודמת לא נשמרו עדכונים של: '+a.join(', ')+'. כדאי לבדוק אותם.'),el('button',{type:'submit',class:'btn main'},'הבנתי')),null)}});
 B.on('mode',()=>{if($('sl').open)$('sl').close();draft.clear();lost=[];lock();said('');boss()});
 B.on('change',()=>{boss();if(S&&!$('stock').hidden)orders()});
 }
