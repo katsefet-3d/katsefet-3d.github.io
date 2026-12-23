@@ -430,6 +430,55 @@ html:has(.s3-dlg[open]){overflow:hidden}
 @media(max-width:360px){.s3-bar dl{gap:12px}.s3-bar>div{column-gap:12px}.s3-bar dt{font-size:.75rem}.s3-bar dd{font-size:1.1rem}#s3-order{padding-inline:14px}.s3-bar>div{padding-inline:12px}.s3-cmp{column-gap:6px}.s3-slot{padding-inline:7px}}
 @media(min-width:1000px){#s3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);align-items:start}#s3>.panel{padding:20px}}
 /* opening screen. An open dialog sits above everything, so it stays unseen until the screen fades */
+/* live orders: the bar on top, the waiting time, the sending step and the tracking dialog */
+#od-bar{position:sticky;z-index:40;top:0;background:var(--ink);padding-top:env(safe-area-inset-top)}
+#od-bar button{width:100%;min-height:52px;border:0;background:none;color:#fff;padding:6px 16px;display:flex;align-items:center;justify-content:center;gap:4px 12px;line-height:1.3}
+#od-bar button:focus-visible{outline-color:#fff;outline-offset:-5px}
+#od-bar span{min-width:0}
+#od-bar i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c)}
+#od-bar u{flex:none;font-weight:600}
+html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
+#br-live{grid-column:1/-1}
+.od-eta{font-size:.95rem;line-height:1.4;font-weight:600}
+.od-eta:empty{display:none}
+.od-busy{display:inline-block;background:var(--warn-soft);color:#6f3c00;border-radius:99px;padding:1px 10px;margin-inline-end:7px;font-weight:700}
+#od-dlg .s3-foot .btn,#od-send{min-height:48px}
+#bk-f .s3-foot .od-main{flex-basis:100%;min-height:50px}
+.od-form{display:grid;gap:12px;margin-top:16px}
+.od-form label{display:block;font-weight:600;margin-bottom:5px}
+.od-form label small{font-size:.88rem;font-weight:400;color:var(--muted)}
+.od-form :is(input:not([type=checkbox]),textarea){font-size:1rem;min-height:48px}
+.od-form textarea{display:block;font-family:inherit;color:inherit;line-height:1.4;resize:vertical}
+.od-form [type=tel]{direction:ltr;text-align:right}
+.od-form .od-keep{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;font-weight:400;cursor:pointer}
+.od-keep input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
+.od-small{font-size:.88rem;line-height:1.45;color:var(--muted)}
+.od-pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.od-pick .btn{min-height:48px;padding-inline:14px;font-size:.92rem}
+.od-pick [aria-pressed=true]{background:var(--pink);border-color:var(--ink)}
+.od-no{display:block;text-align:center;font-size:4.4rem;line-height:1;font-weight:700;letter-spacing:-.02em}
+.od-who{text-wrap:balance;text-align:center;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.od-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 14px}
+.od-st li{position:relative;display:grid;justify-items:center;gap:7px;text-align:center;font-size:.95rem;line-height:1.25;color:var(--muted)}
+.od-st li+li::before{content:"";position:absolute;top:18px;inset-inline:calc(-50% + 25px) calc(50% + 25px);height:3px;border-radius:2px;background:var(--line)}
+.od-st li.on+li.on::before{background:var(--ink)}
+.od-st i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--line)}
+.od-st .on{color:var(--ink)}
+.od-st .on i{background:var(--c);box-shadow:none}
+.od-st [aria-current]{font-weight:700}
+.od-st [aria-current] i{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--ink)}
+.od-time{margin-top:12px;text-align:center;font-size:1.3rem;line-height:1.35;font-weight:700}
+.od-time small{display:block;font-size:1rem;font-weight:400;color:var(--muted)}
+.od-time.ready{background:var(--mint);border-radius:var(--r-m);padding:14px 12px;font-size:1.5rem}
+.od-time.ready small{color:var(--ink)}
+.od-more{border-top:1px solid var(--line);margin-top:14px}
+.od-more summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;cursor:pointer}
+.od-more summary::-webkit-details-marker{display:none}
+.od-more summary span:first-child::after{content:"";display:inline-block;width:8px;height:8px;margin-inline-start:9px;border:solid;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+.od-more[open] summary span:first-child::after{transform:translateY(1px) rotate(225deg)}
+.od-more li small{display:block;font-size:.88rem;line-height:1.4;color:var(--muted)}
+#od-msg:empty{display:none}
+#od-msg{font-weight:600;margin-top:10px;text-align:center}
 #sp{position:fixed;z-index:100;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;background:#0e0c0d;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .3s}
 #sp svg{display:block;width:min(64vw,300px);height:auto;overflow:visible}
 #sp p{margin:0;font-weight:600;font-size:1.05rem;line-height:1.3;text-align:center}
@@ -460,6 +509,7 @@ addEventListener('keydown',e=>{if(on){stop(e);leave(true)}},true);
 frame(()=>{seen=performance.now()});
 addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen+900-performance.now())))))})();
 </script>
+<div id="od-bar" hidden></div>
 <header class="brand"><div class="top">
   <h1><svg class="logo" viewBox="0 0 200 127" role="img" aria-label="קצפת">
     <path id="oval" fill="#0e0c0d" d="M200 63.500C200 109.800 173 127 100 127S0 109.800 0 63.500 27 0 100 0 200 17.200 200 63.500z"/>
@@ -473,8 +523,8 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     <circle cx="89" cy="91" r="6.300" fill="#fcb2ce"/><circle cx="111" cy="91" r="6.300" fill="#fcef31"/><circle cx="100" cy="103.500" r="6.300" fill="#a5d387"/>
   </svg></h1>  <p class="slogan">לונה פארק של טעמים <span class="en" lang="en">Luna Park of Flavors</span></p>
   <p class="kosher stamp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>כשר למהדרין</p>
-  <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span></div>
-  <p class="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p>
+  <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span><p class="od-eta" id="br-live" hidden></p></div>
+  <p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p>
 </div></header>
 <dialog class="s3-dlg br-dlg" id="br-dlg" aria-labelledby="br-h" aria-describedby="br-d">
   <h2 id="br-h" tabindex="-1">מאיזה סניף מזמינים?</h2>
@@ -625,6 +675,12 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     <div id="bk-b"></div>
     <div class="bk-foot"><p class="bk-msg" id="bk-msg" role="status"></p><div id="bk-f"></div></div>
   </dialog>
+  <dialog class="s3-dlg" id="od-dlg" aria-labelledby="od-h">
+    <h2 id="od-h" tabindex="-1"></h2>
+    <div id="od-b"></div>
+    <p id="od-msg" role="status"></p>
+    <div class="s3-foot"><button type="button" class="btn primary" id="od-new">הזמנה חדשה</button><button type="button" class="btn" id="od-x">חזרה לאתר</button></div>
+  </dialog>
   <dialog class="s3-dlg" id="sh-dlg" aria-labelledby="sh-h">
     <h2 id="sh-h" tabindex="-1">שיתוף ההרכבה</h2>
     <div class="sh-pic" id="sh-pic"></div>
@@ -638,6 +694,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="live.js"></script>
 <script>
 (()=>{'use strict';
 const G={};
@@ -1962,6 +2019,82 @@ const DEF={
 for(const id in DEF){const[f,box,o]=DEF[id];G.scenes[id]={contact:1.5,...o,mount:(c,b)=>apply(c,f(c,b),false),update:(c,b)=>apply(c,f(c,b),true),tick,box}}
 G.mountStage();
 })();
+/* live orders, only when live.js has a server. Two things live here: the state of the chosen branch, and the orders this device sent.
+   Without a server, or in a branch that is not connected, G.live says so and the page stays a demo */
+(()=>{
+const $=id=>document.getElementById(id),el=G.el,L=window.Live&&window.Live.on?window.Live:null,MIN=6e4,HOUR=36e5;
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){/* no storage: the page works, a reload forgets */}return null};
+const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),clock=ms=>fmt.format(new Date(ms)),mins=n=>n<=1?'כדקה':n===2?'כשתי דקות':'כ־'+n+' דקות',now=()=>L.now();
+const LV=G.live={server:L,store,info:null,on:()=>!!LV.info,eta:()=>L?paintEta(el('p',{class:'od-eta'})):null};
+/* the branch: info = {state, estimate...} or null when it is not connected, or not known yet */
+let stop=null,key='';
+LV.shut=()=>{if(!LV.info)return'';const s=G.branchStatus(G.getBranch(),new Date(now()));
+  return s.open===false?`הסניף סגור עכשיו${s.text?', '+s.text:''}. אפשר להרכיב כבר עכשיו, ולשלוח את ההזמנה כשהסניף פתוח.`:LV.info.state==='closed'?'הסניף לא מקבל כרגע הזמנות מהאתר. אפשר להשאיר את הסל פתוח ולנסות שוב מאוחר יותר.':''};
+const paintEta=n=>{const i=LV.info;n.replaceChildren(...(!i||LV.shut()?[]:[i.state==='busy'&&el('span',{class:'od-busy'},'עמוס עכשיו'),'מוכן בעוד '+mins(i.estimate)].filter(Boolean)));return n};
+const demo=$('demo').textContent;
+const news=()=>{const i=LV.info,k=JSON.stringify([i,LV.shut()]);if(k===key)return;key=k;document.querySelectorAll('.od-eta:not(#br-live)').forEach(paintEta);
+  const h=$('br-live');h.hidden=!i;if(i)LV.shut()?h.textContent=LV.shut().split('. ')[0]+'.':paintEta(h);if(i&&G.branchStatus(G.getBranch(),new Date(now())).open===false)h.textContent='שליחת הזמנות מהאתר אפשרית כשהסניף פתוח.';
+  $('demo').textContent=i?'הזמנה מהסל נשלחת לסניף, והתשלום באיסוף. זמינות ומכירות להמחשה בלבד.':demo;G.emit('live')};
+const put=i=>{LV.info=i&&{state:i.state,estimate:i.estimate};news()},watch=id=>{if(stop)stop();const end=stop=L.watchBranch(id,i=>{put(i);if(!i)end()})};
+/* what a send found out. The watch starts over, because it tells only what is new to it */
+LV.set=i=>{const was=JSON.stringify(LV.info);put(i);if(JSON.stringify(LV.info)!==was)watch(G.getBranch().id)};
+if(L)G.on('branch',({branch})=>{put(null);watch(branch.id)});
+/* the orders: {t: token, n: number, b: branch, at, st: status, end} are kept on the device, o is the last answer of the server */
+const A=[],dlg=$('od-dlg'),bar=$('od-bar'),STEP=[['new','התקבלה','#fcef31'],['prep','בהכנה','#fcb2ce'],['ready','מוכנה לאיסוף','#a5d387']],over=a=>a.st==='done'||a.st==='cancelled',left=o=>Math.ceil((o.pickupAt-now())/MIN);
+let cur=null,back=null,drawn='',first=true;const gone=new Set();
+const save=()=>{const mine=new Set(A.map(a=>a.t)),rest=(store('kz-orders')||[]).filter(a=>a&&a.t&&!mine.has(a.t)&&!gone.has(a.t)),all=[...rest,...A.map(({t,n,b,at,st,end})=>({t,n,b,at,st,end}))];store('kz-orders',all.length?all:null)};
+const where=a=>{const b=G.BRANCHES.find(x=>x.id===a.b);return b?'סניף '+b.name+', '+b.address:''};
+const say=(a,m)=>{if(dlg.open){$('od-msg').className=cur===a?'sr':'';$('od-msg').textContent=(cur===a?'':'הזמנה '+a.n+': ')+m}else G.toast('הזמנה '+a.n+': '+m,9000)};
+const late=o=>`ההזמנה מתעכבת ב${mins(o.delayMinutes)}, השעה החדשה ${clock(o.pickupAt)}.`;
+const got=(a,o)=>{const p=a.o;if(!o){drop(a);if(cur===a)dlg.close();G.toast('הזמנה '+a.n+' לא נמצאה יותר בסניף.',6000);return paint()}
+  a.o=o;a.n=o.number;a.st=o.status;if(!over(a)){a.end=0;a.ack=false}else if(!a.end)a.end=now();save();
+  if(p&&p.status!==o.status){if(o.status==='ready'){try{if(navigator.vibrate&&!G.reduced()&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate([90,70,90])}catch(e){/* only a nicety */}}
+    say(a,{new:'ההזמנה חזרה לתור.',prep:'התחילו להכין את ההזמנה.',ready:'ההזמנה מוכנה, אפשר לבוא לאסוף.',done:'נאספה. תודה ובתיאבון.',cancelled:'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף.'}[o.status])}
+  else if(p&&p.pickupAt!==o.pickupAt&&(a.st==='new'||a.st==='prep'))say(a,o.delayMinutes>0&&o.pickupAt>p.pickupAt?late(o):'השעה המשוערת עודכנה ל־'+clock(o.pickupAt)+'.');
+  else if(cur===a&&dlg.open&&!p)$('od-msg').textContent='';
+  paint();
+  /* back after a reload with an order on its way: show it, unless the customer already went on */
+  if(first&&!over(a)&&$('br-dlg').open&&!document.querySelector('.s3-dlg[open]:not(#br-dlg)')){first=false;LV.show(a.t)}};
+const drop=a=>{if(a.stop)a.stop();gone.add(a.t);const i=A.indexOf(a);if(i>=0)A.splice(i,1);save()};
+const follow=a=>{A.push(a);a.stop=L.watchOrder(a.t,o=>got(a,o),k=>{a.link=k;paint()});return a};
+LV.add=(r,b)=>{first=false;const a=A.find(x=>x.t===r.token)||follow({t:r.token,n:r.number,b,at:now(),st:r.status,end:0});save();paint();return a};
+LV.show=t=>{const a=A.find(x=>x.t===t);if(!a)return;first=false;cur=a;drawn='';$('od-msg').textContent='';if(!dlg.open){back=document.activeElement;dlg.showModal();dlg.scrollTop=0}paint();$('od-h').focus({preventScroll:true})};
+const timing=a=>{const o=a.o,n=o?left(o):0,L2=(c,t,s)=>el('p',{class:'od-time'+c},t,s&&el('small',null,s));
+  return a.st==='ready'?L2(' ready','ההזמנה מוכנה, אפשר לאסוף',where(a)):a.st==='done'?L2('','תודה ובתיאבון','ההזמנה נאספה.'):a.st==='cancelled'?el('p',{class:'s3-note'},'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף. לא היה חיוב באתר.')
+    :!o?L2('','טוענים את פרטי ההזמנה'):now()>o.pickupAt?L2('','עוד רגע, ההזמנה מתעכבת קצת','השעה המשוערת הייתה '+clock(o.pickupAt)):L2('','מוכנה בערך ב־'+clock(o.pickupAt),'בעוד '+mins(n))};
+const lines=o=>el('details',{class:'od-more'},el('summary',null,el('span',null,'פרטי ההזמנה'),el('span',{class:'num'},G.ils(o.total))),el('ul',{class:'s3-lines'},o.items.map(i=>el('li',null,el('span',null,i.name+(i.qty>1?' × '+i.qty:''),el('small',null,[i.size,...i.flavors,...i.toppings,...i.extras,i.note].filter(Boolean).join(', '))),el('span',{class:'num'},G.ils(i.qty*i.price))))),o.note&&el('p',{class:'od-small'},'הערה: '+o.note));
+const CHECK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>';
+const steps=a=>{const at=STEP.findIndex(s=>s[0]===a.st);return el('ol',{class:'od-st','aria-label':'מצב ההזמנה'},STEP.map(([,t,c],k)=>{const i=el('i',{style:'--c:'+c});if(k<=at)i.innerHTML=k<at||a.st==='ready'?CHECK:'';return el('li',{class:k<=at&&'on','aria-current':k===at&&'step'},i,el('span',null,t,k<at&&el('span',{class:'sr'},', הושלם')))}))};
+const paint=()=>{const live=A.filter(a=>!over(a)||(a.st==='cancelled'&&!a.ack)),rank=['ready','cancelled','prep','new'],top=live.slice().sort((a,b)=>rank.indexOf(a.st)-rank.indexOf(b.st)||a.at-b.at)[0];bar.hidden=!top;
+  if(top){const s=STEP.find(s=>s[0]===top.st),o=top.o,t='הזמנה '+top.n+' '+(s?s[1]:'בוטלה')+(o&&(top.st==='new'||top.st==='prep')?now()>o.pickupAt?', עוד רגע':', בעוד '+mins(left(o)):'')+(live.length>1?live.length===2?', ועוד הזמנה':', ועוד '+(live.length-1)+' הזמנות':'');
+    let b=bar.firstChild;if(!b)bar.append(b=el('button',{type:'button','aria-haspopup':'dialog'},el('i'),el('span',{class:'num'}),el('u',null,'למעקב')));b.onclick=()=>LV.show(top.t);b.firstChild.style.setProperty('--c',s?s[2]:'#fff');if(b.children[1].textContent!==t)b.children[1].textContent=t}
+  if(!cur||!dlg.open)return;const a=cur,o=a.o,past=o&&now()>o.pickupAt,k=JSON.stringify([a.t,a.st,o,o&&left(o),past,a.link==='offline',A.map(x=>[x.n,x.st])]);if(k===drawn)return;drawn=k;
+  const f=document.activeElement,held=$('od-b').contains(f)&&(f.dataset.t||'more'),open=$('od-b').querySelector('details[open]');$('od-h').textContent=a.st==='cancelled'?'ההזמנה בוטלה':a.st==='done'?'ההזמנה נאספה':'ההזמנה אצל הסניף';
+  $('od-b').replaceChildren(...[A.length>1&&el('div',{class:'od-pick',role:'group','aria-label':'ההזמנות שלך'},A.map(x=>el('button',{type:'button',class:'btn','data-t':x.t,'aria-pressed':String(x===a),onclick(){cur=x;$('od-msg').textContent='';paint()}},'הזמנה '+x.n+(over(x)?x.st==='done'?', נאספה':', בוטלה':'')))),
+    el('p',{class:'od-who'},'מספר הזמנה',el('b',{class:'od-no num',style:'color:var(--ink)'},a.n),[o&&o.name,a.st!=='ready'&&where(a)].filter(Boolean).join(', ')),!over(a)&&steps(a),timing(a),
+    o&&o.delayMinutes>0&&!past&&(a.st==='new'||a.st==='prep')&&el('p',{class:'s3-note'},late(o)),a.link==='offline'&&el('p',{class:'s3-note'},'אין חיבור כרגע. זה המצב האחרון שידוע, והוא יתעדכן לבד כשהחיבור יחזור.'),
+    o&&lines(o),o&&!over(a)&&el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'+(o.items.some(i=>/להמחשה/.test(i.note||''))?' המחיר הסופי של מוצר במחיר להמחשה ייקבע בסניף.':''))].filter(Boolean));
+  if(open)$('od-b').querySelectorAll('details').forEach(d=>{d.open=true});
+  $('od-new').hidden=!over(a);$('od-x').classList.toggle('primary',!over(a));if(held)($('od-b').querySelector(held==='more'?'summary':`[data-t="${held}"]`)||$('od-h')).focus({preventScroll:true})};
+$('od-x').onclick=()=>dlg.close();
+$('od-new').onclick=()=>{back=null;dlg.close();if(!$('br-dlg').open){document.querySelector('.pk').scrollIntoView({block:'start',behavior:G.reduced()?'auto':'smooth'});document.querySelector('.pk [aria-pressed=true]').focus({preventScroll:true})}};
+dlg.addEventListener('close',()=>{if(dlg.open)return;const a=cur,f=back;cur=back=null;if(a&&over(a))a.ack=true;paint();if(f)(f.isConnected&&f.offsetParent?f:$('br-dlg').open?$('br-h'):bar.hidden?$('bk-open'):bar.firstChild).focus({preventScroll:true})});
+dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()});
+if(!L)return;
+const known=L=>(Array.isArray(L)?L:[]).filter(a=>a&&typeof a.t==='string'&&!gone.has(a.t)&&!A.some(x=>x.t===a.t)&&a.at>Date.now()-12*HOUR&&!(a.end&&(a.st==='done'||a.end<Date.now()-HOUR)));
+known(store('kz-orders')).forEach(a=>follow({...a}));save();paint();
+addEventListener('storage',e=>{if(e.key==='kz-orders')known(store('kz-orders')).forEach(a=>follow({...a}))});
+setInterval(()=>{news();if(A.length)paint()},1e4);
+/* one order that was begun: {id, b, sent, sig, i: builds, x: extras}. The id stays for every retry. Once sent, a copy without personal details waits on the device,
+   so that a reload in the middle can ask the server whether it arrived. That question is the same id with an empty order: the server gives back the first one, or refuses */
+LV.draft=null;
+LV.begin=d=>{LV.draft=d;d.sent=true;store('kz-draft',{id:d.id,b:d.b,at:Date.now(),i:d.i,x:d.x})};
+LV.end=()=>{LV.draft=null;store('kz-draft',null)};
+LV.arrived=async d=>{try{return await L.send({branch:d.b,name:'',phone:'',items:[],requestId:d.id})}catch(e){if(['invalid','closed','notfound'].includes(e.code))return null;throw e}};
+LV.resume=restore=>{const d=store('kz-draft');if(!d)return;if(!d.id||!(d.at>Date.now()-2*HOUR))return store('kz-draft',null);LV.draft={...d,sent:true};
+  const go=async()=>{if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;let r;try{r=await LV.arrived(d)}catch(e){return void setTimeout(go,8000)}
+    if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;if(r){LV.end();LV.add(r,d.b);LV.show(r.token)}else{LV.end();LV.draft={id:d.id,b:d.b,sent:false};restore(d)}};go()};
+})();
 (()=>{
 const $=id=>document.getElementById(id),el=G.el;
 /* score, one method for every product
@@ -2205,14 +2338,14 @@ const REAL=G.priceNote({real:true}),DEMO=G.priceNote({}),MIN=5000,under=x=>x<MIN
 /* a toast is hidden behind an open dialog: point at the note that says why, and let it be read out */
 const look=id=>{$(id).scrollIntoView({block:'nearest'});$(id).focus({preventScroll:true})};
 const creamLines=(p,c,t)=>{const x=G.creamPrice(p),f=k=>t.lines.filter(l=>l.free===k),L=[x===0?el('li',null,el('span',null,'קצפת חינם: '+(c.cream?'כן':'לא'))):x&&(c.cream?line(f('cream')[0]):el('li',null,el('span',null,'קצפת: לא'))),f('medal').map(l=>line(l))].flat().filter(Boolean);return L.length?[el('h3',null,x===0?'חינם מקצפת':x?'קצפת ווופל קטן':'וופל קטן'),el('ul',null,L)]:[]};
-const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),need=lacks(c),low=under(t.price),b=G.getBranch(),st=G.branchStatus(b);
+const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),need=lacks(c),low=under(t.price),b=G.getBranch(),st=G.branchStatus(b),live=G.live.on();
   $('s3-dh').textContent='סיכום ההזמנה';
   const back=el('button',{type:'button',class:'btn'+(need.length?' primary':''),onclick(){if(need.length)after=G.flavorGroup(c)?toShelf:show;dlg.close()}},need.length?'להשלים את הבחירה':'חזרה ל'+R.the.slice(1));
-  const inB=items.length,ok=!need.length&&el('button',{type:'button',class:'btn'+(inB||low?'':' primary'),'aria-disabled':low&&'true','aria-describedby':low&&'s3-low',onclick(){if(low)look('s3-low');else confirmed()}},inB?'הזמן בוולט רק את '+mf('זה','זו'):'הזמן בוולט');
-  const join=!need.length&&el('button',{type:'button',class:'btn'+(inB||low?' primary':''),onclick(){after=()=>add.focus({preventScroll:true});dlg.close();add.click()}},'הוסף להזמנה');
+  const inB=items.length,ok=!need.length&&el('button',{type:'button',class:'btn'+(inB||low||live?'':' primary'),'aria-disabled':low&&'true','aria-describedby':low&&'s3-low',onclick(){if(low)look('s3-low');else confirmed()}},inB?'הזמן בוולט רק את '+mf('זה','זו'):'הזמן בוולט');
+  const join=!need.length&&el('button',{type:'button',class:'btn'+(inB||low||live?' primary':''),onclick(){after=()=>add.focus({preventScroll:true});dlg.close();add.click()}},'הוסף להזמנה');
   const seal=document.querySelector('.kosher').cloneNode(true);seal.className='kosher';
   const why=el('p',{class:'s3-note sh-why',role:'status'}),share=el('button',{type:'button',class:'btn sh-btn','aria-haspopup':'dialog','aria-label':'שתף תמונה של ההרכבה','aria-disabled':unready(c)&&'true',onclick(){why.textContent=unready(c);if(!why.textContent)openShare(share)}},$('sh-open').querySelector('svg').cloneNode(true),'שתף');
-  db.replaceChildren(...[seal,el('div',{class:'s3-br'},el('b',null,'סניף '+b.name),el('span',{class:'br-st'+(st.open?'':st.open===null?' unk':' shut')},el('strong',null,st.label),el('span',null,st.text)),el('span',{class:'br-k'},'שעות לפי אתר קצפת'),el('span',{class:'br-k'},'כשרות הסניף: '+b.kosher)),
+  db.replaceChildren(...[seal,el('div',{class:'s3-br'},el('b',null,'סניף '+b.name),el('span',{class:'br-st'+(st.open?'':st.open===null?' unk':' shut')},el('strong',null,st.label),el('span',null,st.text)),el('span',{class:'br-k'},'שעות לפי אתר קצפת'),el('span',{class:'br-k'},'כשרות הסניף: '+b.kosher),live&&G.live.eta()),
     el('div',{class:'s3-prod'},el('b',null,p.he),el('span',{class:'en',lang:'en'},p.en),share),why,
     inB>0&&el('p',{class:'muted'},`בסל יש כבר ${inBag()}. הסיכום כאן הוא רק של ${R.the} ${mf('הזה','הזאת')}.`),
     need.length&&el('p',{class:'s3-note'},'עוד אי אפשר להזמין. '+need.join(' ')),
@@ -2220,7 +2353,7 @@ const summary=()=>{const c=G.getBuild(),p=R.p,t=G.calcBuild(c),need=lacks(c),low
     el('div',{class:'s3-lines'},sections(c,t.lines.filter(l=>!l.free)),
       creamLines(p,c,t)),
     el('p',{class:'s3-tot'},el('span',null,'מחיר סופי'),el('span',{class:'num'},G.ils(t.price))),
-    el('p',{class:'ill'},G.priceNote(p)+(p.real?'. משקל, קלוריות ואלרגנים להמחשה':'')),low&&el('p',{class:'s3-note',id:'s3-low',tabindex:'-1'},low),el('p',{class:'muted'},'זו חנות להדגמה. לא יתבצע חיוב.'),el('div',{class:'s3-foot'},inB||low?[join,ok]:[ok,join],back)].filter(Boolean))};
+    el('p',{class:'ill'},G.priceNote(p)+(p.real?'. משקל, קלוריות ואלרגנים להמחשה':'')),low&&el('p',{class:'s3-note',id:'s3-low',tabindex:'-1'},low),el('p',{class:'muted'},live?'כדי לשלוח הזמנה לסניף מוסיפים אותה לסל. ״הזמן בוולט״ הוא הדגמה, ולא יתבצע בו חיוב.':'זו חנות להדגמה. לא יתבצע חיוב.'),el('div',{class:'s3-foot'},inB||low||live?[join,ok]:[ok,join],back)].filter(Boolean))};
 const confirmed=()=>{const b=G.getBuild(),t=G.calcBuild(b);G.markOrdered();$('s3-dh').textContent='זו הדגמה, ההזמנה לא נשלחה';
   db.replaceChildren(el('p',{class:'s3-note'},'במוצר האמיתי הכפתור יוביל להזמנה בוולט. כאן לא נפתח קישור, לא נשלח דבר ולא בוצע תשלום.'),
     el('p',null,`${R.the} שלך: ${names(b).join(', ')}. מחיר ${G.ils(t.price)}.`),el('p',{class:'ill'},G.priceNote(R.p)),el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){dlg.close()}},'סגירה')));
@@ -2296,7 +2429,7 @@ sh.addEventListener('close',()=>{if(sh.open)return;tidyShot();const f=opener;ope
 sh.addEventListener('click',e=>{if(e.target!==sh)return;const r=sh.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sh.close()});
 /* the family order: finished builds, in memory only. item = {id, name, build, pic}. Prices and scores always come from calcBuild and scoreBuild */
 const MAX=12,NAME=20,EG=['של אמא','של הילד','של אבא','של הילדה','של סבתא','של סבא'],items=[],bk=$('bk-dlg'),ask=$('bk-ask'),add=$('s3-add'),bag=$('bk-open'),stop=$('bk-stop');
-let ids=0,edit=null,gone=null,lock=0,yes=null,since=0,leave=null; /* edit = {it, draft, keep, base}: the item in the builder, and what was there before. gone = the last deleted item */
+let ids=0,view='bag',edit=null,gone=null,lock=0,yes=null,since=0,leave=null; /* edit = {it, draft, keep, base}: the item in the builder, and what was there before. gone = the last deleted item */
 const count=n=>n===1?'הרכבה אחת':n===2?'שתי הרכבות':n+' הרכבות',tidy=s=>[...s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'')].slice(0,NAME).join('');
 const full=it=>it.name.trim()?'ההרכבה \u2068'+it.name.trim()+'\u2069':'הרכבה '+(items.indexOf(it)+1),priceOf=it=>G.calcBuild(it.build).price,total=()=>items.reduce((s,it)=>s+priceOf(it),0)+EXTRAS.reduce((s,x)=>s+x.n*x.price,0),units=()=>EXTRAS.reduce((s,x)=>s+x.n,0),filled=()=>items.length+units()>0,short=it=>G.soldOut(it.build);
 /* sold on their own, prices from Wolt. n = how many are in the basket */
@@ -2337,23 +2470,78 @@ const itemNode=(it,i)=>{const b=it.build,p=G.product(b.product),no=short(it),on=
       p.main.length>0&&el('p',{class:'bk-info'},names(b).join(', ')),el('p',{class:'bk-info muted'},extras(b)),el('p',{class:'bk-info num'},'ציון ',el('b',null,f1(G.scoreBuild(b).value)),' מתוך 100'))),
     no.length>0&&el('p',{class:'s3-note'},lost(no)+'אפשר לערוך ולבחור טעם אחר, למחוק או להחליף סניף.'),el('div',{class:'bk-acts'},bs))};
 /* draw the basket and put the focus on a button of one item, on the undo of a deletion, or on the title */
-const draw=(at,msg,key='edit')=>{const list=items.map(itemNode);$('bk-h').textContent='סל ההזמנה';
+const draw=(at,msg,key='edit')=>{view='bag';const list=items.map(itemNode);$('bk-h').textContent='סל ההזמנה';
   if(gone)list.splice(gone.i,0,el('li',{class:'bk-gone'},el('span',null,gone.t+' נמחקה'),el('button',{type:'button',class:'btn','data-k':'back',onclick:once(()=>{const{it,i}=gone;gone=null;items.splice(i,0,it);draw(it,full(it)+' חזרה לסל.')})},'החזרה')));
   $('bk-b').replaceChildren(...[el('p',{class:'muted',id:'bk-sum'}),!edit&&G.isPending()&&filled()&&el('p',{class:'muted'},R.the+' שבבונה עוד לא בסל.'),list.length>0&&el('ul',{'aria-label':'ההרכבות בסל'},list),shelf].filter(Boolean));foot();
   $('bk-msg').textContent=msg||'';const t=at?btnOf(at,key):gone?$('bk-b').querySelector('[data-k=back]'):$('bk-h');if(bk.open){t.focus({preventScroll:true});if(t!==$('bk-h'))t.closest('li').scrollIntoView({block:'nearest'})}};
 /* the sums and the way to order. Also after every step of an extra, which keeps the focus on its button */
-const foot=()=>{bar();const n=items.length,has=filled(),bad=items.filter(it=>short(it).length),br=G.getBranch(),low=under(total());$('bk-clear').hidden=!has;$('bk-sum').textContent=has?inBag()+', סניף '+br.name:'הסל ריק. מרכיבים מוצר ולוחצים על ״הוסף להזמנה״.';
-  const stuck=edit?'קודם מסיימים לערוך את '+full(edit.it)+'.':bad.length?(bad.length===1?'בהרכבה אחת':'ב'+(bad.length===2?'':'־')+count(bad.length))+' יש טעם שנגמר בסניף '+br.name+', ולכן עוד אי אפשר להזמין.':'',why=stuck||low;
-  const more=el('button',{type:'button',class:'btn'+(has&&!low?'':' primary'),onclick(){leave=edit||!n?()=>{show();$('s2-stage').focus({preventScroll:true})}:()=>{const a=document.querySelector('.pk [aria-pressed=true]');document.querySelector('.pk').scrollIntoView({block:'start',behavior:G.reduced()?'auto':'smooth'});a.focus({preventScroll:true})};bk.close()}},edit?'חזרה לעריכה':has?'הוספת מוצר':'להרכבה');
-  $('bk-f').replaceChildren(...(has?[stuck&&el('p',{class:'s3-note',id:'bk-why'},stuck),low&&el('p',{class:'s3-note',id:stuck?'bk-low':'bk-why',tabindex:'-1'},low),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),el('p',{class:'ill'},bagNote()),
-    el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn'+(low?'':' primary'),'aria-disabled':why&&'true','aria-describedby':why&&'bk-why',onclick(){if(!why)return sent();if(!stuck)return look('bk-why');const t=btnOf(edit?edit.it:bad[0],'edit');t.scrollIntoView({block:'center'});t.focus({preventScroll:true})}},'הזמן בוולט'),more)].filter(Boolean):[el('div',{class:'s3-foot'},more)]))};
+const foot=()=>{bar();const n=items.length,has=filled(),bad=items.filter(it=>short(it).length),br=G.getBranch(),low=under(total()),live=G.live.on(),shut=G.live.shut();$('bk-clear').hidden=!has;$('bk-sum').textContent=has?inBag()+', סניף '+br.name:'הסל ריק. מרכיבים מוצר ולוחצים על ״הוסף להזמנה״.';
+  const stuck=edit?'קודם מסיימים לערוך את '+full(edit.it)+'.':bad.length?(bad.length===1?'בהרכבה אחת':'ב'+(bad.length===2?'':'־')+count(bad.length))+' יש טעם שנגמר בסניף '+br.name+', ולכן עוד אי אפשר להזמין.':'',why=stuck||low,toStuck=()=>{const t=btnOf(edit?edit.it:bad[0],'edit');t.scrollIntoView({block:'center'});t.focus({preventScroll:true})};
+  const more=el('button',{type:'button','data-k':'more',class:'btn'+(has&&!low?'':' primary'),onclick(){leave=edit||!n?()=>{show();$('s2-stage').focus({preventScroll:true})}:()=>{const a=document.querySelector('.pk [aria-pressed=true]');document.querySelector('.pk').scrollIntoView({block:'start',behavior:G.reduced()?'auto':'smooth'});a.focus({preventScroll:true})};bk.close()}},edit?'חזרה לעריכה':has?'הוספת מוצר':'להרכבה');
+  $('bk-f').replaceChildren(...(has?[stuck&&el('p',{class:'s3-note',id:'bk-why'},stuck),low&&el('p',{class:'s3-note',id:stuck?'bk-low':'bk-why',tabindex:'-1'},low),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),el('p',{class:'ill'},bagNote()),shut&&el('p',{class:'s3-note',id:'od-why',tabindex:'-1'},shut),live&&!shut&&G.live.eta(),
+    el('div',{class:'s3-foot'},live&&el('button',{type:'button',class:'btn od-main'+(low?'':' primary'),'data-k':'send','aria-disabled':(why||shut)&&'true','aria-describedby':[why&&'bk-why',shut&&'od-why'].filter(Boolean).join(' ')||null,onclick(){if(stuck)return toStuck();if(low)return look('bk-why');if(shut)return look('od-why');step()}},'שליחת הזמנה לסניף'),el('button',{type:'button','data-k':'wolt',class:'btn'+(low||live?'':' primary'),'aria-disabled':why&&'true','aria-describedby':why&&'bk-why',onclick(){if(!why)return sent();if(!stuck)return look('bk-why');toStuck()}},'הזמן בוולט'),more)].filter(Boolean):[el('div',{class:'s3-foot'},more)]))};
 const shelf=el('section',{class:'bk-x','aria-labelledby':'bk-xh'},el('h3',{id:'bk-xh'},'תוספות נפרדות להזמנה'),el('ul',null,EXTRAS.map(x=>{const q=el('b',{class:'num',role:'status'},'0'),step=d=>()=>{x.n=Math.max(0,Math.min(20,x.n+d));x.paint();foot();$('bk-msg').textContent=''},less=el('button',{type:'button',class:'btn icon','aria-label':'פחות '+x.name,onclick:step(-1)},'−'),plus=el('button',{type:'button',class:'btn icon','aria-label':'עוד '+x.name,onclick:step(1)},'+');
   x.paint=()=>{q.textContent=x.n;less.setAttribute('aria-disabled',String(!x.n));plus.setAttribute('aria-disabled',String(x.n>=20))};x.paint();return el('li',null,el('span',null,x.name),el('span',{class:'num'},G.ils(x.price)),el('div',{class:'bk-q',role:'group','aria-label':x.name},less,q,plus))})));
 const btnOf=(it,k)=>$('bk-b').querySelector(`[data-id="${it.id}"] [data-k=${k}]`);
 const openBag=(it,msg)=>{gone=null;leave=null;since=performance.now();draw(null);bk.showModal();bk.scrollTop=0;$('bk-h').focus();if(it){const t=btnOf(it,'edit');t.closest('li').scrollIntoView({block:'nearest'});t.focus({preventScroll:true})}$('bk-msg').textContent=msg||''};
-const sent=()=>{$('bk-h').textContent='זו הדגמה, ההזמנה לא נשלחה';$('bk-clear').hidden=true;$('bk-msg').textContent='';
-  $('bk-b').replaceChildren(el('p',{class:'s3-note'},'במוצר האמיתי הכפתור יוביל להזמנה אחת בוולט עם כל ההרכבות. כאן לא נפתח קישור, לא נשלח דבר ולא בוצע תשלום.'),el('ul',{class:'s3-lines'},items.map(it=>el('li',null,el('span',null,full(it)+', '+G.product(it.build.product).he),el('span',{class:'num'},G.ils(priceOf(it))))),EXTRAS.filter(x=>x.n).map(x=>el('li',null,el('span',null,x.name+(x.n>1?' × '+x.n:'')),el('span',{class:'num'},G.ils(x.n*x.price))))));
-  $('bk-f').replaceChildren(el('p',{class:'s3-tot'},el('span',null,'סך הכול, '+inBag()),el('span',{class:'num'},G.ils(total()))),el('p',{class:'ill'},bagNote()),el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){bk.close()}},'סגירה')));bk.scrollTop=0;$('bk-h').focus()};
+const sent=()=>{view='sent';$('bk-h').textContent='זו הדגמה, ההזמנה לא נשלחה';$('bk-clear').hidden=true;$('bk-msg').textContent='';
+  $('bk-b').replaceChildren(el('p',{class:'s3-note'},'במוצר האמיתי הכפתור יוביל להזמנה אחת בוולט עם כל ההרכבות. כאן לא נפתח קישור, לא נשלח דבר ולא בוצע תשלום.'+(G.live.on()?' הסל נשאר כמו שהיה, ואפשר לשלוח אותו לסניף.':'')),el('ul',{class:'s3-lines'},items.map(it=>el('li',null,el('span',null,full(it)+', '+G.product(it.build.product).he),el('span',{class:'num'},G.ils(priceOf(it))))),EXTRAS.filter(x=>x.n).map(x=>el('li',null,el('span',null,x.name+(x.n>1?' × '+x.n:'')),el('span',{class:'num'},G.ils(x.n*x.price))))));
+  $('bk-f').replaceChildren(el('p',{class:'s3-tot'},el('span',null,'סך הכול, '+inBag()),el('span',{class:'num'},G.ils(total()))),el('p',{class:'ill'},bagNote()),el('div',{class:'s3-foot'},G.live.on()&&el('button',{type:'button',class:'btn',onclick(){draw(null)}},'חזרה לסל'),el('button',{type:'button',class:'btn primary',onclick(){bk.close()}},'סגירה')));bk.scrollTop=0;$('bk-h').focus()};
+/* sending the basket to the branch, when it is connected. The step stands inside the basket dialog, what was typed stays until the order is received */
+const LV=G.live,me=LV.server&&LV.store('kz-me')||{},who={name:tidy(String(me.name||'')),phone:String(me.phone||''),note:'',keep:!!me.phone},clean=s=>s.replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').replace(/[\u0000-\u001f\u007f-\u00a0\u2028\u2029\s]+/g,' ').trim();
+let busy=false,told=0; /* told = the waiting time the customer saw last */
+/* a build in the shape the branch reads, with every choice in it */
+const ILL='מחיר להמחשה, המחיר הסופי ייקבע בסניף',wire=()=>[...items.map(it=>{const b=it.build,p=G.product(b.product),o={name:p.he,qty:1,price:priceOf(it),flavors:[],toppings:[],extras:G.freeOf(b).map(f=>f.name)},size=[],note=[it.name.trim()];
+    for(const g of p.groups){const v=b.sel[g.id],nm=v.length&&g.type!=='text'?v.map(i=>G.item(p.id,g.id,i).name):[];if(!v.length)continue;
+      if(g.type==='text'){if(v.trim())o.toppings.push(g.label+': '+v.trim())}
+      else if(g.id==='kind')o.name=nm[0];
+      else if(p.id==='cake'&&g.type==='flavors')o.flavors.push(...nm.map((n,i)=>(i?'שכבה עליונה: ':'שכבה תחתונה: ')+n));
+      else if(g.type==='flavors'||(p.main.includes(g.id)&&(g.type==='multi'||g.options.length>1)))o.flavors.push(...nm);
+      else if(g.size||g.id==='base'){if(g.id!=='base'||g.options.length>1)size.push(p.id==='icecream'?'מארז '+nm[0]:nm[0])}
+      else o.toppings.push(...nm.map(n=>g.type==='single'?g.label+': '+n:n))}
+    if(p.id==='cone'&&o.flavors.length>1)note.push('הכדורים מלמטה למעלה');if(!p.real)note.push(ILL);
+    if(size.length)o.size=size.join(', ');o.note=note.filter(Boolean).join('. ');return o}),...EXTRAS.filter(x=>x.n).map(x=>({name:x.name,qty:x.n,price:x.price,flavors:[],toppings:[],extras:[]}))]
+  .map(o=>({...o,...Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='string'?clean(v):Array.isArray(v)?v.map(clean):v]))}));
+const FIELD={name:'צריך לכתוב שם, מ־2 עד 40 תווים.',phone:'צריך לכתוב מספר טלפון ישראלי, למשל 050-1234567.',note:'ההערה ארוכה מדי, עד 300 תווים.'};
+const fault=(f,m)=>{const i=$('od-'+f),e=$('od-'+f+'-e');e.hidden=!m;e.textContent=m||'';m?i.setAttribute('aria-invalid','true'):i.removeAttribute('aria-invalid')};
+const wrong=m=>{const n=$('od-err');if(n){n.hidden=!m;n.textContent=m||''}else if(m)G.toast(m,8000)};
+const paintStep=()=>{const b=$('od-send'),s=LV.on()?LV.shut():'הסניף הפסיק לקבל הזמנות מהאתר.',again=LV.draft&&LV.draft.sent;b.textContent=busy?'ההזמנה נשלחת':again?'לנסות שוב':'שליחת ההזמנה';b.toggleAttribute('data-shut',!!s&&!again);(busy||(s&&!again))?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled');$('od-shut').hidden=!s||again;$('od-shut').textContent=s};
+const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שליחת הזמנה לסניף';$('bk-clear').hidden=true;$('bk-msg').textContent='';const L=wire(),demo=[...new Set(items.map(it=>G.product(it.build.product)).filter(p=>!p.real).map(p=>p.he))];
+  const field=(k,label,a,tag='input',small)=>{const n=el(tag,{class:'s3-in',id:'od-'+k,'aria-describedby':'od-'+k+'-e',...a,oninput(){who[k]=n.value;if(n.hasAttribute('aria-invalid'))fault(k,'')}});n.value=who[k];return el('div',null,el('label',{for:'od-'+k},label,small&&el('small',null,' '+small)),n,el('p',{class:'s3-err',id:'od-'+k+'-e',hidden:true}))};
+  const keep=el('input',{type:'checkbox',id:'od-keep',onchange(){who.keep=keep.checked}});keep.checked=who.keep;
+  $('bk-b').replaceChildren(...[el('p',null,el('b',null,'סניף '+G.getBranch().name+', '+G.getBranch().address)),
+    el('ul',{class:'s3-lines'},L.map((o,i)=>el('li',null,el('span',null,(items[i]&&items[i].name.trim()?'\u2068'+items[i].name.trim()+'\u2069, ':'')+o.name+(o.qty>1?' × '+o.qty:'')+(items[i]&&!G.product(items[i].build.product).real?' (מחיר להמחשה)':'')),el('span',{class:'num'},G.ils(o.qty*o.price))))),
+    demo.length>0&&el('p',{class:'s3-note'},'מחירים להמחשה: '+demo.join(', ')+'. המחיר הסופי ייקבע בסניף.'),
+    el('form',{class:'od-form',id:'od-form',novalidate:true,onsubmit:submit},field('name','שם',{type:'text',autocomplete:'name',maxlength:40,enterkeyhint:'next',required:true}),field('phone','טלפון',{type:'tel',inputmode:'tel',autocomplete:'tel',maxlength:20,required:true}),field('note','הערה לסניף',{rows:2,maxlength:300,autocomplete:'off'},'textarea','לא חובה'),
+      el('label',{class:'od-keep'},keep,'לזכור את השם והטלפון במכשיר הזה'),el('p',{class:'od-small'},'השם והטלפון משמשים רק להזמנה ונמחקים אחרי 30 יום.'),el('p',{class:'od-small'},'פרטי האלרגנים באתר להמחשה. ברגישות מבררים בסניף לפני ששולחים.'))].filter(Boolean));
+  $('bk-f').replaceChildren(...[el('p',{class:'s3-note',id:'od-shut',role:'status',hidden:true}),el('p',{class:'s3-note',id:'od-err',role:'alert',hidden:true}),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),LV.eta(),el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'),
+    el('div',{class:'s3-foot'},el('button',{type:'submit',form:'od-form',class:'btn primary',id:'od-send'}),el('button',{type:'button',class:'btn',onclick(){if(!busy){draw(null);const t=$('bk-f').querySelector('[data-k=send]');if(t)t.focus({preventScroll:true})}}},'חזרה לסל'))]);
+  paintStep();bk.scrollTop=0;$('bk-h').focus()};
+const submit=async e=>{e.preventDefault();if(busy)return;wrong('');const name=clean(who.name),phone=clean(who.phone),note=clean(who.note),tel=phone.replace(/[^0-9+]/g,'').replace(/^(\+|00)?9720?/,'0');
+  const bad={name:[...name].length<2,phone:!/^[\s0-9+().\u2010-\u2015-]+$/.test(phone)||!/^0([57]\d{8}|[23489]\d{7})$/.test(tel),note:note.length>300};for(const f in bad)fault(f,bad[f]&&FIELD[f]);const f=Object.keys(bad).find(f=>bad[f]);if(f)return $('od-'+f).focus();
+  const br=G.getBranch().id,L=wire(),sig=JSON.stringify([br,name,tel,note,L]);let d=LV.draft;const again=()=>d&&d.sent&&d.sig===sig;
+  if(!again()&&(!LV.on()||LV.shut())){paintStep();return look('od-shut')}
+  const took=[...items],ex=EXTRAS.map(x=>x.n);busy=true;paintStep();$('bk-msg').textContent='שולחים את ההזמנה לסניף.';let out='';
+  try{
+    /* an earlier try may have arrived, and since then the order was changed */
+    if(d&&d.sent&&!again()){const r=await LV.arrived(d);if(r){LV.end();LV.add(r,d.b);out='ההזמנה ששלחת קודם כבר התקבלה, מספר '+r.number+', בלי השינויים שאחריה. לשינוי בה מתקשרים לסניף. לחיצה נוספת תשלח את מה שבסל כהזמנה נוספת.';return}d.sent=false;LV.store('kz-draft',null)}
+    if(!again()){const i=await LV.server.branch(br);LV.set(i);if(!i||LV.shut())return;if(i.estimate-told>=5){told=i.estimate;out='זמן ההכנה התארך בינתיים, וההזמנה עוד לא נשלחה. אם הזמן החדש מתאים, אפשר לשלוח.';return}}
+    if(!d||d.b!==br)d={id:LV.server.id(),b:br};Object.assign(d,{sig,i:took.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))});LV.begin(d);
+    const r=await LV.server.send({branch:br,name,phone,items:L,note,requestId:d.id});LV.end();LV.store('kz-me',who.keep?{name,phone}:null);who.note='';if(!who.keep)who.name=who.phone='';
+    /* the basket empties only now, and only from what was sent */
+    if(edit&&took.includes(edit.it))finish();took.forEach(it=>{const i=items.indexOf(it);if(i>=0)items.splice(i,1)});EXTRAS.forEach((x,i)=>{x.n=Math.max(0,x.n-ex[i]);x.paint()});gone=null;bar();G.hush();LV.add(r,br);
+    const go=()=>LV.show(r.token);if(bk.open){view='sent';leave=()=>{bag.focus({preventScroll:true});go()};bk.close()}else go();
+  }catch(x){const sentIt=d&&d.sent;
+    if(sentIt&&['closed','invalid','limit','notfound'].includes(x.code)){d.sent=false;LV.store('kz-draft',null)}
+    if(x.code==='invalid'&&FIELD[x.field]&&$('od-'+x.field)){fault(x.field,FIELD[x.field]);$('od-'+x.field).focus()}
+    else if(x.code==='closed'){LV.set({state:'closed',estimate:LV.info?LV.info.estimate:0});out='ההזמנה לא נשלחה, כי הסניף הפסיק לקבל הזמנות.'}
+    else if(x.code==='notfound')LV.set(null);
+    else out=x.code==='limit'?'נשלחו כבר כמה הזמנות בזמן קצר, ולכן ההזמנה לא נשלחה. אפשר לנסות שוב בעוד שעה או להתקשר לסניף.':x.code==='invalid'?'משהו בהזמנה לא תקין, והיא לא נשלחה. אפשר לחזור לסל, לבדוק ולנסות שוב.'
+      :d&&d.sent?(x.code==='offline'?'החיבור נקטע, ולא ברור אם ההזמנה הגיעה.':'יש תקלה בשרת, ולא ברור אם ההזמנה הגיעה.')+' אפשר לנסות שוב, היא לא תישלח פעמיים.':(x.code==='offline'?'אין חיבור לשרת, וההזמנה לא נשלחה.':'יש תקלה בשרת, וההזמנה לא נשלחה.')+' כל מה שכתבת נשאר כאן, ואפשר לנסות שוב.';
+  }finally{busy=false;if(bk.open)$('bk-msg').textContent='';if(view==='step'&&$('od-send')){paintStep();if(bk.open)wrong(out)}if(out&&!bk.open)G.toast(out,9000)}};
+G.on('live',()=>{if(!bk.open)return;if(view==='step')return paintStep();if(view!=='bag')return;const k=$('bk-f').contains(document.activeElement)&&document.activeElement.dataset.k;foot();const t=k&&$('bk-f').querySelector(`[data-k=${k}]`);if(t)t.focus({preventScroll:true})});
+if(LV.server)LV.resume(d=>{if(filled())return;for(const x of Array.isArray(d.i)?d.i:[]){const b=x&&x.build&&G.makeBuild(x.build.product,x.build);if(b&&items.length<MAX)items.push({id:++ids,name:tidy(String(x.name||'')),build:b,pic:null})}EXTRAS.forEach(x=>{x.n=Math.max(0,Math.min(20,Math.floor((d.x||{})[x.name])||0));x.paint()});if(!filled())return;
+  if(!G.getBranch()){G.setBranch(d.b);if($('br-dlg').open)$('br-dlg').close()}bar();if(!document.querySelector('.s3-dlg[open]:not(#br-dlg)'))openBag(null,'ההזמנה לא הגיעה לסניף, והסל חזר. אפשר לשלוח אותה שוב.');else G.toast('ההזמנה לא הגיעה לסניף, והסל חזר.',8000)});
 bag.onclick=()=>{if(!G.getBranch())return order.onclick();openBag()};
 $('bk-clear').onclick=()=>sure('לרוקן את הסל?','יימחקו מהסל: '+inBag()+', ואי אפשר יהיה להחזיר.'+(edit?' גם העריכה הפתוחה תיסגר.':''),'לרוקן את הסל',()=>{const t=edit?finish():'';items.length=0;EXTRAS.forEach(x=>{x.n=0;x.paint()});gone=null;draw(null,('הסל רוקן. '+t).trim())});
 /* the same refusals as the order dialog */
@@ -2366,7 +2554,7 @@ add.onclick=()=>{const t=performance.now();if(t<lock)return;if(!G.getBranch())re
 stop.onclick=()=>{const it=edit.it,t=finish();lock=performance.now()+400;openBag(it,('העריכה בוטלה, ההרכבה נשארה כמו שהייתה. '+t).trim())};
 bk.addEventListener('close',()=>{if(bk.open)return;const f=leave;leave=null;gone=null;f?f():bag.focus({preventScroll:true})});
 bk.addEventListener('click',e=>{if(e.target!==bk||performance.now()-since<500)return;const r=bk.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)bk.close()});
-for(const d of[bk,ask,sh])d.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const b=[...d.querySelectorAll('button,input')].filter(n=>n.offsetParent),i=b.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===b.length-1){e.preventDefault();b[e.shiftKey?b.length-1:0].focus()}});
+for(const d of[bk,ask,sh,$('od-dlg')])d.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const b=[...d.querySelectorAll('button,input,textarea,summary')].filter(n=>n.offsetParent),i=b.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===b.length-1){e.preventDefault();b[e.shiftKey?b.length-1:0].focus()}});
 G.on('branch',bar);G.on('restored',()=>{items.forEach(it=>{it.pic=null});if(bk.open&&!$('bk-clear').hidden)draw(null)});
 G.on('build',({build,prev,meta})=>{if(edit&&meta.from==='branch'&&JSON.stringify(prev)===edit.base)edit.base=JSON.stringify(build)});
 /* ready-made combinations, invented for this demo. 'group=ids;group=ids', a group left out keeps the product's default.
