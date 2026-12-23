@@ -1,5 +1,6 @@
 /* קצפת: the link between index.html (customer), branch.html (branch) and the orders server.
    Fill in both lines after supabase/schema.sql was run. Empty = no server, no requests, the pages work as a demo.
+   After any change here, change the ?v= of live.js in both pages: browsers keep the old file for some minutes.
    key is the publishable key only. A secret key must never be here: this file is public. */
 (()=>{'use strict';
 const CONFIG={
