@@ -95,7 +95,9 @@ const watch=(read,fn,onLink,{calm=POLL,idle=false,spread=0,end=[]}={})=>{
 /* ---------- the API of the pages ---------- */
 const tok=s=>String(s&&s.token||s||'');
 const id=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const branch=async b=>{if(!on)return null;try{return await call('kz_branch',{p_branch:String(b)})}catch(e){if(e.code==='notfound')return null;throw e}};
+/* soldOut is always a list here: null = nothing was counted yet, so nothing ran out. With null the customer page would show its
+   example of flavours that ran out, and the first item that the branch marks would bring them back */
+const branch=async b=>{if(!on)return null;try{const i=await call('kz_branch',{p_branch:String(b)});return{...i,soldOut:Array.isArray(i.soldOut)?i.soldOut:[]}}catch(e){if(e.code==='notfound')return null;throw e}};
 const readOrder=async t=>{const{topic,...data}=await call('kz_order',{p_token:tok(t)});return{data,topic}};
 const readBoard=async(s,rev)=>{const{topic,rev:r,same,...data}=await call('kz_board',{p_token:tok(s),p_rev:rev||null});return same?{same}:{data,topic,rev:r}};
 const readStock=async(m,rev)=>{const{topic,rev:r,same,...data}=await call('kz_stock',{p_token:tok(m),p_rev:rev||null});return same?{same}:{data,topic,rev:r}};
