@@ -130,6 +130,12 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-chips{position:absolute;bottom:calc(100% - 5px);left:50%;transform:translateX(-50%);display:flex;gap:2px}
 .s1-chip{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;font-weight:700;font-style:normal;box-shadow:0 0 0 1px #fff}
 .s1-chip.v{background:#a5d387;color:#171416}.s1-chip.s{background:#b0ddeb;color:#171416}.s1-chip.n{background:#7a3d12;color:#fff}.s1-chip.g{background:#f4cc6b;color:#171416}
+.s1-find{position:relative;margin-bottom:8px}
+.s1-find input{display:block;width:100%;min-height:48px;border:1.5px solid #6d666b;border-radius:99px;background:var(--surface);padding:8px 18px;padding-inline-end:56px;-webkit-appearance:none;appearance:none}
+.s1-find input::placeholder{color:var(--muted);opacity:1}
+.s1-find input::-webkit-search-cancel-button,.s1-find input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.s1-find button{position:absolute;inset-block:0;inset-inline-end:0;width:48px;border:0;border-radius:99px;background:none;font-size:1.5rem;line-height:1;padding:0}
+.s1-none{position:absolute;top:28px;left:50%;transform:translateX(-50%);width:min(320px,calc(100% - 32px));display:grid;gap:10px;justify-items:center;text-align:center;padding:16px;border-radius:var(--r-l);background:var(--surface);box-shadow:0 0 0 1.5px var(--line);font-weight:600;overflow-wrap:anywhere}
 .s1-filt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .s1-filt .btn{padding:6px 4px;font-size:.92rem;white-space:nowrap}
 .s1-filt .btn span{font-weight:400;color:var(--muted);margin-inline-start:5px}
@@ -173,6 +179,7 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-flat .s1-labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
 .s1-flat .s1-labels li{position:relative;width:auto;height:auto}
 .s1-flat .s1-lab{position:relative;transform:none;width:100%;min-height:64px;font-size:.92rem;border-width:2px}
+.s1-flat .s1-labels:not(:has(li:not([hidden]))){min-height:190px}
 .s1-flat .s1-legend{position:static;margin-top:10px}
 .s1-flat .s1-card{position:relative;inset:auto;width:auto;margin:8px}
 @media(max-width:420px){.s1-heat{padding-inline:10px}.s1-bar{gap:6px}}
@@ -461,6 +468,11 @@ html:has(.s3-dlg[open]){overflow:hidden}
 #od-bar i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c)}
 #od-bar u{flex:none;font-weight:600}
 html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
+#od-bar.ready{background:var(--mint)}
+#od-bar.ready button{color:var(--ink);font-size:1.12rem;font-weight:700}
+#od-bar.ready button:focus-visible{outline-color:var(--ink)}
+#od-bar.ready i{background:var(--ink)}
+.s3-dlg>#od-bar{top:-20px;margin:-20px -20px 14px;padding-top:0}
 #br-live{grid-column:1/-1}
 .od-eta{font-size:.95rem;line-height:1.4;font-weight:600}
 .od-eta:empty{display:none}
@@ -492,7 +504,10 @@ html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
 .od-st [aria-current] i{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--ink)}
 .od-time{margin-top:12px;text-align:center;font-size:1.3rem;line-height:1.35;font-weight:700}
 .od-time small{display:block;font-size:1rem;font-weight:400;color:var(--muted)}
-.od-time.ready{background:var(--mint);border-radius:var(--r-m);padding:14px 12px;font-size:1.5rem}
+.od-time.ready{background:var(--mint);border-radius:var(--r-m);padding:18px 12px;font-size:2.1rem;line-height:1.2}
+.od-time.ready small{margin-top:5px;line-height:1.4}
+.od-ask{margin-top:14px;text-align:center}
+.od-ask .btn{width:100%;min-height:48px;margin-bottom:8px}
 .od-time.ready small{color:var(--ink)}
 .od-more{border-top:1px solid var(--line);margin-top:14px}
 .od-more summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;cursor:pointer}
@@ -574,6 +589,8 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
       <button type="button" class="btn icon" id="s1-reset" aria-label="איפוס המבט"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13.5"/></svg></button>
     </div>
   </div>
+  <div class="s1-find"><input type="search" id="s1-q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60" placeholder="חיפוש טעם" aria-label="חיפוש טעם"><button type="button" id="s1-qx" aria-label="ניקוי החיפוש" hidden><span aria-hidden="true">×</span></button></div>
+  <p class="sr" id="s1-say" role="status"></p>
   <div class="s1-filt" id="s1-filt" role="group" aria-label="סינון הטעמים"></div>
   <p class="ill s1-ill" id="s1-ill">זמינות להמחשה בלבד</p>
   <div class="s1-wrap">
@@ -582,6 +599,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
       <ul class="s1-labels" id="s1-labels"></ul>
       <div class="s1-legend" id="s1-legend" hidden><span class="num" id="s1-min"></span><i id="s1-ramp" aria-hidden="true"></i><span class="num" id="s1-max"></span><span>כדורים היום</span></div>
     </div>
+    <div class="s1-none" id="s1-none" hidden><p></p><button type="button" class="btn"></button></div>
     <div class="s1-card" id="s1-card" role="dialog" aria-labelledby="s1-name" aria-describedby="s1-desc" hidden></div>
   </div>
   <div class="s1-pager" role="group" aria-label="דפדוף בוויטרינה">
@@ -1432,6 +1450,15 @@ return E})();
 const $=id=>document.getElementById(id),root=$('s1'),stage=$('s1-stage'),card=$('s1-card'),list=$('s1-labels'),heatBtn=$('s1-heat'),el=G.el,E=G.engine;
 const F=G.FLAVORS,PER=12;
 const FILT=[['all','הכל',()=>true],['dairy','חלבי',f=>f.kind==='dairy'],['parve','פרווה',f=>f.kind==='parve'],['sorbet','סורבה',f=>f.sorbet]];
+/* search words, never shown: the English name and other spellings. Doubled ו, י and Latin letters, final letters and punctuation are levelled by flat() */
+const WORDS={pretzelchoc:'chocolate pretzel',pistachio:'pistachio פיסטוקים',carpretzel:'caramel pretzel פרצל',belgian:'belgian chocolate',dulce:'dulce de leche milk jam',bueno:'kinder bueno',oreo:'oreo cookies and cream אוראו',ferrero:'ferrero rocher רושר',strawban:'strawberry strawberries and banana',lotus:'lotus biscoff cookies and cream',cheesecake:'new york cheesecake',rum:'rum and raisins',peanut:'peanut butter and brownies',marsh:'marshmallow marshmellow',pecan:'chinese candied pecans פקן',raffaello:'raffaello',mint:'mint chips מינט',gum:'bubblegum',toffee:'toffee caramel and hazelnuts',triple:'triple chocolate',vanilla:'italian vanilla ונילה',espresso:'espresso coffee chocolate fudge אקספרסו קפה',cherrycream:'cherry cherries and cream',vanchip:'vanilla chocolate chips ונילה',
+ berries:'wild berries berry forest fruits sorbet',mango:'mango sorbet',straw:'strawberry strawberries sorbet',passion:'passionfruit sorbet פסיפלורא',cookieparve:'cookies and cream parve pareve',dark:'dark bitter chocolate',ferreroparve:'ferrero rocher parve pareve רושר'};
+const ENDS={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'},tidy=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u200e\u200f\u202a-\u202e\u2066-\u2069'’‘"“”`´׳״]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim(),
+ flat=s=>s.replace(/[ךםןףץ]/g,c=>ENDS[c]).replace(/([a-zוי])\1+/g,'$1'),KEYS=new Map(F.map(f=>[f,' '+flat(tidy(f.name+' '+(WORDS[f.id]||'')))+' ']));
+/* every typed word is in the name, in any order. A word typed with a final letter ends there (קרם is not קרמל), unless nothing does (בוטן) */
+const look=q=>{const w=tidy(q).split(' ').filter(Boolean),by=end=>new Set(F.filter(f=>w.every(x=>KEYS.get(f).includes(flat(x)+(end&&/[ךםןףץ]$/.test(x)?' ':'')))));if(!w.length)return null;const a=by(true);return a.size?a:by(false)};
+let found=null; /* flavours that match the search, null without one */
+const hit=f=>!found||found.has(f);
 let lo=0,hi=1,filt=FILT[0],page=0,shown=[]; /* shown[slot] = flavour or undefined; lo..hi = scoops sold today over all flavours of the branch */
 const range=()=>{const s=F.map(f=>f.sold);lo=Math.min(...s);hi=Math.max(...s);$('s1-min').textContent=lo;$('s1-max').textContent=hi};
 /* light to dark, ordered by lightness, safe for colour blindness */
@@ -1452,15 +1479,28 @@ const paint1=(b,i)=>{const f=shown[i];b._li.hidden=!f;if(!f){b.dataset.id='';ret
  b.setAttribute('aria-label',[f.name,st,...t.map(x=>x[2]),heat&&'נמכרו היום '+f.sold].filter(Boolean).join(', '));b.setAttribute('aria-expanded',String(focus===f.id));
  b.replaceChildren(...[el('span',{class:'s1-chips'},t.filter(x=>x[1]).map(x=>el('i',{class:'s1-chip '+x[0]},x[1]))),el('span',{class:'n'},f.name),st&&el('span',{class:'p num'},st),heat&&el('span',{class:'q num'},f.sold)].filter(Boolean));
  b.style.borderColor=heat&&!view?heatCol(f):''},paint=()=>labs.forEach(paint1);
-const fbs=FILT.map(x=>el('button',{type:'button',class:'btn','aria-pressed':String(x===filt),onclick:()=>{filt=x;turnTo(0)}},x[1]+' ',el('span',{class:'num'},F.filter(x[2]).length)));
+const fbs=FILT.map(x=>el('button',{type:'button',class:'btn','aria-pressed':String(x===filt),onclick:()=>{filt=x;turnTo(0);if(found)tell()}},x[1]+' ',el('span',{class:'num'})));
 $('s1-filt').append(...fbs);
 const prevB=$('s1-prev'),nextB=$('s1-next');
 const turnTo=p=>{if(focus)close(false);else if(view)view.reset(600);refresh(p)};
-const refresh=p=>{const L=F.filter(filt[2]),n=Math.max(1,Math.ceil(L.length/PER));page=Math.max(0,Math.min(n-1,p));shown=labs.map((_,i)=>L[page*PER+i]);
- fbs.forEach((b,i)=>b.setAttribute('aria-pressed',String(FILT[i]===filt)));const t='עמוד '+(page+1)+' מתוך '+n;if($('s1-page').textContent!==t)$('s1-page').textContent=t;
+const refresh=p=>{const L=F.filter(f=>filt[2](f)&&hit(f)),n=Math.max(1,Math.ceil(L.length/PER));page=Math.max(0,Math.min(n-1,p));shown=labs.map((_,i)=>L[page*PER+i]);
+ fbs.forEach((b,i)=>{b.setAttribute('aria-pressed',String(FILT[i]===filt));b.lastChild.textContent=F.filter(f=>FILT[i][2](f)&&hit(f)).length});missing(L.length);const t='עמוד '+(page+1)+' מתוך '+n;if($('s1-page').textContent!==t)$('s1-page').textContent=t;
  prevB.setAttribute('aria-disabled',String(!page));nextB.setAttribute('aria-disabled',String(page>=n-1));paint();fillTubs()};
 prevB.onclick=()=>{if(prevB.getAttribute('aria-disabled')!=='true')turnTo(page-1)};nextB.onclick=()=>{if(nextB.getAttribute('aria-disabled')!=='true')turnTo(page+1)};
 let fillTubs=()=>{};
+/* the search field works together with the filter. The numbers on the filters count the matches */
+const find=$('s1-q'),wipe=$('s1-qx'),none=$('s1-none');let said=0;
+const quote=()=>'״'+find.value.trim()+'״',missText=()=>found.size?'אין '+quote()+' '+{dairy:'בטעמים החלביים',parve:'בטעמי הפרווה',sorbet:'בסורבה'}[filt[0]]+'. '+(found.size>1?'יש '+found.size+' טעמים מתאימים':'יש טעם מתאים אחד')+' בסינון אחר.':'לא נמצא טעם בשם '+quote()+'.';
+const missing=n=>{none.hidden=!!n;if(n)return;none.firstChild.textContent=missText();none.lastChild.textContent=found.size?'להציג בכל הטעמים':'ניקוי החיפוש'};
+const tell=()=>{clearTimeout(said);said=setTimeout(()=>{const n=F.filter(f=>filt[2](f)&&hit(f)).length;$('s1-say').textContent=!n?missText():found?n>1?'נמצאו '+n+' טעמים':'נמצא טעם אחד':'החיפוש נוקה, '+n+' טעמים'},700)};
+const seek=()=>{wipe.hidden=!find.value;const s=look(find.value),same=found&&s&&found.size===s.size&&[...s].every(f=>found.has(f));
+ if(!found&&!s)return;found=s;if(!same)turnTo(0);else if(!none.hidden)missing(0);tell()};
+const unseek=()=>{find.value='';seek();find.focus({preventScroll:true})};
+find.value='';find.addEventListener('input',seek);wipe.onclick=unseek;
+none.lastChild.onclick=()=>{if(!found.size)return unseek();filt=FILT[0];turnTo(0);tell();fbs[0].focus({preventScroll:true})};
+find.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();find.blur()}else if(e.key==='Escape'&&find.value){e.preventDefault();e.stopPropagation();unseek()}});
+/* while typing only the debounced count is read out, not the page number */
+for(const[t,v]of[['focus','off'],['blur','polite']])find.addEventListener(t,()=>$('s1-page').setAttribute('aria-live',v));
 range();$('s1-ramp').style.background='linear-gradient(to left,'+RAMP.join(',')+')';
 const dots=n=>el('span',{class:'s1-dots','aria-hidden':'true'},[1,2,3,4,5].map(i=>el('i',{class:i<=n?'f':''})));
 const row=(k,c,...v)=>el('div',{class:c},el('dt',{},k),el('dd',{},...v));
@@ -2156,38 +2196,79 @@ if(L)G.on('branch',({branch})=>{put(null,false);watch(branch.id)});
 /* the orders: {t: token, n: number, b: branch, at, st: status, end} are kept on the device, o is the last answer of the server */
 const A=[],dlg=$('od-dlg'),bar=$('od-bar'),STEP=[['new','התקבלה','#fcef31'],['prep','בהכנה','#fcb2ce'],['ready','מוכנה לאיסוף','#a5d387']],over=a=>a.st==='done'||a.st==='cancelled',left=o=>Math.ceil((o.pickupAt-now())/MIN);
 let cur=null,back=null,drawn='',first=true;const gone=new Set();
-const save=()=>{const mine=new Set(A.map(a=>a.t)),rest=(store('kz-orders')||[]).filter(a=>a&&a.t&&!mine.has(a.t)&&!gone.has(a.t)),all=[...rest,...A.map(({t,n,b,at,st,end})=>({t,n,b,at,st,end}))];store('kz-orders',all.length?all:null)};
+/* r = when this device announced that the order is ready, off = when it stopped being ready. Kept with the order, the tabs of one customer share them */
+const fresh=a=>{const s=(store('kz-orders')||[]).find(x=>x&&x.t===a.t)||{};for(const k of['r','off'])a[k]=Math.max(a[k]||0,s[k]||0)};
+const save=()=>{const mine=new Set(A.map(a=>a.t)),rest=(store('kz-orders')||[]).filter(a=>a&&a.t&&!mine.has(a.t)&&!gone.has(a.t)),all=[...rest,...A.map(a=>{fresh(a);const{t,n,b,at,st,end,r,off}=a;return{t,n,b,at,st,end,r,off}})];store('kz-orders',all.length?all:null)};
 const where=a=>{const b=G.BRANCHES.find(x=>x.id===a.b);return b?'סניף '+b.name+', '+b.address:''};
 const say=(a,m)=>{if(dlg.open){$('od-msg').className=cur===a?'sr':'';$('od-msg').textContent=(cur===a?'':'הזמנה '+a.n+': ')+m}else G.toast('הזמנה '+a.n+': '+m,9000)};
 const late=o=>`ההזמנה מתעכבת ב${mins(o.delayMinutes)}, השעה החדשה ${clock(o.pickupAt)}.`;
-const got=(a,o)=>{const p=a.o;if(!o){drop(a);if(cur===a)dlg.close();G.toast('הזמנה '+a.n+' לא נמצאה יותר בסניף.',6000);return paint()}
-  a.o=o;a.n=o.number;a.st=o.status;if(!over(a)){a.end=0;a.ack=false}else if(!a.end)a.end=now();save();
-  if(p&&p.status!==o.status){if(o.status==='ready'){try{if(navigator.vibrate&&!G.reduced()&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate([90,70,90])}catch(e){/* only a nicety */}}
-    say(a,{new:'ההזמנה חזרה לתור.',prep:'התחילו להכין את ההזמנה.',ready:'ההזמנה מוכנה, אפשר לבוא לאסוף.',done:'נאספה. תודה ובתיאבון.',cancelled:'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף.'}[o.status])}
+/* ready for pickup. The sound: two soft notes, as at the branch. Browsers allow it only after a touch or a key, so it is opened by one while an order is on its way */
+let ctx=null,rang=-1e9;const N=()=>window.Notification,perm=()=>N()?N().permission:'none',due=new Set(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+LV.arm=()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C||(ctx&&ctx.state==='running'))return;try{ctx=ctx||new C();const p=ctx.resume();if(p)p.catch(()=>{})}catch(e){/* no sound */}};
+const chime=async()=>{if(!ctx)return false;if(ctx.state!=='running')try{await Promise.race([ctx.resume(),wait(500)])}catch(e){/* only after a touch */}if(ctx.state!=='running')return false;
+  if(performance.now()-rang<900)return true;rang=performance.now();
+  [[784,0],[1047,.17]].forEach(([f,d])=>{const t=ctx.currentTime+.02+d,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.55);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.6)});return true};
+const buzz=()=>{try{if(navigator.vibrate&&!G.reduced()&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate([90,70,90])}catch(e){/* only a nicety */}};
+/* the notification. sw.js is registered only once it is allowed, and its scope is this file: it never touches branch.html. Number and branch only, never the token */
+let wk=null;const worker=()=>wk||(wk=(async()=>{const s=navigator.serviceWorker;if(!s)return null;const r=await s.register('sw.js',{scope:'index.html'});for(let i=0;!r.active&&i<50;i++)await wait(100);return r.active?r:null})().catch(()=>null).then(r=>{if(!r)wk=null;return r}));
+const tag=a=>'kz-ready-'+a.b+'-'+a.n,place=a=>{const b=G.BRANCHES.find(x=>x.id===a.b);return b?', סניף '+b.name:''};
+const notify=async a=>{const o={body:'הזמנה '+a.n+place(a),tag:tag(a),icon:'icons/icon-192.png',lang:'he',dir:'rtl',data:{n:a.n,b:a.b}},T='מוכן לאיסוף';if(!G.reduced())o.vibrate=[90,70,90];
+  const r=await worker();if(a.st!=='ready')return true;if(r)try{await r.showNotification(T,o);return true}catch(e){/* the plain one */}
+  try{const n=new(N())(T,o);n.onclick=()=>{window.focus();n.close();LV.show(a.t)};a.note=n;return true}catch(e){return false}};
+/* an old one goes away, else the next one of the same order would replace it in silence */
+const unnote=async a=>{if(a.note){a.note.close();a.note=null}if(perm()!=='granted')return;const r=await worker();if(r)try{(await r.getNotifications({tag:tag(a)})).forEach(n=>n.close())}catch(e){/* only tidying */}};
+const need=a=>{fresh(a);return a.st==='ready'&&A.includes(a)&&!(a.r&&a.r>=a.off)};
+/* one tab announces: the first to write it down. A hidden one lets a visible one go first */
+const claim=async a=>{const f=()=>{if(!need(a))return false;a.r=now();save();return true};if(!navigator.locks)return f();
+  return new Promise(r=>navigator.locks.request('kz-ready',()=>{const y=f();r(y);/* the storage reaches the other tabs before the lock does */return y?wait(80):null}).catch(()=>r(f())))};
+const ring=async a=>{if(a.ringing||!(need(a)||due.has(a)))return;a.ringing=true;try{
+  if(document.hidden)await wait(500);const hid=document.hidden,can=perm()==='granted';
+  /* hidden, and nothing to announce it with: waits until the page is seen */
+  if(hid&&!can&&!(ctx&&ctx.state==='running'))return;
+  if(!due.delete(a)&&!await claim(a))return;
+  if(document.hidden){if(!(can&&await notify(a))&&!await chime()&&a.st==='ready')due.add(a)}else{chime();buzz()}}finally{a.ringing=false}};
+/* what the customer sees: the bar, moved into an open dialog because nothing behind one is seen, or the tracking screen. The focus stays */
+const lift=()=>{const f=document.activeElement,d=(f&&f.closest('dialog[open]'))||document.querySelector('dialog[open]');if(!d||d===dlg||bar.parentNode===d)return;const at=d.scrollTop;d.prepend(bar);if(at)d.scrollTop=at+bar.offsetHeight};
+const home=()=>{if(bar.parentNode===document.body)return;const d=bar.parentNode,at=d.scrollTop,h=bar.offsetHeight,f=bar.contains(document.activeElement);$('od-say').textContent='';barAt.after(bar);if(at)d.scrollTop=Math.max(0,at-h);if(f)bar.firstChild.focus({preventScroll:true})};
+const barAt=document.createComment('od-bar');bar.before(barAt);bar.append(el('p',{class:'sr',id:'od-say',role:'status'}));
+document.addEventListener('close',e=>{if(e.target===bar.parentNode)home()},true);
+const shout=a=>{const m='ההזמנה מוכנה, אפשר לבוא לאסוף.';if(!dlg.open)lift();if(!dlg.open&&bar.parentNode!==document.body)setTimeout(()=>{$('od-say').textContent='הזמנה '+a.n+': '+m},150);else say(a,m);if(dlg.open&&cur===a)dlg.scrollTop=0};
+const TITLE=document.title,titled=()=>{const r=document.hidden&&A.filter(a=>a.st==='ready'&&a.miss),t=r&&r.length?'מוכן לאיסוף, הזמנה '+r[0].n:TITLE;if(document.title!==t)document.title=t};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)A.forEach(a=>{if(a.st==='ready'){if(a.miss){shout(a);unnote(a)}ring(a)}a.miss=false});titled()});
+['pointerup','click','keydown'].forEach(t=>addEventListener(t,()=>{if(A.some(a=>!over(a)))LV.arm()},{capture:true,passive:true}));
+/* asked for only by the button in the tracking screen: after an order, and the tap is what Safari and Firefox want. Never again after a refusal */
+const ask=a=>new Promise(r=>{const p=N().requestPermission(r);if(p&&p.then)p.then(r,r)}).then(()=>{if(perm()==='granted')worker();else a.no=true;paint();if(dlg.open){$('od-msg').className='sr';$('od-msg').textContent=perm()==='granted'?'ההתראה מופעלת.':PLAIN}}),PLAIN='כשההזמנה תהיה מוכנה, הדף יצלצל ויציג את זה כל עוד הוא פתוח על המסך.';
+const asks=a=>el('div',{class:'od-ask'},...(perm()==='granted'?[el('p',{class:'od-small'},'תישלח התראה כשההזמנה מוכנה. כדאי להשאיר את הדף פתוח ברקע.')]:perm()==='default'&&!a.no?[el('button',{type:'button',class:'btn','data-t':'ask',onclick(){ask(a)}},'להתריע כשההזמנה מוכנה'),el('p',{class:'od-small'},'כדאי להשאיר את הדף פתוח ברקע.')]:[el('p',{class:'od-small'},PLAIN)]));
+const got=(a,o)=>{const p=a.o,was=a.st;if(!o){unnote(a);drop(a);if(cur===a)dlg.close();G.toast('הזמנה '+a.n+' לא נמצאה יותר בסניף.',6000);return paint()}
+  a.o=o;a.n=o.number;a.st=o.status;fresh(a);if(was==='ready'&&a.st!=='ready'){a.off=now();a.miss=false;due.delete(a);unnote(a)}
+  /* back within two seconds was a slip at the branch: not announced again */
+  if(was!=='ready'&&a.st==='ready'&&a.r&&a.off>a.r&&now()-a.off<2000)a.r=now();if(!over(a)){a.end=0;a.ack=false}else if(!a.end)a.end=now();save();
+  if(p&&p.status!==o.status){if(o.status!=='ready')say(a,{new:'ההזמנה חזרה לתור.',prep:'התחילו להכין את ההזמנה.',done:'נאספה. תודה ובתיאבון.',cancelled:'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף.'}[o.status])}
   else if(p&&p.pickupAt!==o.pickupAt&&(a.st==='new'||a.st==='prep'))say(a,o.delayMinutes>0&&o.pickupAt>p.pickupAt?late(o):'השעה המשוערת עודכנה ל־'+clock(o.pickupAt)+'.');
   else if(cur===a&&dlg.open&&!p)$('od-msg').textContent='';
   paint();
   /* back after a reload with an order on its way: show it, unless the customer already went on */
-  if(first&&!over(a)&&$('br-dlg').open&&!document.querySelector('.s3-dlg[open]:not(#br-dlg)')){first=false;LV.show(a.t)}};
+  if(first&&!over(a)&&$('br-dlg').open&&!document.querySelector('.s3-dlg[open]:not(#br-dlg)')){first=false;LV.show(a.t)}
+  if(a.st==='ready'&&((p&&was!=='ready')||need(a))){if(document.hidden)a.miss=true;else shout(a);ring(a)}titled();if(ctx&&A.every(over))ctx.suspend().catch(()=>{})};
 const drop=a=>{if(a.stop)a.stop();gone.add(a.t);const i=A.indexOf(a);if(i>=0)A.splice(i,1);save()};
-const follow=a=>{A.push(a);a.stop=L.watchOrder(a.t,o=>got(a,o),k=>{a.link=k;paint()});return a};
+const follow=a=>{A.push(a);a.stop=L.watchOrder(a.t,o=>got(a,o),k=>{a.link=k;paint()});if(perm()==='granted'&&!over(a))worker();return a};
 LV.add=(r,b)=>{first=false;const a=A.find(x=>x.t===r.token)||follow({t:r.token,n:r.number,b,at:now(),st:r.status,end:0});save();paint();return a};
 LV.show=t=>{const a=A.find(x=>x.t===t);if(!a)return;first=false;cur=a;drawn='';$('od-msg').textContent='';if(!dlg.open){back=document.activeElement;dlg.showModal();dlg.scrollTop=0}paint();$('od-h').focus({preventScroll:true})};
 const timing=a=>{const o=a.o,n=o?left(o):0,L2=(c,t,s)=>el('p',{class:'od-time'+c},t,s&&el('small',null,s));
-  return a.st==='ready'?L2(' ready','ההזמנה מוכנה, אפשר לאסוף',where(a)):a.st==='done'?L2('','תודה ובתיאבון','ההזמנה נאספה.'):a.st==='cancelled'?el('p',{class:'s3-note'},'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף. לא היה חיוב באתר.')
+  return a.st==='ready'?L2(' ready','מוכן לאיסוף',where(a)):a.st==='done'?L2('','תודה ובתיאבון','ההזמנה נאספה.'):a.st==='cancelled'?el('p',{class:'s3-note'},'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף. לא היה חיוב באתר.')
     :!o?L2('','טוענים את פרטי ההזמנה'):now()>o.pickupAt?L2('','עוד רגע, ההזמנה מתעכבת קצת','השעה המשוערת הייתה '+clock(o.pickupAt)):L2('','מוכנה בערך ב־'+clock(o.pickupAt),'בעוד '+mins(n))};
 const lines=o=>el('details',{class:'od-more'},el('summary',null,el('span',null,'פרטי ההזמנה'),el('span',{class:'num'},G.ils(o.total))),el('ul',{class:'s3-lines'},o.items.map(i=>el('li',null,el('span',null,i.name+(i.qty>1?' × '+i.qty:''),el('small',null,[i.size,...i.flavors,...i.toppings,...i.extras,i.note].filter(Boolean).join(', '))),el('span',{class:'num'},G.ils(i.qty*i.price))))),o.note&&el('p',{class:'od-small'},'הערה: '+o.note));
 const CHECK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>';
 const steps=a=>{const at=STEP.findIndex(s=>s[0]===a.st);return el('ol',{class:'od-st','aria-label':'מצב ההזמנה'},STEP.map(([,t,c],k)=>{const i=el('i',{style:'--c:'+c});if(k<=at)i.innerHTML=k<at||a.st==='ready'?CHECK:'';return el('li',{class:k<=at&&'on','aria-current':k===at&&'step'},i,el('span',null,t,k<at&&el('span',{class:'sr'},', הושלם')))}))};
-const paint=()=>{const live=A.filter(a=>!over(a)||(a.st==='cancelled'&&!a.ack)),rank=['ready','cancelled','prep','new'],top=live.slice().sort((a,b)=>rank.indexOf(a.st)-rank.indexOf(b.st)||a.at-b.at)[0];bar.hidden=!top;
-  if(top){const s=STEP.find(s=>s[0]===top.st),o=top.o,t='הזמנה '+top.n+' '+(s?s[1]:'בוטלה')+(o&&(top.st==='new'||top.st==='prep')?now()>o.pickupAt?', עוד רגע':', בעוד '+mins(left(o)):'')+(live.length>1?live.length===2?', ועוד הזמנה':', ועוד '+(live.length-1)+' הזמנות':'');
-    let b=bar.firstChild;if(!b)bar.append(b=el('button',{type:'button','aria-haspopup':'dialog'},el('i'),el('span',{class:'num'}),el('u',null,'למעקב')));b.onclick=()=>LV.show(top.t);b.firstChild.style.setProperty('--c',s?s[2]:'#fff');if(b.children[1].textContent!==t)b.children[1].textContent=t}
-  if(!cur||!dlg.open)return;const a=cur,o=a.o,past=o&&now()>o.pickupAt,k=JSON.stringify([a.t,a.st,o,o&&left(o),past,a.link==='offline',A.map(x=>[x.n,x.st])]);if(k===drawn)return;drawn=k;
+const paint=()=>{const live=A.filter(a=>!over(a)||(a.st==='cancelled'&&!a.ack)),rank=['ready','cancelled','prep','new'],top=live.slice().sort((a,b)=>rank.indexOf(a.st)-rank.indexOf(b.st)||a.at-b.at)[0];bar.hidden=!top;bar.classList.toggle('ready',!!top&&top.st==='ready');if(!top||top.st!=='ready')home();
+  if(top){const s=STEP.find(s=>s[0]===top.st),o=top.o,t=(top.st==='ready'?'מוכן לאיסוף, הזמנה '+top.n:'הזמנה '+top.n+' '+(s?s[1]:'בוטלה'))+(o&&(top.st==='new'||top.st==='prep')?now()>o.pickupAt?', עוד רגע':', בעוד '+mins(left(o)):'')+(live.length>1?live.length===2?', ועוד הזמנה':', ועוד '+(live.length-1)+' הזמנות':'');
+    let b=bar.querySelector('button');if(!b)bar.prepend(b=el('button',{type:'button','aria-haspopup':'dialog'},el('i'),el('span',{class:'num'}),el('u',null,'למעקב')));b.onclick=()=>LV.show(top.t);b.firstChild.style.setProperty('--c',s?s[2]:'#fff');if(b.children[1].textContent!==t)b.children[1].textContent=t}
+  if(!cur||!dlg.open)return;const a=cur,o=a.o,past=o&&now()>o.pickupAt,k=JSON.stringify([a.t,a.st,o,o&&left(o),past,a.link==='offline',perm(),a.no,A.map(x=>[x.n,x.st])]);if(k===drawn)return;drawn=k;
   const f=document.activeElement,held=$('od-b').contains(f)&&(f.dataset.t||'more'),open=$('od-b').querySelector('details[open]');$('od-h').textContent=a.st==='cancelled'?'ההזמנה בוטלה':a.st==='done'?'ההזמנה נאספה':'ההזמנה אצל הסניף';
-  $('od-b').replaceChildren(...[A.length>1&&el('div',{class:'od-pick',role:'group','aria-label':'ההזמנות שלך'},A.map(x=>el('button',{type:'button',class:'btn','data-t':x.t,'aria-pressed':String(x===a),onclick(){cur=x;$('od-msg').textContent='';paint()}},'הזמנה '+x.n+(over(x)?x.st==='done'?', נאספה':', בוטלה':'')))),
+  $('od-b').replaceChildren(...[A.length>1&&el('div',{class:'od-pick',role:'group','aria-label':'ההזמנות שלך'},A.map(x=>el('button',{type:'button',class:'btn','data-t':x.t,'aria-pressed':String(x===a),onclick(){cur=x;$('od-msg').textContent='';paint()}},'הזמנה '+x.n+(over(x)?x.st==='done'?', נאספה':', בוטלה':x.st==='ready'?', מוכנה':'')))),
     el('p',{class:'od-who'},'מספר הזמנה',el('b',{class:'od-no num',style:'color:var(--ink)'},a.n),[o&&o.name,a.st!=='ready'&&where(a)].filter(Boolean).join(', ')),!over(a)&&steps(a),timing(a),
     o&&o.delayMinutes>0&&!past&&(a.st==='new'||a.st==='prep')&&el('p',{class:'s3-note'},late(o)),a.link==='offline'&&el('p',{class:'s3-note'},'אין חיבור כרגע. זה המצב האחרון שידוע, והוא יתעדכן לבד כשהחיבור יחזור.'),
-    o&&lines(o),o&&!over(a)&&el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'+(o.items.some(i=>/להמחשה/.test(i.note||''))?' המחיר הסופי של מוצר במחיר להמחשה ייקבע בסניף.':''))].filter(Boolean));
+    (a.st==='new'||a.st==='prep')&&asks(a),o&&lines(o),o&&!over(a)&&el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'+(o.items.some(i=>/להמחשה/.test(i.note||''))?' המחיר הסופי של מוצר במחיר להמחשה ייקבע בסניף.':''))].filter(Boolean));
   if(open)$('od-b').querySelectorAll('details').forEach(d=>{d.open=true});
   $('od-new').hidden=!over(a);$('od-x').classList.toggle('primary',!over(a));if(held)($('od-b').querySelector(held==='more'?'summary':`[data-t="${held}"]`)||$('od-h')).focus({preventScroll:true})};
 $('od-x').onclick=()=>dlg.close();
@@ -2195,6 +2276,8 @@ $('od-new').onclick=()=>{back=null;dlg.close();if(!$('br-dlg').open){document.qu
 dlg.addEventListener('close',()=>{if(dlg.open)return;const a=cur,f=back;cur=back=null;if(a&&over(a))a.ack=true;paint();if(f)(f.isConnected&&f.offsetParent?f:$('br-dlg').open?$('br-h'):bar.hidden?$('bk-open'):bar.firstChild).focus({preventScroll:true})});
 dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()});
 if(!L)return;
+/* a tap on the notification */
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data&&e.data.ready,a=d&&A.filter(a=>a.n===d.n&&a.b===d.b).pop();if(a)LV.show(a.t)});
 const known=L=>(Array.isArray(L)?L:[]).filter(a=>a&&typeof a.t==='string'&&!gone.has(a.t)&&!A.some(x=>x.t===a.t)&&a.at>Date.now()-12*HOUR&&!(a.end&&(a.st==='done'||a.end<Date.now()-HOUR)));
 known(store('kz-orders')).forEach(a=>follow({...a}));save();paint();
 addEventListener('storage',e=>{if(e.key==='kz-orders')known(store('kz-orders')).forEach(a=>follow({...a}))});
@@ -2662,7 +2745,7 @@ const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שלי�
   $('bk-f').replaceChildren(...[el('p',{class:'s3-note',id:'od-shut',role:'status',tabindex:'-1',hidden:true}),el('p',{class:'s3-note',id:'od-err',role:'alert',hidden:true}),el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(total()))),gain(compare()),LV.eta(),el('p',{class:'od-small'},'התשלום בסניף, באיסוף.'),
     el('div',{class:'s3-foot'},el('button',{type:'submit',form:'od-form',class:'btn primary',id:'od-send','aria-describedby':'od-shut'}),el('button',{type:'button',class:'btn',onclick(){if(!busy){draw(null);const t=$('bk-f').querySelector('[data-k=send]');if(t)t.focus({preventScroll:true})}}},'חזרה לסל'))].filter(Boolean));
   paintStep();bk.scrollTop=0;$('bk-h').focus()};
-const submit=async e=>{e.preventDefault();if(busy)return;wrong('');if(LV.shut()&&!(LV.draft&&LV.draft.sent)){paintStep();return look('od-shut')}const name=clean(who.name),phone=clean(who.phone),note=clean(who.note),tel=phone.replace(/[^0-9+]/g,'').replace(/^(\+|00)?9720?/,'0');
+const submit=async e=>{e.preventDefault();if(busy)return;LV.arm();wrong('');if(LV.shut()&&!(LV.draft&&LV.draft.sent)){paintStep();return look('od-shut')}const name=clean(who.name),phone=clean(who.phone),note=clean(who.note),tel=phone.replace(/[^0-9+]/g,'').replace(/^(\+|00)?9720?/,'0');
   const bad={name:[...name].length<2,phone:!/^[\s0-9+().\u2010-\u2015-]+$/.test(phone)||!/^0([57]\d{8}|[23489]\d{7})$/.test(tel),note:note.length>300};for(const f in bad)fault(f,bad[f]&&FIELD[f]);const f=Object.keys(bad).find(f=>bad[f]);if(f)return $('od-'+f).focus();
   const br=G.getBranch().id,L=wire(),sig=JSON.stringify([br,name,tel,note,L]);let d=LV.draft;const again=()=>d&&d.sent&&d.sig===sig;
   if(!again()&&(!LV.on()||LV.shut()||halt())){paintStep();return look('od-shut')}
