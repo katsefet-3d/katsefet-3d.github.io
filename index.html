@@ -28,6 +28,10 @@ const keep=()=>{try{if(Object.keys(s).length)localStorage.setItem(K,JSON.stringi
 window.A11Y={sizes:Z,get,set(k,v){s[k]=v;keep()},reset(){s={};keep()}};
 load();paint();for(const k in Q)if(Q[k].addEventListener)Q[k].addEventListener('change',paint);addEventListener('storage',e=>{if(e.key===K||e.key===null){if(e.newValue===null)s={};load();paint()}})})();
 /* ==/A11Y== */
+/* ==ACCOUNT== the answer of an email link is taken out of the address at once, before anything else runs, so that a login never stays in it. The account script takes it from here, once */
+(()=>{let v=null;try{const q=new URLSearchParams(location.hash.slice(1));if(q.has('access_token')||q.has('error_code')||q.has('error')&&q.has('error_description')){v=Object.fromEntries(q);history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){/* an old browser: no login by link */}
+window.takeLink=()=>{const x=v;v=null;return x}})();
+/* ==/ACCOUNT== */
 </script>
 <style>
 :root{
@@ -610,6 +614,23 @@ html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
 @keyframes sp-in{from{opacity:0;transform:translateY(14px) scale(.82)}}
 @keyframes sp-dot{from{opacity:0;transform:scale(0)}}
 @keyframes sp-fade{from{opacity:0}}
+/* ==ACCOUNT== */
+@media(max-width:699px){.tools:has(.ac-open:not([hidden])){flex-wrap:wrap}.tools:has(.ac-open:not([hidden])) .demo{flex:1 0 100%}}
+.ac-open{display:inline-flex;align-items:center;gap:6px;padding:4px 14px 4px 12px;border-color:var(--bd);font-size:.92rem;line-height:1.2;white-space:nowrap}
+.ac-open[hidden]{display:none}.ac-open svg{flex:none}
+.ac-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-block:8px 10px}.ac-line:empty{display:none}.ac-line span{overflow-wrap:anywhere}.ac-line .btn{padding-inline:16px;font-size:.92rem}
+#ac{overflow-wrap:anywhere}#ac .bk-hd{margin-bottom:10px}#ac .bk-hd h2{margin:0;margin-inline-end:auto}
+#ac form{display:grid;gap:12px;margin-top:14px}
+#ac .btn{min-height:48px}
+#ac label{display:block;font-weight:600;margin-bottom:5px}
+#ac .s3-in{font-size:max(16px,1rem);min-height:48px}#ac [dir=ltr]{text-align:right}
+.ac-pw{display:flex;gap:8px}.ac-pw .s3-in{flex:1;min-width:0}.ac-pw .btn{flex:none;padding-inline:14px;border-radius:var(--r-s);font-size:.92rem}
+.ac-code{letter-spacing:.2em}
+.ac-more{display:grid;gap:8px;margin-top:14px}
+#ac .od-small{margin-top:14px}
+#ac .s3-note{margin-block:12px 0}#ac .s3-note:empty{display:none}
+#ac .s3-note+form{margin-top:12px}
+/* ==/ACCOUNT== */
 .sp-on dialog{opacity:0}.sp-on dialog::backdrop{opacity:0}
 .sp-off dialog,.sp-off dialog::backdrop{transition:opacity .3s}
 /* ==A11Y== the button, the menu, the statement and what the choices change */
@@ -724,7 +745,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </svg></h1>  <p class="slogan">לונה פארק של טעמים <span class="en" lang="en">Luna Park of Flavors</span></p>
   <p class="kosher stamp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>כשר למהדרין</p>
   <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state" role="status"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span><p class="od-eta" id="br-live" hidden></p></div>
-  <div class="tools"><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
+  <div class="tools"><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="btn ac-open" id="ac-open" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4 3.600-6 7.500-6s6.900 2 7.500 6"/></svg><span>כניסה</span></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
 </div></header>
 <dialog class="s3-dlg br-dlg" id="br-dlg" aria-labelledby="br-h" aria-describedby="br-d">
   <h2 id="br-h" tabindex="-1">מאיזה סניף מזמינים?</h2>
@@ -898,6 +919,12 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </section>
 </main>
 <footer class="a11-foot"><details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details></footer>
+<!-- ==ACCOUNT== the customer's account, an option. The script fills the body, one view at a time -->
+<dialog id="ac" class="s3-dlg" aria-labelledby="ac-h">
+  <div class="bk-hd"><h2 id="ac-h" tabindex="-1"></h2><button type="button" class="btn" id="ac-x">סגירה</button></div>
+  <div id="ac-b"></div>
+</dialog>
+<!-- ==/ACCOUNT== -->
 <!-- ==A11Y== the menu and the statement. Every .a11-open opens it, also those that the script puts in the dialogs -->
 <dialog id="a11" class="s3-dlg" aria-labelledby="a11-h">
   <div class="a11-hd"><h2 id="a11-h" tabindex="-1">נגישות</h2><button type="button" class="btn" id="a11-x">סגירה</button></div>
@@ -909,7 +936,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </dialog>
 <!-- ==/A11Y== -->
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="live.js?v=afbddde3"></script>
+<script src="live.js?v=0434daa9"></script>
 <script>
 /* ==A11Y== the menu, the buttons that open it, the statement */
 {
@@ -2957,7 +2984,7 @@ const paintStep=()=>{const b=$('od-send'),s=LV.on()?LV.shut()||(halt()&&halt()+'
 const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שליחת הזמנה לסניף';$('bk-clear').hidden=true;$('bk-msg').textContent='';const L=wire(),demo=[...new Set(items.map(it=>G.product(it.build.product)).filter(p=>!p.real).map(p=>p.he))];
   const field=(k,label,a,tag='input',small)=>{const n=el(tag,{class:'s3-in',id:'od-'+k,'aria-describedby':'od-'+k+'-e',...a,oninput(){who[k]=n.value;if(n.hasAttribute('aria-invalid'))fault(k,'')}});n.value=who[k];return el('div',null,el('label',{for:'od-'+k},label,small&&el('small',null,' '+small)),n,el('p',{class:'s3-err',id:'od-'+k+'-e',hidden:true}))};
   const keep=el('input',{type:'checkbox',id:'od-keep',onchange(){who.keep=keep.checked}});keep.checked=who.keep;
-  $('bk-b').replaceChildren(...[el('p',null,el('b',null,'סניף '+G.getBranch().name+', '+G.getBranch().address)),
+  $('bk-b').replaceChildren(...[el('p',null,el('b',null,'סניף '+G.getBranch().name+', '+G.getBranch().address)),G.accountLine(()=>busy),
     el('ul',{class:'s3-lines'},L.map((o,i)=>el('li',null,el('span',null,(items[i]&&items[i].name.trim()?'\u2068'+items[i].name.trim()+'\u2069, ':'')+o.name+(o.qty>1?' × '+o.qty:'')+(items[i]&&!G.product(items[i].build.product).real?' (מחיר להמחשה)':'')),el('span',{class:'num'},G.ils(o.qty*o.price))))),
     demo.length>0&&el('p',{class:'s3-note'},'מחירים להמחשה: '+demo.join(', ')+'. המחיר הסופי ייקבע בסניף.'),
     el('form',{class:'od-form',id:'od-form',novalidate:true,onsubmit:submit},field('name','שם',{type:'text',autocomplete:'name',maxlength:40,enterkeyhint:'next',required:true}),field('phone','טלפון',{type:'tel',inputmode:'tel',autocomplete:'tel',maxlength:20,required:true}),field('note','הערה לסניף',{rows:2,maxlength:300,autocomplete:'off'},'textarea','לא חובה'),
@@ -3143,6 +3170,92 @@ const loop=()=>setTimeout(()=>{tick();loop()},60050-Date.now()%60000);loop();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 open();
 })();
+/* ==ACCOUNT== login of a customer: password, link or code by email. Optional: nothing here stands between a guest and an order. The server side is Live.account in live.js */
+(()=>{
+const $=id=>document.getElementById(id),el=G.el,L=G.live.server,AC=L&&L.account,dlg=$('ac'),body=$('ac-b'),btn=$('ac-open'),link=window.takeLink();
+/* the line in the order step. busy() = the order is on its way, no dialog then */
+const lines=new Set();
+const paintLine=n=>{const u=AC.user();n.replaceChildren(...(u?[el('span',null,'מחוברים בתור \u2068'+u.email+'\u2069')]:[el('span',null,'רוצים שההזמנה תישמר?'),el('button',{type:'button',class:'btn',onclick(){if(!n.busy())open(n)}},'כניסה')]))};
+G.accountLine=busy=>{lines.clear();if(!AC)return null;const n=el('div',{class:'ac-line',tabindex:'-1',role:'group','aria-label':'החשבון שלי'});n.busy=busy;lines.add(n);paintLine(n);return n};
+if(!AC)return;
+const WHY={login:'המייל או הסיסמה לא נכונים.',confirm:'צריך קודם לאשר את המייל. הקישור נמצא במייל ששלחנו.',weak:'הסיסמה קלה מדי לניחוש. כדאי לבחור סיסמה ארוכה יותר.',code:'הקישור או הקוד כבר לא תקפים. אפשר לבקש מייל חדש.',
+  mails:'נשלחו כבר כמה מיילים בזמן קצר. אפשר לנסות שוב מאוחר יותר. להזמין אפשר גם בלי חשבון.',limit:'היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',mail:'לא הצלחנו לשלוח מייל עכשיו. אפשר להזמין גם בלי חשבון.',
+  offline:'אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.',off:'הכניסה לחשבון לא זמינה כרגע. אפשר להזמין גם בלי חשבון.',auth:'החיבור לחשבון הסתיים. צריך להיכנס שוב.',server:'יש תקלה בשרת. אפשר לנסות שוב, ולהזמין אפשר גם בלי חשבון.'};
+WHY.missing=WHY.off;WHY.ended=WHY.auth;
+const MAIL='צריך לכתוב כתובת מייל, למשל name@example.com.',PASS='צריך סיסמה של 8 תווים לפחות.',LONG='הסיסמה ארוכה מדי.',KEEP='בחשבון נשמרים המייל, הסניף וההזמנות. השם והטלפון לא נשמרים בו.';
+let email='',view='',from=null,job=0,busy=false,sentAt=0,sentTo='',landing=null;
+const textOf=e=>WHY[e.code]||WHY.server;
+/* one view: title, nodes. The focus goes to the title, or to a field */
+const show=(name,title,nodes,focus)=>{view=name;job++;busy=false;$('ac-h').textContent=title;body.replaceChildren(...nodes.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0;(focus&&$(focus)||$('ac-h')).focus({preventScroll:true})};
+const note=(t,bad)=>el('p',{class:'s3-note'+(bad?' bad':''),id:'ac-m',role:bad?'alert':'status'},t||'');
+const say=(t,bad)=>{const n=$('ac-m');if(n){n.className='s3-note'+(bad?' bad':'');n.setAttribute('role',bad?'alert':'status');n.textContent=t||'';if(t)n.scrollIntoView({block:'nearest'})}};
+const field=(id,label,a)=>{const n=el('input',{class:'s3-in',id,dir:'ltr',required:true,'aria-describedby':id+'-e',autocapitalize:'none',spellcheck:'false',...a});n.addEventListener('input',()=>{if(n.hasAttribute('aria-invalid'))fault(id,'')});
+  const pw=a.type==='password'&&el('button',{type:'button',class:'btn','aria-pressed':'false','aria-label':'הצגת הסיסמה',onclick(){const on=n.type==='password';n.type=on?'text':'password';pw.textContent=on?'הסתרה':'הצגה';pw.setAttribute('aria-pressed',String(on))}},'הצגה');
+  return el('div',null,el('label',{for:id},label),pw?el('div',{class:'ac-pw'},n,pw):n,el('p',{class:'s3-err',id:id+'-e',hidden:true}))};
+const fault=(id,m)=>{const n=$(id),e=$(id+'-e');e.hidden=!m;e.textContent=m;if(m){n.setAttribute('aria-invalid','true');n.focus()}else n.removeAttribute('aria-invalid')};
+const mailField=()=>field('ac-mail','מייל',{type:'email',inputmode:'email',autocomplete:'email',maxlength:254,enterkeyhint:'next',value:email||null});
+const passField=(id,label,auto)=>field(id,label,{type:'password',autocomplete:auto,maxlength:72,enterkeyhint:'go'});
+const cleanMail=s=>s.replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'');
+const mailOk=()=>{email=cleanMail($('ac-mail').value);const ok=/^[^@]+@[^@]+\.[^@.]+$/.test(email);if(!ok)fault('ac-mail',MAIL);return ok};
+const passOk=id=>{const v=$(id).value,m=[...v].length<8?PASS:new TextEncoder().encode(v).length>72?LONG:'';if(m)fault(id,m);return!m};
+const form=(f,go,...k)=>el('form',{novalidate:true,onsubmit(e){e.preventDefault();f()}},...k,el('button',{type:'submit',class:'btn primary',id:'ac-go'},go));
+const more=(...k)=>el('div',{class:'ac-more'},k.filter(Boolean).map(([t,f])=>el('button',{type:'button',class:'btn',onclick(){if(!busy)f()}},t)));
+/* one request at a time. An answer that comes after the view was left changes nothing on the screen */
+const run=async(f,done,wrong)=>{if(busy)return;busy=true;const me=++job,b=$('ac-go'),t=b&&b.textContent;say('');if(b){b.setAttribute('aria-disabled','true');b.textContent='רגע…'}
+  let r,x=null;try{r=await f()}catch(e){x=e}
+  if(me!==job||!dlg.open){busy=me===job?false:busy;return}busy=false;if(b){b.removeAttribute('aria-disabled');b.textContent=t}
+  if(!x)return done(r);if(wrong&&wrong(x))return;
+  if(x.code==='email'||x.code==='invalid'&&$('ac-mail'))fault('ac-mail',MAIL);else say(textOf(x),true)};
+const inside=()=>{if(dlg.open&&view!=='me')dlg.close();const u=AC.user();if(u&&!document.querySelector('dialog[open]'))G.toast('נכנסתם לחשבון \u2068'+u.email+'\u2069')};
+const mailed=kind=>{sentAt=Date.now();sentTo=email;sent(kind)};
+const login=()=>show('in','כניסה לחשבון',[el('p',{class:'muted'},'לא חובה. אפשר להזמין גם בלי חשבון.'),note(),
+  form(()=>{if(!mailOk())return;const p=$('ac-pass').value;if(!p)return fault('ac-pass','צריך לכתוב סיסמה.');
+    run(()=>AC.signIn(email,p),inside,x=>{if(x.code!=='confirm')return false;say(WHY.confirm,true);if(!$('ac-conf'))$('ac-m').after(el('div',{class:'ac-more',id:'ac-conf'},el('button',{type:'button',class:'btn',onclick(){send('up')}},'לשלוח שוב את מייל האישור')));return true})},'כניסה',mailField(),passField('ac-pass','סיסמה','current-password')),
+  more(['כניסה עם קישור למייל, בלי סיסמה',()=>byMail('link')],['שכחתי סיסמה',()=>byMail('new')],['הרשמה',signup]),el('p',{class:'od-small'},KEEP)],email?'ac-pass':'ac-mail');
+const signup=()=>{grab();show('up','הרשמה',[note(),
+  form(()=>{if(mailOk()&&passOk('ac-pass')){const p=$('ac-pass').value;run(()=>AC.signUp(email,p),r=>r.in?inside():mailed('up'),x=>x.code==='weak'&&(fault('ac-pass',WHY.weak),true))}},'הרשמה',mailField(),passField('ac-pass','סיסמה, 8 תווים לפחות','new-password')),
+  more(['יש לי כבר חשבון',()=>{grab();login()}],['כניסה עם קישור למייל, בלי סיסמה',()=>byMail('link')]),el('p',{class:'od-small'},KEEP)],email?'ac-pass':'ac-mail')};
+const grab=()=>{const n=$('ac-mail');if(n)email=cleanMail(n.value)};
+const SEND={up:()=>AC.sendAgain(email),link:()=>AC.sendLink(email),new:()=>AC.sendForgot(email)};
+/* the server sends one email in a minute to an address */
+const send=kind=>{const s=sentTo===email?Math.ceil((sentAt+60000-Date.now())/1000):0;if(s>0&&s<=60)return say('אפשר לשלוח שוב בעוד '+s+' שניות.');run(SEND[kind],()=>mailed(kind))};
+const byMail=(kind,msg)=>{grab();show('mail',kind==='new'?'סיסמה חדשה':'כניסה עם קישור',[el('p',null,kind==='new'?'נשלח למייל קישור, ואחריו בוחרים סיסמה חדשה.':'נשלח למייל קישור וקוד, ונכנסים בלי סיסמה.'),note(msg,!!msg),
+  form(()=>{if(mailOk())send(kind)},'שליחת מייל',mailField()),more(['חזרה לכניסה',()=>{grab();login()}])],msg?null:'ac-mail')};
+/* the code is for a phone where the link opens in another browser, and for a mail program that opened the link by itself */
+const sent=kind=>show('sent','בדקו את המייל',[el('p',null,'שלחנו מייל ל־\u2068'+email+'\u2069. לוחצים על הקישור שבו, או כותבים כאן את הקוד.'),note(),
+  form(()=>{const c=$('ac-code').value.replace(/\D/g,'');if(c.length<6)return fault('ac-code','הקוד הוא המספר שבמייל, 6 ספרות לפחות.');
+    run(()=>AC.code(email,c,kind),()=>kind==='new'?password():inside(),x=>['code','invalid'].includes(x.code)&&(fault('ac-code','הקוד שגוי או כבר לא תקף. אפשר לבדוק שוב או לבקש מייל חדש.'),true))},'אישור הקוד',field('ac-code','יש לי קוד מהמייל',{type:'text',inputmode:'numeric',autocomplete:'one-time-code',maxlength:12,class:'s3-in ac-code',enterkeyhint:'go'})),
+  el('p',{class:'od-small'},kind==='up'?'לא הגיע? כדאי לבדוק בספאם. אם כבר יש חשבון עם המייל הזה, אפשר פשוט להיכנס.':'לא הגיע? כדאי לבדוק בספאם ולוודא שהכתובת נכונה.'),
+  more(['לשלוח שוב',()=>send(kind)],['מייל אחר או כניסה עם סיסמה',()=>{AC.forget();login()}])]);
+const password=()=>show('new','בחירת סיסמה חדשה',[el('p',{class:'muted'},'נכנסתם לחשבון. נשאר לבחור סיסמה.'),note(),
+  form(()=>{if(passOk('ac-pass')){const p=$('ac-pass').value;run(()=>AC.setPassword(p),()=>mine('הסיסמה נשמרה.'),x=>x.code==='weak'&&(fault('ac-pass',WHY.weak),true))}},'שמירת הסיסמה',el('input',{type:'email',autocomplete:'username',value:(AC.user()||{}).email,hidden:true,readonly:true}),passField('ac-pass','סיסמה חדשה, 8 תווים לפחות','new-password'))],'ac-pass');
+/* the account of a customer who is logged in. HISTORY: agent 2 fills #ac-mine (branch, earlier orders) */
+const mine=msg=>{const u=AC.user();if(!u)return login();show('me','החשבון שלי',[note(msg),el('p',{style:'margin-top:10px'},'מחוברים בתור ',el('b',null,el('bdi',null,u.email))),el('div',{id:'ac-mine'}),more(['יציאה מהחשבון',()=>{AC.signOut()}]),el('p',{class:'od-small'},KEEP)]);G.emit('account-open',{user:u,box:$('ac-mine')})};
+const open=(at,msg)=>{from=at||null;if(AC.user())return mine();const p=AC.pending();
+  /* a page that was closed while the customer looked for the code comes back to it */
+  if(p&&Date.now()-p.at<36e5){email=p.email;sentTo=email;sentAt=p.at;return sent(p.kind)}
+  login();if(msg)say(msg,true)};
+btn.onclick=()=>open(btn);$('ac-x').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>{if(dlg.open)return;job++;busy=false;view='';body.replaceChildren();if(landing){landing.refuse();landing=null}
+  const f=from;from=null;const t=f&&f.isConnected&&f!==btn?f.querySelector('button')||f:document.querySelector('dialog[open]')?null:btn;if(t&&t.getClientRects().length)t.focus({preventScroll:true})});
+dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key!=='Tab')return;const b=[...dlg.querySelectorAll('button,input')].filter(n=>n.getClientRects().length),i=b.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===b.length-1){e.preventDefault();b[e.shiftKey?b.length-1:0].focus()}});
+const paint=()=>{const u=AC.user();btn.lastChild.textContent=u?'החשבון שלי':'כניסה';lines.forEach(paintLine)};
+AC.on((u,why)=>{const at=document.activeElement,f=[...lines].find(n=>n.contains(at));paint();if(f)f.focus({preventScroll:true});
+  if(dlg.open&&!landing){if(!u){if(view==='me'||view==='new'){login();if(why==='out')say('יצאתם מהחשבון.');else say(WHY.auth,true)}}else if(why==='other'){if(view==='me')mine();else inside()}}
+  else if(!u&&why==='expired')G.toast('החיבור לחשבון הסתיים. אפשר להיכנס שוב.',6000);
+  G.emit('account',{user:u,why})});
+btn.hidden=false;paint();
+/* an email link brought the customer here. A login that this device did not ask for is confirmed first: a stranger can send a link of an account of his own */
+const land=()=>{const kind=k=>k==='new'?password():mine('נכנסתם לחשבון.');
+  show('land','כניסה לחשבון',[note('מחברים לחשבון…')]);
+  run(()=>AC.land(link),r=>{if(r.sure){r.accept();return kind(r.kind)}
+    landing=r;show('ask','להיכנס לחשבון הזה?',[el('p',null,'להיכנס בתור ',el('b',null,el('bdi',null,r.email)),'?'),el('p',{class:'muted'},'הקישור לא התבקש במכשיר הזה. אם זה לא המייל שלכם, או שלא ביקשתם אותו, לא נכנסים.'),
+      el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){landing=null;r.accept();kind(r.kind)}},'כן, להיכנס'),el('button',{type:'button',class:'btn',onclick(){dlg.close()}},'לא'))])},
+    x=>{if(x.code==='code'||x.code==='invalid')expired();else{say(textOf(x),true);body.append(more(['לנסות שוב',land]))}return true})};
+const expired=()=>{const p=AC.pending();email=p?p.email:'';sentAt=0;if(AC.user())return mine('הקישור כבר לא תקף, אבל אתם מחוברים.');byMail(p&&p.kind==='new'?'new':'link','הקישור כבר נוצל או שפג תוקפו. אפשר לבקש מייל חדש.')};
+if(link){if(link.access_token&&link.refresh_token)land();else expired()}else if(AC.user())AC.check().catch(()=>{/* no network: the login stays */});
+})();
+/* ==/ACCOUNT== */
 })();
 </script>
 </body>
