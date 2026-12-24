@@ -29,7 +29,9 @@ window.A11Y={sizes:Z,get,set(k,v){s[k]=v;keep()},reset(){s={};keep()}};
 load();paint();for(const k in Q)if(Q[k].addEventListener)Q[k].addEventListener('change',paint);addEventListener('storage',e=>{if(e.key===K||e.key===null){if(e.newValue===null)s={};load();paint()}})})();
 /* ==/A11Y== */
 /* ==ACCOUNT== the answer of an email link is taken out of the address at once, before anything else runs, so that a login never stays in it. The account script takes it from here, once */
-(()=>{let v=null;try{const q=new URLSearchParams(location.hash.slice(1));if(q.has('access_token')||q.has('error_code')||q.has('error')&&q.has('error_description')){v=Object.fromEntries(q);history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){/* an old browser: no login by link */}
+(()=>{let v=null;try{const q=new URLSearchParams(location.hash.slice(1));if(q.has('access_token')||q.has('error_code')||q.has('error')&&q.has('error_description')){v=Object.fromEntries(q);if(!v.access_token&&localStorage.getItem('kz-account-google'))v=null;history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){/* an old browser: no login by link */}
+/* the way back from Google: a code, or why there is none. Only when this device went there */
+try{const u=new URL(location.href),q=u.searchParams;if(!v&&(q.has('code')||q.has('error'))&&localStorage.getItem('kz-account-google')){v={google:q.get('code')||'',error:q.get('error')||''};['code','error','error_code','error_description','sb','state'].forEach(k=>q.delete(k));history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){/* no storage: no login by Google */}
 window.takeLink=()=>{const x=v;v=null;return x}})();
 /* ==/ACCOUNT== */
 </script>
@@ -940,7 +942,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </dialog>
 <!-- ==/A11Y== -->
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="live.js?v=04a6c55c"></script>
+<script src="live.js?v=c834b324"></script>
 <script>
 /* ==A11Y== the menu, the buttons that open it, the statement */
 {
@@ -3034,6 +3036,15 @@ bag.onclick=()=>{if(!G.getBranch())return order.onclick();openBag()};
 /* ==ACCOUNT== what the account keeps of a basket, without names and without what is written on a cake, and the way back into the basket */
 G.pack=(i,x)=>({builds:(i||[]).map(({build:b})=>({product:b.product,sel:Object.fromEntries(Object.entries(b.sel).filter(e=>Array.isArray(e[1]))),order:b.order,cream:b.cream,medal:b.medal})),extras:{...x}});
 G.bagEmpty=()=>!filled();
+/* the way to Google and back leaves the page: the basket, the open product and the order form wait in this tab. An order that is on its way has kz-draft */
+G.bagSave=()=>{try{sessionStorage.setItem('kz-away',JSON.stringify({at:Date.now(),b:(G.getBranch()||{}).id,p:G.getBuild(),w:who,...(LV.draft&&LV.draft.sent?{}:{i:items.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))})}))}catch(e){/* no storage */}};
+G.bagDrop=()=>{try{sessionStorage.removeItem('kz-away')}catch(e){/* no storage */}};
+G.bagLoad=()=>{let d=null;try{d=JSON.parse(sessionStorage.getItem('kz-away'))}catch(e){/* nothing */}G.bagDrop();if(!d||!(d.at>Date.now()-36e5)||filled())return;
+  if(d.b&&!G.getBranch()){G.setBranch(d.b);const n=$('br-dlg');if(n.open)n.close()}
+  try{if(d.p&&G.setProduct(d.p.product))G.setBuild(d.p,{from:'s2'})}catch(e){/* not a build of today */}
+  for(const k of['name','phone','note'])if(d.w&&d.w[k])who[k]=String(d.w[k]);if(d.w)who.keep=!!d.w.keep;
+  for(const x of d.i||[]){const b=x.build&&G.makeBuild(x.build.product,x.build);if(b&&items.length<MAX)items.push({id:++ids,name:tidy(String(x.name||'')),build:b,pic:null})}
+  EXTRAS.forEach(x=>{x.n=Math.max(0,Math.min(20,Math.floor((d.x||{})[x.name])||0));x.paint()});bar()};
 /* adds to the basket, never replaces. a = {again, total, items, branch} of an earlier order. Everything is priced by today's prices, and what ran out is marked in the basket as always */
 G.orderAgain=a=>{const A=a.again||{},had=filled();let sum=0,miss=0,full=0,n=0;const out=[],news=[];
   for(const x of A.builds||[]){let b=null;try{b=G.makeBuild(x.product,x);if(b&&!G.hasMain(b))b=null}catch(e){/* not a build of today */}
@@ -3250,7 +3261,7 @@ const WHY={login:'המייל או הסיסמה לא נכונים.',confirm:'צר
   mails:'נשלחו כבר כמה מיילים בזמן קצר. אפשר לנסות שוב מאוחר יותר. להזמין אפשר גם בלי חשבון.',limit:'היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',mail:'לא הצלחנו לשלוח מייל עכשיו. אפשר להזמין גם בלי חשבון.',
   offline:'אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.',off:'הכניסה לחשבון לא זמינה כרגע. אפשר להזמין גם בלי חשבון.',auth:'החיבור לחשבון הסתיים. צריך להיכנס שוב.',server:'יש תקלה בשרת. אפשר לנסות שוב, ולהזמין אפשר גם בלי חשבון.'};
 WHY.missing=WHY.off;WHY.ended=WHY.auth;
-const MAIL='צריך לכתוב כתובת מייל, למשל name@example.com.',PASS='צריך סיסמה של 8 תווים לפחות.',LONG='הסיסמה ארוכה מדי.',KEEP='בחשבון נשמרים המייל, הסניף וההזמנות. השם והטלפון לא נשמרים בו.';
+const MAIL='צריך לכתוב כתובת מייל, למשל name@example.com.',PASS='צריך סיסמה של 8 תווים לפחות.',LONG='הסיסמה ארוכה מדי.',MAILS=AC.ways.mail,KEEP=AC.ways.google?'בחשבון נשמרים המייל, הסניף וההזמנות. בכניסה עם גוגל נשמרים גם השם והתמונה מגוגל.':'בחשבון נשמרים המייל, הסניף וההזמנות. השם והטלפון לא נשמרים בו.';
 let email='',view='',from=null,job=0,busy=false,sentAt=0,sentTo='',landing=null;
 const textOf=e=>WHY[e.code]||WHY.server;
 /* one view: title, nodes. The focus goes to the title, or to a field */
@@ -3276,10 +3287,13 @@ const run=async(f,done,wrong)=>{if(busy)return;busy=true;const me=++job,b=$('ac-
   if(x.code==='email'||x.code==='invalid'&&$('ac-mail'))fault('ac-mail',MAIL);else say(textOf(x),true)};
 const inside=()=>{if(dlg.open&&view!=='me')dlg.close();const u=AC.user();if(u&&!document.querySelector('dialog[open]'))G.toast('נכנסתם לחשבון \u2068'+u.email+'\u2069')};
 const mailed=kind=>{sentAt=Date.now();sentTo=email;sent(kind)};
-const login=()=>show('in','כניסה לחשבון',[el('p',{class:'muted'},'לא חובה. אפשר להזמין גם בלי חשבון.'),note(),
-  form(()=>{if(!mailOk())return;const p=$('ac-pass').value;if(!p)return fault('ac-pass','צריך לכתוב סיסמה.');
+const goog=()=>AC.ways.google&&el('button',{type:'button',class:'btn'+(MAILS?'':' primary'),id:'ac-goog',onclick(){if(busy)return;const b=this;b.setAttribute('aria-disabled','true');run(()=>AC.google(),u=>{busy=true;G.bagSave();location.assign(u)},()=>{b.removeAttribute('aria-disabled');return false})}},'כניסה עם גוגל');
+/* back from Google by the back button: the page is as it was, so nothing has to be brought back */
+addEventListener('pageshow',e=>{if(!e.persisted)return;G.bagDrop();if(view==='in'&&busy)login()});
+const login=()=>show('in','כניסה לחשבון',[el('p',{class:'muted'},'לא חובה. אפשר להזמין גם בלי חשבון.'),note(),el('div',{class:'ac-more'},goog()),
+  MAILS&&form(()=>{if(!mailOk())return;const p=$('ac-pass').value;if(!p)return fault('ac-pass','צריך לכתוב סיסמה.');
     run(()=>AC.signIn(email,p),inside,x=>{if(x.code!=='confirm')return false;say(WHY.confirm,true);if(!$('ac-conf'))$('ac-m').after(el('div',{class:'ac-more',id:'ac-conf'},el('button',{type:'button',class:'btn',onclick(){send('up')}},'לשלוח שוב את מייל האישור')));return true})},'כניסה',mailField(),passField('ac-pass','סיסמה','current-password')),
-  more(['כניסה עם קישור למייל, בלי סיסמה',()=>byMail('link')],['שכחתי סיסמה',()=>byMail('new')],['הרשמה',signup]),el('p',{class:'od-small'},KEEP)],email?'ac-pass':'ac-mail');
+  MAILS&&more(['כניסה עם קישור למייל, בלי סיסמה',()=>byMail('link')],['שכחתי סיסמה',()=>byMail('new')],['הרשמה',signup]),el('p',{class:'od-small'},KEEP)],MAILS?email?'ac-pass':'ac-mail':'ac-goog');
 const signup=()=>{grab();show('up','הרשמה',[note(),
   form(()=>{if(mailOk()&&passOk('ac-pass')){const p=$('ac-pass').value;run(()=>AC.signUp(email,p),r=>r.in?inside():mailed('up'),x=>x.code==='weak'&&(fault('ac-pass',WHY.weak),true))}},'הרשמה',mailField(),passField('ac-pass','סיסמה, 8 תווים לפחות','new-password')),
   more(['יש לי כבר חשבון',()=>{grab();login()}],['כניסה עם קישור למייל, בלי סיסמה',()=>byMail('link')]),el('p',{class:'od-small'},KEEP)],email?'ac-pass':'ac-mail')};
@@ -3301,7 +3315,7 @@ const password=()=>show('new','בחירת סיסמה חדשה',[el('p',{class:'m
 const mine=msg=>{const u=AC.user();if(!u)return login();show('me','החשבון שלי',[note(msg),el('p',{style:'margin-top:10px'},'מחוברים בתור ',el('b',null,el('bdi',null,u.email))),el('div',{id:'ac-mine'}),more(['יציאה מהחשבון',()=>{AC.signOut()}]),el('p',{class:'od-small'},KEEP)]);G.emit('account-open',{user:u,box:$('ac-mine')})};
 const open=(at,msg)=>{from=at||null;if(AC.user())return mine();const p=AC.pending();
   /* a page that was closed while the customer looked for the code comes back to it */
-  if(p&&Date.now()-p.at<36e5){email=p.email;sentTo=email;sentAt=p.at;return sent(p.kind)}
+  if(MAILS&&p&&Date.now()-p.at<36e5){email=p.email;sentTo=email;sentAt=p.at;return sent(p.kind)}
   login();if(msg)say(msg,true)};
 btn.onclick=()=>open(btn);$('ac-x').onclick=()=>dlg.close();
 dlg.addEventListener('close',()=>{if(dlg.open)return;job++;busy=false;view='';body.replaceChildren();if(landing){landing.refuse();landing=null}
@@ -3320,8 +3334,12 @@ const land=()=>{const kind=k=>k==='new'?password():mine('נכנסתם לחשבו
     landing=r;show('ask','להיכנס לחשבון הזה?',[el('p',null,'להיכנס בתור ',el('b',null,el('bdi',null,r.email)),'?'),el('p',{class:'muted'},'הקישור לא התבקש במכשיר הזה. אם זה לא המייל שלכם, או שלא ביקשתם אותו, לא נכנסים.'),
       el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){landing=null;r.accept();kind(r.kind)}},'כן, להיכנס'),el('button',{type:'button',class:'btn',onclick(){dlg.close()}},'לא'))])},
     x=>{if(x.code==='code'||x.code==='invalid')expired();else{say(textOf(x),true);body.append(more(['לנסות שוב',land]))}return true})};
-const expired=()=>{const p=AC.pending();email=p?p.email:'';sentAt=0;if(AC.user())return mine('הקישור כבר לא תקף, אבל אתם מחוברים.');byMail(p&&p.kind==='new'?'new':'link','הקישור כבר נוצל או שפג תוקפו. אפשר לבקש מייל חדש.')};
-if(link){if(link.access_token&&link.refresh_token)land();else expired()}else if(AC.user())AC.check().catch(()=>{/* no network: the login stays */});
+/* back from Google. The basket is back before the answer, with a login or without */
+const google=()=>{if(link.error||!link.google){AC.dropGoogle();login();return say(link.error==='access_denied'?'הכניסה עם גוגל בוטלה.':'הכניסה עם גוגל לא הצליחה. אפשר לנסות שוב, ולהזמין אפשר גם בלי חשבון.',link.error!=='access_denied')}
+  show('land','כניסה לחשבון',[note('מחברים לחשבון…')]);run(()=>AC.back(link.google),()=>mine('נכנסתם לחשבון.'),x=>{login();say(x.code==='code'||x.code==='invalid'?'הכניסה עם גוגל לא הושלמה. אפשר לנסות שוב.':textOf(x),true);return true})};
+const expired=()=>{if(!MAILS){login();return say('הקישור כבר לא תקף.',true)}const p=AC.pending();email=p?p.email:'';sentAt=0;if(AC.user())return mine('הקישור כבר לא תקף, אבל אתם מחוברים.');byMail(p&&p.kind==='new'?'new':'link','הקישור כבר נוצל או שפג תוקפו. אפשר לבקש מייל חדש.')};
+G.bagLoad();
+if(link&&link.google!=null)google();else if(link){if(link.access_token&&link.refresh_token)land();else expired()}else if(AC.user())AC.check().catch(()=>{/* no network: the login stays */});
 })();
 /* ==/ACCOUNT== */
 })();

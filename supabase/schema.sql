@@ -28,6 +28,8 @@
 -- חשבון לקוח, לא חובה. לקוח שנכנס עם המייל שלו מקבל את הסניף ואת ההזמנות שלו. בלי ההגדרות האלה ההזמנות עובדות כרגיל.
 -- בלוח הבקרה של Supabase, תחת Authentication:
 --    1. URL Configuration: ב־Site URL את https://katsefet-3d.github.io/ וב־Redirect URLs את https://katsefet-3d.github.io/**
+--    כניסה עם גוגל: Sign In / Providers, Google, עם Client ID ו־Client Secret מ־Google Cloud. שם ב־Authorized redirect URIs: https://<project>.supabase.co/auth/v1/callback
+--    סעיפים 2 עד 4 הם רק לכניסה במייל. היא מוסתרת באתר עד ש־mail ב־live.js הוא true.
 --    2. Sign In / Providers: Email פעיל, עם Confirm email, וסיסמה של 8 תווים לפחות.
 --    3. Emails, SMTP Settings: שרת מייל משלכם. השרת המובנה שולח מעט מאוד מיילים, ורק לחברי הצוות.
 --    4. Emails, Templates: בתבניות Confirm signup, Magic Link ו־Reset Password צריכים להיות גם הקישור {{ .ConfirmationURL }} וגם הקוד {{ .Token }}.

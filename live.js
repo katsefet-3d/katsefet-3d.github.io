@@ -5,7 +5,9 @@
 (()=>{'use strict';
 const CONFIG={
   url:'https://cdriqwndvbhrqbdrpbfa.supabase.co',
-  key:'sb_publishable_SDrqR0bNa9lEBjm3FiQ4iQ_xs9YjuKn'  /* publishable */
+  key:'sb_publishable_SDrqR0bNa9lEBjm3FiQ4iQ_xs9YjuKn',  /* publishable */
+  /* how customers log in. google = the button. mail = password, link and code by email: true only after an SMTP server was set in Supabase */
+  google:true,mail:false
 };
 const cfg={...CONFIG,...window.KATSEFET_LIVE},URL_=String(cfg.url||'').trim().replace(/\/+$/,''),KEY=String(cfg.key||'').trim();
 const secret=k=>{if(/^sb_secret_/.test(k))return true;try{return JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='service_role'}catch(e){return false}};
@@ -117,6 +119,7 @@ const sessOf=(d,u=d&&d.user)=>{if(!d||!str(d.access_token)||!str(d.refresh_token
    mails = too many emails, limit = too many tries, mail = the email could not be sent, off, missing = no accounts here, ended = this login is over */
 const WHY={invalid_credentials:'login',user_banned:'login',email_not_confirmed:'confirm',weak_password:'weak',email_address_invalid:'email',user_already_exists:'exists',email_exists:'exists',otp_expired:'code',
   over_email_send_rate_limit:'mails',over_request_rate_limit:'limit',email_address_not_authorized:'mail',signup_disabled:'off',email_provider_disabled:'off',otp_disabled:'off',captcha_failed:'off',same_password:'same',
+  bad_code_verifier:'code',flow_state_not_found:'code',flow_state_expired:'code',
   bad_jwt:'ended',no_authorization:'ended',session_not_found:'ended',session_expired:'ended',user_not_found:'ended',refresh_token_not_found:'ended',refresh_token_already_used:'ended'};
 const auth=async(path,body,{method='POST',bearer,mail}={})=>{
   if(!on)throw fail('missing');
@@ -163,7 +166,20 @@ const home=()=>'redirect_to='+encodeURIComponent(location.origin+location.pathna
 const asked=(email,kind)=>lsSet(AK+'-ask',{email,kind,at:Date.now()});
 const post=async(path,body,kind)=>{const email=body.email;await auth(path+'?'+home(),body,{mail:true});asked(email,kind);return{mail:true}};
 const pending=()=>{const a=lsGet(AK+'-ask');return a&&str(a.email)&&['up','link','new'].includes(a.kind)&&Math.abs(Date.now()-a.at)<ASKED?{email:a.email,kind:a.kind,at:a.at}:null};
+/* Google: the page leaves for Google and comes back with a code, which is worth nothing without the verifier that stays on this device (PKCE).
+   So a stranger's link can not log a customer in to another account */
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const account={
+  ways:{google:!!cfg.google,mail:!!cfg.mail},
+  /* gives the address to go to, or the error off when Google is not set in Supabase */
+  google:async()=>{const d=await auth('settings',null,{method:'GET'});if(!d.external||!d.external.google)throw fail('off');
+    const v=b64(crypto.getRandomValues(new Uint8Array(48))),c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+    if(!lsSet(AK+'-google',{v,at:Date.now()}))throw fail('off');
+    return URL_+'/auth/v1/authorize?provider=google&'+home()+'&code_challenge='+c+'&code_challenge_method=s256'},
+  dropGoogle:()=>{lsSet(AK+'-google',null)},
+  /* the code that came back. The verifier is used once */
+  back:async code=>{const g=lsGet(AK+'-google');lsSet(AK+'-google',null);if(!g||!str(g.v)||!(Math.abs(Date.now()-g.at)<36e5))throw fail('code');
+    return enter(await auth('token?grant_type=pkce',{auth_code:String(code),code_verifier:g.v}))},
   user:person, /* {id, email} or null, at once and without a request */
   pending, /* the last email this device asked for, {email, kind: up, link or new, at}, or null */
   forget:()=>{lsSet(AK+'-ask',null)},
