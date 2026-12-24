@@ -28,6 +28,12 @@ const keep=()=>{try{if(Object.keys(s).length)localStorage.setItem(K,JSON.stringi
 window.A11Y={sizes:Z,get,set(k,v){s[k]=v;keep()},reset(){s={};keep()}};
 load();paint();for(const k in Q)if(Q[k].addEventListener)Q[k].addEventListener('change',paint);addEventListener('storage',e=>{if(e.key===K||e.key===null){if(e.newValue===null)s={};load();paint()}})})();
 /* ==/A11Y== */
+/* ==ACCOUNT== the answer of an email link is taken out of the address at once, before anything else runs, so that a login never stays in it. The account script takes it from here, once */
+(()=>{let v=null;try{const q=new URLSearchParams(location.hash.slice(1));if(q.has('access_token')||q.has('error_code')||q.has('error')&&q.has('error_description')){v=Object.fromEntries(q);if(!v.access_token&&localStorage.getItem('kz-account-google'))v=null;history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){/* an old browser: no login by link */}
+/* the way back from Google: a code, or why there is none. Only when this device went there */
+try{const u=new URL(location.href),q=u.searchParams;if(!v&&(q.has('code')||q.has('error'))&&localStorage.getItem('kz-account-google')){v={google:q.get('code')||'',error:q.get('error')||''};['code','error','error_code','error_description','sb','state'].forEach(k=>q.delete(k));history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){/* no storage: no login by Google */}
+window.takeLink=()=>{const x=v;v=null;return x}})();
+/* ==/ACCOUNT== */
 </script>
 <style>
 :root{
@@ -610,6 +616,29 @@ html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
 @keyframes sp-in{from{opacity:0;transform:translateY(14px) scale(.82)}}
 @keyframes sp-dot{from{opacity:0;transform:scale(0)}}
 @keyframes sp-fade{from{opacity:0}}
+/* ==ACCOUNT== */
+@media(max-width:699px){.tools:has(.ac-open:not([hidden])){flex-wrap:wrap}.tools:has(.ac-open:not([hidden])) .demo{flex:1 0 100%}}
+.ac-open{display:inline-flex;align-items:center;gap:6px;padding:4px 14px 4px 12px;border-color:var(--bd);font-size:.92rem;line-height:1.2;white-space:nowrap}
+.ac-open[hidden]{display:none}.ac-open svg{flex:none}
+.ac-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-block:8px 10px}.ac-line:empty{display:none}.ac-line span{overflow-wrap:anywhere}.ac-line .btn{padding-inline:16px;font-size:.92rem}
+#ac{overflow-wrap:anywhere}#ac .bk-hd{margin-bottom:10px}#ac .bk-hd h2{margin:0;margin-inline-end:auto}
+#ac form{display:grid;gap:12px;margin-top:14px}
+#ac .btn{min-height:48px}
+#ac label{display:block;font-weight:600;margin-bottom:5px}
+#ac .s3-in{font-size:max(16px,1rem);min-height:48px}#ac [dir=ltr]{text-align:right}
+.ac-pw{display:flex;gap:8px}.ac-pw .s3-in{flex:1;min-width:0}.ac-pw .btn{flex:none;padding-inline:14px;border-radius:var(--r-s);font-size:.92rem}
+.ac-code{letter-spacing:.2em}
+.ac-more{display:grid;gap:8px;margin-top:14px}
+#ac .od-small{margin-top:14px}
+#ac .s3-note{margin-block:12px 0}#ac .s3-note:empty{display:none}
+#ac .s3-note+form{margin-top:12px}
+#ac-mine h3{margin-top:16px}.ac-list{list-style:none;padding:0;margin:0}
+.ac-list>li{border:1px solid var(--line);border-radius:var(--r-s);padding:12px 14px;margin-top:10px}.ac-list h4{margin:0;font-size:1rem}
+.ac-list .s3-lines{list-style:none;padding:0;margin-block:8px 0}.ac-list small{display:block;color:var(--muted)}.ac-list .btn,#ac-mine>.btn{width:100%;margin-top:10px}
+#ac-mine [hidden],.ac-more[hidden]{display:none}#ac-mine .s3-note{margin-top:12px}
+.foot-links{text-align:center;margin:10px 0 0;font-size:.9rem}.foot-links a{color:var(--muted);display:inline-block;padding:12px}
+#ac-goog{display:flex;align-items:center;justify-content:center;gap:10px}#ac-goog svg{flex:none;box-sizing:content-box;padding:5px;border-radius:50%;background:#fff}
+/* ==/ACCOUNT== */
 .sp-on dialog{opacity:0}.sp-on dialog::backdrop{opacity:0}
 .sp-off dialog,.sp-off dialog::backdrop{transition:opacity .3s}
 /* ==A11Y== the button, the menu, the statement and what the choices change */
@@ -724,7 +753,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </svg></h1>  <p class="slogan">לונה פארק של טעמים <span class="en" lang="en">Luna Park of Flavors</span></p>
   <p class="kosher stamp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>כשר למהדרין</p>
   <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state" role="status"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span><p class="od-eta" id="br-live" hidden></p></div>
-  <div class="tools"><div class="auth" id="auth" hidden><button type="button" class="btn" id="auth-in" hidden><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-16z"/><path fill="#FBBC05" d="M10.5 28.3c-.5-1.4-.7-2.9-.7-4.3s.3-3 .7-4.3l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.5l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.7l-7.1-5.5c-2 1.3-4.5 2.1-8.4 2.1-6.3 0-11.6-3.7-13.5-9.1l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg><span>כניסה עם Google</span></button><span class="auth-me" id="auth-me" hidden><span class="auth-name" id="auth-name"></span><button type="button" class="btn" id="auth-out">יציאה</button></span></div><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
+  <div class="tools"><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="btn ac-open" id="ac-open" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4 3.600-6 7.500-6s6.900 2 7.500 6"/></svg><span>כניסה</span></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
 </div></header>
 <dialog class="s3-dlg br-dlg" id="br-dlg" aria-labelledby="br-h" aria-describedby="br-d">
   <h2 id="br-h" tabindex="-1">מאיזה סניף מזמינים?</h2>
@@ -898,6 +927,12 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </section>
 </main>
 <footer class="a11-foot"><details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details><p class="foot-links"><a href="privacy.html">מדיניות פרטיות</a></p></footer>
+<!-- ==ACCOUNT== the customer's account, an option. The script fills the body, one view at a time -->
+<dialog id="ac" class="s3-dlg" aria-labelledby="ac-h">
+  <div class="bk-hd"><h2 id="ac-h" tabindex="-1"></h2><button type="button" class="btn" id="ac-x">סגירה</button></div>
+  <div id="ac-b"></div>
+</dialog>
+<!-- ==/ACCOUNT== -->
 <!-- ==A11Y== the menu and the statement. Every .a11-open opens it, also those that the script puts in the dialogs -->
 <dialog id="a11" class="s3-dlg" aria-labelledby="a11-h">
   <div class="a11-hd"><h2 id="a11-h" tabindex="-1">נגישות</h2><button type="button" class="btn" id="a11-x">סגירה</button></div>
@@ -909,7 +944,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </dialog>
 <!-- ==/A11Y== -->
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="live.js?v=afbddde3"></script>
+<script src="live.js?v=c834b324"></script>
 <script>
 /* ==A11Y== the menu, the buttons that open it, the statement */
 {
@@ -2472,7 +2507,8 @@ const got=(a,o)=>{const p=a.o,was=a.st;if(!o){unnote(a);drop(a);if(cur===a)dlg.c
   if(a.st==='ready'&&((p&&was!=='ready')||need(a))){if(document.hidden)a.miss=true;else shout(a);ring(a)}titled();if(ctx&&A.every(over))ctx.suspend().catch(()=>{})};
 const drop=a=>{if(a.stop)a.stop();gone.add(a.t);const i=A.indexOf(a);if(i>=0)A.splice(i,1);save()};
 const follow=a=>{A.push(a);a.stop=L.watchOrder(a.t,o=>got(a,o),k=>{a.link=k;paint()});if(perm()==='granted'&&!over(a))worker();return a};
-LV.add=(r,b)=>{first=false;const a=A.find(x=>x.t===r.token)||follow({t:r.token,n:r.number,b,at:now(),st:r.status,end:0});save();paint();return a};
+/* d = the draft of the order. Sent by a logged-in customer: the order joins the account */
+LV.add=(r,b,d)=>{first=false;if(d&&d.u){if((L.account.user()||{}).id===d.u)store('kz-account-me',{branch:b});L.account.add({uid:d.u,token:r.token,again:G.pack(d.i,d.x)})}const a=A.find(x=>x.t===r.token)||follow({t:r.token,n:r.number,b,at:now(),st:r.status,end:0});save();paint();return a};
 LV.show=t=>{const a=A.find(x=>x.t===t);if(!a)return;first=false;cur=a;drawn='';$('od-msg').textContent='';if(!dlg.open){back=document.activeElement;dlg.showModal();dlg.scrollTop=0}paint();$('od-h').focus({preventScroll:true})};
 const timing=a=>{const o=a.o,n=o?left(o):0,L2=(c,t,s)=>el('p',{class:'od-time'+c},t,s&&el('small',null,s));
   return a.st==='ready'?L2(' ready','מוכן לאיסוף',where(a)):a.st==='done'?L2('','תודה ובתיאבון','ההזמנה נאספה.'):a.st==='cancelled'?el('p',{class:'s3-note bad'},'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף. לא היה חיוב באתר.')
@@ -2505,12 +2541,12 @@ setInterval(()=>{news();if(A.length)paint()},1e4);
 /* one order that was begun: {id, b, sent, sig, i: builds, x: extras}. The id stays for every retry. Once sent, a copy without personal details waits on the device,
    so that a reload in the middle can ask the server whether it arrived. That question is the same id with an empty order: the server gives back the first one, or refuses */
 LV.draft=null;
-LV.begin=d=>{LV.draft=d;d.sent=true;store('kz-draft',{id:d.id,b:d.b,at:Date.now(),i:d.i,x:d.x})};
+LV.begin=d=>{LV.draft=d;d.sent=true;store('kz-draft',{id:d.id,b:d.b,at:Date.now(),i:d.i,x:d.x,u:d.u})};
 LV.end=()=>{LV.draft=null;store('kz-draft',null)};
 LV.arrived=async d=>{try{return await L.send({branch:d.b,name:'',phone:'',items:[],requestId:d.id})}catch(e){if(['invalid','closed','notfound','soldout'].includes(e.code))return null;throw e}};
 LV.resume=restore=>{const d=store('kz-draft');if(!d)return;if(!d.id||!(d.at>Date.now()-2*HOUR))return store('kz-draft',null);LV.draft={...d,sent:true};
   const go=async()=>{if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;let r;try{r=await LV.arrived(d)}catch(e){return void setTimeout(go,8000)}
-    if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;if(r){LV.end();LV.add(r,d.b);LV.show(r.token)}else{LV.end();LV.draft={id:d.id,b:d.b,sent:false};restore(d)}};go()};
+    if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;if(r){LV.end();LV.add(r,d.b,d);LV.show(r.token)}else{LV.end();LV.draft={id:d.id,b:d.b,sent:false};restore(d)}};go()};
 })();
 (()=>{
 const $=id=>document.getElementById(id),el=G.el;
@@ -2957,7 +2993,7 @@ const paintStep=()=>{const b=$('od-send'),s=LV.on()?LV.shut()||(halt()&&halt()+'
 const step=()=>{view='step';told=LV.info.estimate;$('bk-h').textContent='שליחת הזמנה לסניף';$('bk-clear').hidden=true;$('bk-msg').textContent='';const L=wire(),demo=[...new Set(items.map(it=>G.product(it.build.product)).filter(p=>!p.real).map(p=>p.he))];
   const field=(k,label,a,tag='input',small)=>{const n=el(tag,{class:'s3-in',id:'od-'+k,'aria-describedby':'od-'+k+'-e',...a,oninput(){who[k]=n.value;if(n.hasAttribute('aria-invalid'))fault(k,'')}});n.value=who[k];return el('div',null,el('label',{for:'od-'+k},label,small&&el('small',null,' '+small)),n,el('p',{class:'s3-err',id:'od-'+k+'-e',hidden:true}))};
   const keep=el('input',{type:'checkbox',id:'od-keep',onchange(){who.keep=keep.checked}});keep.checked=who.keep;
-  $('bk-b').replaceChildren(...[el('p',null,el('b',null,'סניף '+G.getBranch().name+', '+G.getBranch().address)),
+  $('bk-b').replaceChildren(...[el('p',null,el('b',null,'סניף '+G.getBranch().name+', '+G.getBranch().address)),G.accountLine(()=>busy),
     el('ul',{class:'s3-lines'},L.map((o,i)=>el('li',null,el('span',null,(items[i]&&items[i].name.trim()?'\u2068'+items[i].name.trim()+'\u2069, ':'')+o.name+(o.qty>1?' × '+o.qty:'')+(items[i]&&!G.product(items[i].build.product).real?' (מחיר להמחשה)':'')),el('span',{class:'num'},G.ils(o.qty*o.price))))),
     demo.length>0&&el('p',{class:'s3-note'},'מחירים להמחשה: '+demo.join(', ')+'. המחיר הסופי ייקבע בסניף.'),
     el('form',{class:'od-form',id:'od-form',novalidate:true,onsubmit:submit},field('name','שם',{type:'text',autocomplete:'name',maxlength:40,enterkeyhint:'next',required:true}),field('phone','טלפון',{type:'tel',inputmode:'tel',autocomplete:'tel',maxlength:20,required:true}),field('note','הערה לסניף',{rows:2,maxlength:300,autocomplete:'off'},'textarea','לא חובה'),
@@ -2972,12 +3008,12 @@ const submit=async e=>{e.preventDefault();if(busy)return;LV.arm();wrong('');if(L
   const took=[...items],ex=EXTRAS.map(x=>x.n);busy=true;paintStep();$('bk-msg').textContent='שולחים את ההזמנה לסניף.';let out='',back='';
   try{
     /* an earlier try may have arrived, and since then the order was changed */
-    if(d&&d.sent&&!again()){const r=await LV.arrived(d);if(r){LV.end();LV.add(r,d.b);out='ההזמנה ששלחת קודם כבר התקבלה, מספר '+r.number+', בלי השינויים שאחריה. לשינוי בה מתקשרים לסניף. לחיצה נוספת תשלח את מה שבסל כהזמנה נוספת.';return}d.sent=false;LV.store('kz-draft',null)}
+    if(d&&d.sent&&!again()){const r=await LV.arrived(d);if(r){LV.end();LV.add(r,d.b,d);out='ההזמנה ששלחת קודם כבר התקבלה, מספר '+r.number+', בלי השינויים שאחריה. לשינוי בה מתקשרים לסניף. לחיצה נוספת תשלח את מה שבסל כהזמנה נוספת.';return}d.sent=false;LV.store('kz-draft',null)}
     if(!again()){const i=await LV.server.branch(br);LV.set(i,true);if(!i||LV.shut()||halt())return;if(i.estimate-told>=5){told=i.estimate;out='זמן ההכנה התארך בינתיים, וההזמנה עוד לא נשלחה. אם הזמן החדש מתאים, אפשר לשלוח.';return}}
-    if(!d||d.b!==br)d={id:LV.server.id(),b:br};Object.assign(d,{sig,i:took.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))});LV.begin(d);
+    if(!d||d.b!==br)d={id:LV.server.id(),b:br};Object.assign(d,{sig,u:(LV.server.account.user()||{}).id,i:took.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))});LV.begin(d);
     const r=await LV.server.send({branch:br,name,phone,items:L,note,requestId:d.id});LV.end();LV.store('kz-me',who.keep?{name,phone}:null);who.note='';if(!who.keep)who.name=who.phone='';
     /* the basket empties only now, and only from what was sent */
-    if(edit&&took.includes(edit.it))finish();took.forEach(it=>{const i=items.indexOf(it);if(i>=0)items.splice(i,1)});EXTRAS.forEach((x,i)=>{x.n=Math.max(0,x.n-ex[i]);x.paint()});gone=null;bar();G.hush();LV.add(r,br);
+    if(edit&&took.includes(edit.it))finish();took.forEach(it=>{const i=items.indexOf(it);if(i>=0)items.splice(i,1)});EXTRAS.forEach((x,i)=>{x.n=Math.max(0,x.n-ex[i]);x.paint()});gone=null;bar();G.hush();LV.add(r,br,d);
     const go=()=>LV.show(r.token);if(bk.open){view='sent';leave=()=>{bag.focus({preventScroll:true});go()};bk.close()}else go();
   }catch(x){const sentIt=d&&d.sent;
     if(sentIt&&['closed','invalid','limit','notfound','soldout'].includes(x.code)){d.sent=false;LV.store('kz-draft',null)}
@@ -2999,6 +3035,33 @@ G.on('stock',e=>{bar();EXTRAS.forEach(x=>x.paint());if(!bk.open)return;if(view==
 if(LV.server)LV.resume(d=>{if(filled())return;for(const x of Array.isArray(d.i)?d.i:[]){const b=x&&x.build&&G.makeBuild(x.build.product,x.build);if(b&&items.length<MAX)items.push({id:++ids,name:tidy(String(x.name||'')),build:b,pic:null})}EXTRAS.forEach(x=>{x.n=Math.max(0,Math.min(20,Math.floor((d.x||{})[x.name])||0));x.paint()});if(!filled())return;
   if(!G.getBranch()){G.setBranch(d.b);if($('br-dlg').open)$('br-dlg').close()}bar();if(!document.querySelector('.s3-dlg[open]:not(#br-dlg)'))openBag(null,'ההזמנה לא הגיעה לסניף, והסל חזר. אפשר לשלוח אותה שוב.');else G.toast('ההזמנה לא הגיעה לסניף, והסל חזר.',8000)});
 bag.onclick=()=>{if(!G.getBranch())return order.onclick();openBag()};
+/* ==ACCOUNT== what the account keeps of a basket, without names and without what is written on a cake, and the way back into the basket */
+G.pack=(i,x)=>({builds:(i||[]).map(({build:b})=>({product:b.product,sel:Object.fromEntries(Object.entries(b.sel).filter(e=>Array.isArray(e[1]))),order:b.order,cream:b.cream,medal:b.medal})),extras:{...x}});
+G.bagEmpty=()=>!filled();
+/* the way to Google and back leaves the page: the basket, the open product and the order form wait in this tab. An order that is on its way has kz-draft */
+G.bagSave=()=>{try{sessionStorage.setItem('kz-away',JSON.stringify({at:Date.now(),b:(G.getBranch()||{}).id,p:G.getBuild(),w:who,...(LV.draft&&LV.draft.sent?{}:{i:items.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))})}))}catch(e){/* no storage */}};
+G.bagDrop=()=>{try{sessionStorage.removeItem('kz-away')}catch(e){/* no storage */}};
+G.bagLoad=()=>{let d=null;try{d=JSON.parse(sessionStorage.getItem('kz-away'))}catch(e){/* nothing */}G.bagDrop();if(!d||!(d.at>Date.now()-36e5)||filled())return;
+  if(d.b&&!G.getBranch()){G.setBranch(d.b);const n=$('br-dlg');if(n.open)n.close()}
+  try{if(d.p&&G.setProduct(d.p.product))G.setBuild(d.p,{from:'s2'})}catch(e){/* not a build of today */}
+  for(const k of['name','phone','note'])if(d.w&&d.w[k])who[k]=String(d.w[k]);if(d.w)who.keep=!!d.w.keep;
+  for(const x of d.i||[]){const b=x.build&&G.makeBuild(x.build.product,x.build);if(b&&items.length<MAX)items.push({id:++ids,name:tidy(String(x.name||'')),build:b,pic:null})}
+  EXTRAS.forEach(x=>{x.n=Math.max(0,Math.min(20,Math.floor((d.x||{})[x.name])||0));x.paint()});bar()};
+/* adds to the basket, never replaces. a = {again, total, items, branch} of an earlier order. Everything is priced by today's prices, and what ran out is marked in the basket as always */
+G.orderAgain=a=>{const A=a.again||{},had=filled();let sum=0,miss=0,full=0,n=0;const out=[],news=[];
+  for(const x of A.builds||[]){let b=null;try{b=G.makeBuild(x.product,x);if(b&&!G.hasMain(b))b=null}catch(e){/* not a build of today */}
+    if(!b){miss++;continue}if(items.length>=MAX){full++;continue}
+    items.push({id:++ids,name:'',build:b,pic:null});n++;sum+=G.calcBuild(b).price;out.push(...G.soldOut(b))}
+  for(const[k,v]of Object.entries(A.extras||{})){const x=EXTRAS.find(x=>x.name===k);if(!x){miss++;continue}if(G.extraOut(k)){out.push(k);continue}const c=Math.min(v,20-x.n);if(c<v)full++;x.n+=c;n+=c;sum+=c*x.price;x.paint()}
+  if(!n)return miss?'המוצרים מההזמנה הזאת כבר לא באתר.':full?FULL:[...new Set(out)].join(', ')+': אזל בסניף.';
+  if(had)news.push('ההזמנה נוספה למה שכבר היה בסל.');else news.push('ההזמנה בסל.');
+  if(a.branch!==G.getBranch().id)news.push('היא תישלח לסניף '+G.getBranch().name+'.');
+  if(miss)news.push(miss===1?'פריט אחד כבר לא באתר ולא נוסף.':miss+' פריטים כבר לא באתר ולא נוספו.');if(full)news.push('הסל מלא, ולא הכול נוסף.');
+  if(out.length)news.push('אזל בסניף: '+[...new Set(out)].join(', ')+'.');
+  if(!miss&&!full&&!out.length&&sum!==a.total)news.push('המחיר היום '+G.ils(sum)+', ובהזמנה הקודמת היה '+G.ils(a.total)+'.');
+  if((A.builds||[]).some(x=>G.product(x.product)&&G.product(x.product).groups.some(g=>g.type==='text')))news.push('הקדשה אישית לא נשמרת, וצריך לכתוב אותה שוב.');
+  bar();openBag(null,news.join(' '));return''};
+/* ==/ACCOUNT== */
 $('bk-clear').onclick=()=>sure('לרוקן את הסל?','יימחקו מהסל: '+inBag()+', ואי אפשר יהיה להחזיר.'+(edit?' גם העריכה הפתוחה תיסגר.':''),'לרוקן את הסל',()=>{const t=edit?finish():'';items.length=0;EXTRAS.forEach(x=>{x.n=0;x.paint()});gone=null;draw(null,('הסל רוקן. '+t).trim())});
 /* the same refusals as the order dialog */
 const missing=()=>{const b=G.getBuild();if(!G.hasMain(b)){needMain();return true}const m=lacks(b);if(m.length)G.toast('עוד אי אפשר להזמין. '+m.join(' '),5000);return m.length>0};
@@ -3143,42 +3206,148 @@ const loop=()=>setTimeout(()=>{tick();loop()},60050-Date.now()%60000);loop();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 open();
 })();
+/* ==ACCOUNT== what the account knows: the branch, and the earlier orders. kz-account-me {branch, late} = the branch on this device, late = the server does not have it yet */
+(()=>{
+const el=G.el,LV=G.live,AC=LV.server&&LV.server.account;if(!AC)return;
+const CK='kz-account-me',dlg=document.getElementById('br-dlg'),nameOf=id=>{const b=G.BRANCHES.find(b=>b.id===id);return b?b.name:''};
+const can=id=>G.BRANCHES.some(b=>b.id===id&&!b.soon);
+let picked=false,self=false;/* picked = the customer chose a branch in this visit, self = the account chose it */
+const go=id=>{const cur=G.getBranch();if(!can(id)||cur&&cur.id===id)return;self=true;try{G.setBranch(id)}finally{self=false}if(!cur&&dlg.open)dlg.close()};
+const save=async(u,branch)=>{LV.store(CK,{branch,late:true});try{await AC.setBranch(u.id,branch);const c=LV.store(CK),n=AC.user();if(n&&n.id===u.id&&c&&c.branch===branch)LV.store(CK,{branch})}catch(e){/* sent again at the next visit */}};
+G.on('branch',({branch})=>{if(self)return;picked=true;const u=AC.user();if(u)save(u,branch.id)});
+/* a branch that the customer chose in this visit wins, and a basket is never moved to another branch */
+const use=id=>{if(!picked&&(!G.getBranch()||G.bagEmpty()))go(id)};
+const sync=async()=>{const u=AC.user();if(!u)return;const c=LV.store(CK);if(c&&c.branch)use(c.branch);AC.flush();
+  if(c&&c.late&&c.branch)return save(u,c.branch);
+  let m;try{m=await AC.me(u.id)}catch(e){return}
+  const n=AC.user(),k=LV.store(CK),b=G.getBranch();if(!n||n.id!==u.id||k&&k.late)return;
+  if(m.branch){LV.store(CK,{branch:m.branch});use(m.branch)}else if(picked&&b)save(u,b.id)};
+/* the first choice of a branch can be skipped by a login */
+const enter=el('button',{type:'button',class:'btn',id:'br-login',onclick(){document.getElementById('ac-open').click()}},'כניסה לחשבון, עם הסניף השמור'),foot=el('div',{class:'ac-more'},enter);
+const offer=()=>{foot.hidden=!!(AC.user()||G.getBranch())};document.getElementById('br-d').after(foot);offer();G.on('branch',offer);
+G.on('account',({user})=>{offer();if(user)sync()});
+/* the earlier orders, in the dialog of the account */
+const day=new Intl.DateTimeFormat('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}),ST={new:'התקבלה',prep:'בהכנה',ready:'מוכנה לאיסוף',done:'נאספה',cancelled:'בוטלה'};
+const row=(o,say)=>{const when=day.format(new Date(o.at)),h=el('h4',{tabindex:'-1'},when);
+  return el('li',null,h,el('p',{class:'od-small'},['סניף '+(nameOf(o.branch)||o.branch),'הזמנה '+o.number,ST[o.status]].filter(Boolean).join(', ')),
+    el('ul',{class:'s3-lines'},o.items.map(i=>el('li',null,el('span',null,i.name+(i.qty>1?' × '+i.qty:''),el('small',null,[i.size,...i.flavors||[],...i.toppings||[],...i.extras||[]].filter(Boolean).join(', '))),el('span',{class:'num'},G.ils(i.qty*i.price))))),
+    el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(o.total))),
+    o.again&&el('button',{type:'button',class:'btn','aria-label':'להזמין שוב את ההזמנה מ־'+when,onclick(){again(o,say)}},'להזמין שוב'))};
+const again=(o,say)=>{const ac=document.getElementById('ac');if(!G.getBranch()){picked=true;go(o.branch)}
+  if(!G.getBranch())return say('קודם בוחרים סניף.');
+  /* the basket opens after this dialog has closed, so that the focus ends in the basket */
+  ac.addEventListener('close',()=>{const m=G.orderAgain(o);if(m)G.toast(m,6000)},{once:true});ac.close()};
+G.on('account-open',({user,box})=>{const list=el('ul',{class:'ac-list'}),msg=el('p',{class:'s3-note',role:'status'},'טוענים את ההזמנות…'),more=el('button',{type:'button',class:'btn',hidden:true,onclick(){load(true)}},'עוד הזמנות'),br=el('div',{class:'ac-line'});
+  let last=null,busy=false;const say=t=>{msg.textContent=t;msg.hidden=!t},mine=()=>box.isConnected&&(AC.user()||{}).id===user.id;
+  const place=()=>{const c=LV.store(CK),b=G.getBranch();br.replaceChildren(...(c&&can(c.branch)?[el('span',null,'הסניף בחשבון: '+nameOf(c.branch)),(!b||b.id!==c.branch)&&el('button',{type:'button',class:'btn',onclick(){picked=true;go(c.branch);place();document.getElementById('ac-h').focus({preventScroll:true})}},'מעבר לסניף הזה')].filter(Boolean):[]))};
+  const load=async next=>{if(busy)return;busy=true;more.setAttribute('aria-disabled','true');say('טוענים את ההזמנות…');let r,x;
+    try{if(!next)await AC.flush();r=await AC.orders(user.id,next?{before:last}:{})}catch(e){x=e}
+    busy=false;if(!mine())return;more.removeAttribute('aria-disabled');
+    if(x){more.hidden=x.code==='missing';more.textContent='לנסות שוב';more.onclick=()=>load(next);return say(x.code==='missing'?'ההיסטוריה לא זמינה כרגע. להזמין אפשר כרגיל.':'לא הצלחנו לטעון את ההזמנות.')}
+    const rows=r.orders.map(o=>row(o,say));list.append(...rows);if(r.orders.length)last=r.orders[r.orders.length-1].key;
+    more.hidden=!r.more;more.textContent='עוד הזמנות';more.onclick=()=>load(true);say(list.children.length?'':'עוד אין הזמנות בחשבון. הזמנה ששולחים כשמחוברים נשמרת כאן.');
+    if(next&&rows[0])rows[0].querySelector('h4').focus();place()};
+  box.append(br,el('h3',null,'הזמנות קודמות'),list,msg,more);place();load(false)});
+sync();
 })();
-</script>
-<style>
-#auth{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#auth .auth-me{display:flex;align-items:center;gap:8px}
-#auth .auth-name{font-size:.9rem;font-weight:600;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#auth-in{display:inline-flex;align-items:center;gap:8px}
-.foot-links{text-align:center;margin:10px 0 0;font-size:.9rem}
-.foot-links a{color:var(--muted)}
-</style>
-<script type="module">
-/* ==GOOGLE AUTH== customer sign-in with Google via Supabase Auth. Publishable key only (public). */
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const sb = createClient('https://cdriqwndvbhrqbdrpbfa.supabase.co','sb_publishable_SDrqR0bNa9lEBjm3FiQ4iQ_xs9YjuKn');
-const wrap=document.getElementById('auth'),inBtn=document.getElementById('auth-in'),me=document.getElementById('auth-me'),nameEl=document.getElementById('auth-name'),outBtn=document.getElementById('auth-out');
-function render(session){
-  wrap.hidden=false;
-  if(session&&session.user){
-    const u=session.user,m=u.user_metadata||{};
-    nameEl.textContent=m.full_name||m.name||u.email||'מחובר';
-    inBtn.hidden=true;me.hidden=false;
-  }else{inBtn.hidden=false;me.hidden=true}
-}
-inBtn.addEventListener('click',async()=>{
-  inBtn.disabled=true;
-  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
-  if(error){inBtn.disabled=false;console.error('Google sign-in failed:',error.message)}
-});
-outBtn.addEventListener('click',async()=>{
-  outBtn.disabled=true;
-  await sb.auth.signOut();
-  outBtn.disabled=false;
-});
-try{const {data:{session}}=await sb.auth.getSession();render(session)}catch(e){render(null);console.error(e)}
-sb.auth.onAuthStateChange((_e,s)=>render(s));
-/* ==/GOOGLE AUTH== */
+/* ==/ACCOUNT== */
+/* ==ACCOUNT== login of a customer: password, link or code by email. Optional: nothing here stands between a guest and an order. The server side is Live.account in live.js */
+(()=>{
+const $=id=>document.getElementById(id),el=G.el,L=G.live.server,AC=L&&L.account,dlg=$('ac'),body=$('ac-b'),btn=$('ac-open'),link=window.takeLink();
+/* the line in the order step. busy() = the order is on its way, no dialog then */
+const lines=new Set();
+const paintLine=n=>{const u=AC.user();n.replaceChildren(...(u?[el('span',null,'ההזמנה תישמר בחשבון \u2068'+u.email+'\u2069')]:[el('span',null,'רוצים שההזמנה תישמר?'),el('button',{type:'button',class:'btn',onclick(){if(!n.busy())open(n)}},'כניסה')]))};
+G.accountLine=busy=>{lines.clear();if(!AC)return null;const n=el('div',{class:'ac-line',tabindex:'-1',role:'group','aria-label':'החשבון שלי'});n.busy=busy;lines.add(n);paintLine(n);return n};
+if(!AC)return;
+const WHY={login:'המייל או הסיסמה לא נכונים.',confirm:'צריך קודם לאשר את המייל. הקישור נמצא במייל ששלחנו.',weak:'הסיסמה קלה מדי לניחוש. כדאי לבחור סיסמה ארוכה יותר.',code:'הקישור או הקוד כבר לא תקפים. אפשר לבקש מייל חדש.',
+  mails:'נשלחו כבר כמה מיילים בזמן קצר. אפשר לנסות שוב מאוחר יותר. להזמין אפשר גם בלי חשבון.',limit:'היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',mail:'לא הצלחנו לשלוח מייל עכשיו. אפשר להזמין גם בלי חשבון.',
+  offline:'אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.',off:'הכניסה לחשבון לא זמינה כרגע. אפשר להזמין גם בלי חשבון.',auth:'החיבור לחשבון הסתיים. צריך להיכנס שוב.',server:'יש תקלה בשרת. אפשר לנסות שוב, ולהזמין אפשר גם בלי חשבון.'};
+WHY.missing=WHY.off;WHY.ended=WHY.auth;
+const MAIL='צריך לכתוב כתובת מייל, למשל name@example.com.',PASS='צריך סיסמה של 8 תווים לפחות.',LONG='הסיסמה ארוכה מדי.',MAILS=AC.ways.mail,KEEP=AC.ways.google?'בחשבון נשמרים המייל, הסניף וההזמנות. בכניסה עם גוגל נשמרים גם השם והתמונה מגוגל.':'בחשבון נשמרים המייל, הסניף וההזמנות. השם והטלפון לא נשמרים בו.';
+let email='',view='',from=null,job=0,busy=false,sentAt=0,sentTo='',landing=null;
+const textOf=e=>WHY[e.code]||WHY.server;
+/* one view: title, nodes. The focus goes to the title, or to a field */
+const show=(name,title,nodes,focus)=>{view=name;job++;busy=false;$('ac-h').textContent=title;body.replaceChildren(...nodes.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0;(focus&&$(focus)||$('ac-h')).focus({preventScroll:true})};
+const note=(t,bad)=>el('p',{class:'s3-note'+(bad?' bad':''),id:'ac-m',role:bad?'alert':'status'},t||'');
+const say=(t,bad)=>{const n=$('ac-m');if(n){n.className='s3-note'+(bad?' bad':'');n.setAttribute('role',bad?'alert':'status');n.textContent=t||'';if(t)n.scrollIntoView({block:'nearest'})}};
+const field=(id,label,a)=>{const n=el('input',{class:'s3-in',id,dir:'ltr',required:true,'aria-describedby':id+'-e',autocapitalize:'none',spellcheck:'false',...a});n.addEventListener('input',()=>{if(n.hasAttribute('aria-invalid'))fault(id,'')});
+  const pw=a.type==='password'&&el('button',{type:'button',class:'btn','aria-pressed':'false','aria-label':'הצגת הסיסמה',onclick(){const on=n.type==='password';n.type=on?'text':'password';pw.textContent=on?'הסתרה':'הצגה';pw.setAttribute('aria-pressed',String(on))}},'הצגה');
+  return el('div',null,el('label',{for:id},label),pw?el('div',{class:'ac-pw'},n,pw):n,el('p',{class:'s3-err',id:id+'-e',hidden:true}))};
+const fault=(id,m)=>{const n=$(id),e=$(id+'-e');e.hidden=!m;e.textContent=m;if(m){n.setAttribute('aria-invalid','true');n.focus()}else n.removeAttribute('aria-invalid')};
+const mailField=()=>field('ac-mail','מייל',{type:'email',inputmode:'email',autocomplete:'email',maxlength:254,enterkeyhint:'next',value:email||null});
+const passField=(id,label,auto)=>field(id,label,{type:'password',autocomplete:auto,maxlength:72,enterkeyhint:'go'});
+const cleanMail=s=>s.replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'');
+const mailOk=()=>{email=cleanMail($('ac-mail').value);const ok=/^[^@]+@[^@]+\.[^@.]+$/.test(email);if(!ok)fault('ac-mail',MAIL);return ok};
+const passOk=id=>{const v=$(id).value,m=[...v].length<8?PASS:new TextEncoder().encode(v).length>72?LONG:'';if(m)fault(id,m);return!m};
+const form=(f,go,...k)=>el('form',{novalidate:true,onsubmit(e){e.preventDefault();f()}},...k,el('button',{type:'submit',class:'btn primary',id:'ac-go'},go));
+const more=(...k)=>el('div',{class:'ac-more'},k.filter(Boolean).map(([t,f])=>el('button',{type:'button',class:'btn',onclick(){if(!busy)f()}},t)));
+/* one request at a time. An answer that comes after the view was left changes nothing on the screen */
+const run=async(f,done,wrong)=>{if(busy)return;busy=true;const me=++job,b=$('ac-go'),t=b&&b.textContent;say('');if(b){b.setAttribute('aria-disabled','true');b.textContent='רגע…'}
+  let r,x=null;try{r=await f()}catch(e){x=e}
+  if(me!==job||!dlg.open){busy=me===job?false:busy;return}busy=false;if(b){b.removeAttribute('aria-disabled');b.textContent=t}
+  if(!x)return done(r);if(wrong&&wrong(x))return;
+  if(x.code==='email'||x.code==='invalid'&&$('ac-mail'))fault('ac-mail',MAIL);else say(textOf(x),true)};
+const inside=()=>{if(dlg.open&&view!=='me')dlg.close();const u=AC.user();if(u&&!document.querySelector('dialog[open]'))G.toast('נכנסתם לחשבון \u2068'+u.email+'\u2069')};
+const mailed=kind=>{sentAt=Date.now();sentTo=email;sent(kind)};
+const GICON=el('template');GICON.innerHTML='<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-16z"/><path fill="#FBBC05" d="M10.5 28.3c-.5-1.4-.7-2.9-.7-4.3s.3-3 .7-4.3l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.5l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.7l-7.1-5.5c-2 1.3-4.5 2.1-8.4 2.1-6.3 0-11.6-3.7-13.5-9.1l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
+const goog=()=>AC.ways.google&&el('button',{type:'button',class:'btn'+(MAILS?'':' primary'),id:'ac-goog',onclick(){if(busy)return;const b=this;b.setAttribute('aria-disabled','true');run(()=>AC.google(),u=>{busy=true;G.bagSave();location.assign(u)},()=>{b.removeAttribute('aria-disabled');return false})}},GICON.content.cloneNode(true),'כניסה עם Google');
+/* back from Google by the back button: the page is as it was, so nothing has to be brought back */
+addEventListener('pageshow',e=>{if(!e.persisted)return;G.bagDrop();if(view==='in'&&busy)login()});
+const login=()=>show('in','כניסה לחשבון',[el('p',{class:'muted'},'לא חובה. אפשר להזמין גם בלי חשבון.'),note(),el('div',{class:'ac-more'},goog()),
+  MAILS&&form(()=>{if(!mailOk())return;const p=$('ac-pass').value;if(!p)return fault('ac-pass','צריך לכתוב סיסמה.');
+    run(()=>AC.signIn(email,p),inside,x=>{if(x.code!=='confirm')return false;say(WHY.confirm,true);if(!$('ac-conf'))$('ac-m').after(el('div',{class:'ac-more',id:'ac-conf'},el('button',{type:'button',class:'btn',onclick(){send('up')}},'לשלוח שוב את מייל האישור')));return true})},'כניסה',mailField(),passField('ac-pass','סיסמה','current-password')),
+  MAILS&&more(['כניסה עם קישור למייל, בלי סיסמה',()=>byMail('link')],['שכחתי סיסמה',()=>byMail('new')],['הרשמה',signup]),el('p',{class:'od-small'},KEEP)],MAILS?email?'ac-pass':'ac-mail':'ac-goog');
+const signup=()=>{grab();show('up','הרשמה',[note(),
+  form(()=>{if(mailOk()&&passOk('ac-pass')){const p=$('ac-pass').value;run(()=>AC.signUp(email,p),r=>r.in?inside():mailed('up'),x=>x.code==='weak'&&(fault('ac-pass',WHY.weak),true))}},'הרשמה',mailField(),passField('ac-pass','סיסמה, 8 תווים לפחות','new-password')),
+  more(['יש לי כבר חשבון',()=>{grab();login()}],['כניסה עם קישור למייל, בלי סיסמה',()=>byMail('link')]),el('p',{class:'od-small'},KEEP)],email?'ac-pass':'ac-mail')};
+const grab=()=>{const n=$('ac-mail');if(n)email=cleanMail(n.value)};
+const SEND={up:()=>AC.sendAgain(email),link:()=>AC.sendLink(email),new:()=>AC.sendForgot(email)};
+/* the server sends one email in a minute to an address */
+const send=kind=>{const s=sentTo===email?Math.ceil((sentAt+60000-Date.now())/1000):0;if(s>0&&s<=60)return say('אפשר לשלוח שוב בעוד '+s+' שניות.');run(SEND[kind],()=>mailed(kind))};
+const byMail=(kind,msg)=>{grab();show('mail',kind==='new'?'סיסמה חדשה':'כניסה עם קישור',[el('p',null,kind==='new'?'נשלח למייל קישור, ואחריו בוחרים סיסמה חדשה.':'נשלח למייל קישור וקוד, ונכנסים בלי סיסמה.'),note(msg,!!msg),
+  form(()=>{if(mailOk())send(kind)},'שליחת מייל',mailField()),more(['חזרה לכניסה',()=>{grab();login()}])],msg?null:'ac-mail')};
+/* the code is for a phone where the link opens in another browser, and for a mail program that opened the link by itself */
+const sent=kind=>show('sent','בדקו את המייל',[el('p',null,'שלחנו מייל ל־\u2068'+email+'\u2069. לוחצים על הקישור שבו, או כותבים כאן את הקוד.'),note(),
+  form(()=>{const c=$('ac-code').value.replace(/\D/g,'');if(c.length<6)return fault('ac-code','הקוד הוא המספר שבמייל, 6 ספרות לפחות.');
+    run(()=>AC.code(email,c,kind),()=>kind==='new'?password():inside(),x=>['code','invalid'].includes(x.code)&&(fault('ac-code','הקוד שגוי או כבר לא תקף. אפשר לבדוק שוב או לבקש מייל חדש.'),true))},'אישור הקוד',field('ac-code','יש לי קוד מהמייל',{type:'text',inputmode:'numeric',autocomplete:'one-time-code',maxlength:12,class:'s3-in ac-code',enterkeyhint:'go'})),
+  el('p',{class:'od-small'},kind==='up'?'לא הגיע? כדאי לבדוק בספאם. אם כבר יש חשבון עם המייל הזה, אפשר פשוט להיכנס.':'לא הגיע? כדאי לבדוק בספאם ולוודא שהכתובת נכונה.'),
+  more(['לשלוח שוב',()=>send(kind)],['מייל אחר או כניסה עם סיסמה',()=>{AC.forget();login()}])]);
+const password=()=>show('new','בחירת סיסמה חדשה',[el('p',{class:'muted'},'נכנסתם לחשבון. נשאר לבחור סיסמה.'),note(),
+  form(()=>{if(passOk('ac-pass')){const p=$('ac-pass').value;run(()=>AC.setPassword(p),()=>mine('הסיסמה נשמרה.'),x=>x.code==='weak'&&(fault('ac-pass',WHY.weak),true))}},'שמירת הסיסמה',el('input',{type:'email',autocomplete:'username',value:(AC.user()||{}).email,hidden:true,readonly:true}),passField('ac-pass','סיסמה חדשה, 8 תווים לפחות','new-password'))],'ac-pass');
+/* the account of a customer who is logged in. The block above fills #ac-mine: the branch and the earlier orders */
+const mine=msg=>{const u=AC.user();if(!u)return login();show('me','החשבון שלי',[note(msg),el('p',{style:'margin-top:10px'},'מחוברים בתור ',el('b',null,el('bdi',null,u.email))),el('div',{id:'ac-mine'}),more(['יציאה מהחשבון',()=>{AC.signOut()}]),el('p',{class:'od-small'},KEEP)]);G.emit('account-open',{user:u,box:$('ac-mine')})};
+const open=(at,msg)=>{from=at||null;if(AC.user())return mine();const p=AC.pending();
+  /* a page that was closed while the customer looked for the code comes back to it */
+  if(MAILS&&p&&Date.now()-p.at<36e5){email=p.email;sentTo=email;sentAt=p.at;return sent(p.kind)}
+  login();if(msg)say(msg,true)};
+btn.onclick=()=>open(btn);$('ac-x').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>{if(dlg.open)return;job++;busy=false;view='';body.replaceChildren();if(landing){landing.refuse();landing=null}
+  const f=from;from=null;const t=f&&f.isConnected&&f!==btn?f.querySelector('button')||f:document.querySelector('dialog[open]')?null:btn;if(t&&t.getClientRects().length)t.focus({preventScroll:true})});
+dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key!=='Tab')return;const b=[...dlg.querySelectorAll('button,input')].filter(n=>n.getClientRects().length),i=b.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===b.length-1){e.preventDefault();b[e.shiftKey?b.length-1:0].focus()}});
+const paint=()=>{const u=AC.user();btn.lastChild.textContent=u?'החשבון שלי':'כניסה';lines.forEach(paintLine)};
+AC.on((u,why)=>{const at=document.activeElement,f=[...lines].find(n=>n.contains(at));paint();if(f)f.focus({preventScroll:true});
+  if(dlg.open&&!landing){if(!u){if(view==='me'||view==='new'){login();if(why==='out')say('יצאתם מהחשבון.');else say(WHY.auth,true)}}else if(why==='other'){if(view==='me')mine();else inside()}}
+  else if(!u&&why==='expired')G.toast('החיבור לחשבון הסתיים. אפשר להיכנס שוב.',6000);
+  G.emit('account',{user:u,why})});
+btn.hidden=false;paint();
+/* an email link brought the customer here. A login that this device did not ask for is confirmed first: a stranger can send a link of an account of his own */
+const land=()=>{const kind=k=>k==='new'?password():mine('נכנסתם לחשבון.');
+  show('land','כניסה לחשבון',[note('מחברים לחשבון…')]);
+  run(()=>AC.land(link),r=>{if(r.sure){r.accept();return kind(r.kind)}
+    landing=r;show('ask','להיכנס לחשבון הזה?',[el('p',null,'להיכנס בתור ',el('b',null,el('bdi',null,r.email)),'?'),el('p',{class:'muted'},'הקישור לא התבקש במכשיר הזה. אם זה לא המייל שלכם, או שלא ביקשתם אותו, לא נכנסים.'),
+      el('div',{class:'s3-foot'},el('button',{type:'button',class:'btn primary',onclick(){landing=null;r.accept();kind(r.kind)}},'כן, להיכנס'),el('button',{type:'button',class:'btn',onclick(){dlg.close()}},'לא'))])},
+    x=>{if(x.code==='code'||x.code==='invalid')expired();else{say(textOf(x),true);body.append(more(['לנסות שוב',land]))}return true})};
+/* back from Google. The basket is back before the answer, with a login or without */
+const google=()=>{if(link.error||!link.google){AC.dropGoogle();login();return say(link.error==='access_denied'?'הכניסה עם גוגל בוטלה.':'הכניסה עם גוגל לא הצליחה. אפשר לנסות שוב, ולהזמין אפשר גם בלי חשבון.',link.error!=='access_denied')}
+  show('land','כניסה לחשבון',[note('מחברים לחשבון…')]);run(()=>AC.back(link.google),()=>mine('נכנסתם לחשבון.'),x=>{login();say(x.code==='code'||x.code==='invalid'?'הכניסה עם גוגל לא הושלמה. אפשר לנסות שוב.':textOf(x),true);return true})};
+const expired=()=>{if(!MAILS){login();return say('הקישור כבר לא תקף.',true)}const p=AC.pending();email=p?p.email:'';sentAt=0;if(AC.user())return mine('הקישור כבר לא תקף, אבל אתם מחוברים.');byMail(p&&p.kind==='new'?'new':'link','הקישור כבר נוצל או שפג תוקפו. אפשר לבקש מייל חדש.')};
+/* the first Google button of the site kept its login under another name, and nothing reads it now */
+try{localStorage.removeItem('sb-cdriqwndvbhrqbdrpbfa-auth-token')}catch(e){/* no storage */}
+G.bagLoad();
+if(link&&link.google!=null)google();else if(link){if(link.access_token&&link.refresh_token)land();else expired()}else if(AC.user())AC.check().catch(()=>{/* no network: the login stays */});
+})();
+/* ==/ACCOUNT== */
+})();
 </script>
 </body>
 </html>
