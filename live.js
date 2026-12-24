@@ -135,6 +135,17 @@ const alone=f=>{if(!navigator.locks){const p=chain.then(f);chain=p.catch(()=>{})
   return navigator.locks.request(AK,{signal:stop.signal},()=>{ran=true;clearTimeout(t);return f()}).catch(e=>{clearTimeout(t);if(ran)throw e;return f()})};
 const leaveServer=async s=>{try{await auth('logout?scope=local',null,{bearer:s.access})}catch(e){if(e.code!=='ended')return;
   try{const d=await auth('token?grant_type=refresh_token',{refresh_token:s.refresh});await auth('logout?scope=local',null,{bearer:d.access_token})}catch(x){/* over already, or no network */}}};
+/* orders on their way to the account: kz-mine [{uid, token, again, at}]. They wait here until the server has them, also when the login ran out or the page
+   was closed, and only that customer sends them. The key does not start with kz-account, so that another login does not remove them. Logging out does */
+const QK='kz-mine',QMAX=60*864e5;let queue=null,sending=null,retry=0,tried=0;
+const waiting=()=>{const q=queue||lsGet(QK);return Array.isArray(q)?q.filter(x=>x&&str(x.uid)&&str(x.token)&&x.at>Date.now()-QMAX):[]};
+const wait=q=>{q=q.slice(-30);queue=lsSet(QK,q.length?q:null)?null:q};
+const flush=()=>{clearTimeout(retry);return sending=sending||(async()=>{let left=false;const done=new Set();
+  for(;;){const u=person(),x=u&&waiting().find(x=>x.uid===u.id&&!done.has(x.token));if(!x)break;done.add(x.token);
+    try{await account.call('kz_my_add',{p:{token:x.token,again:x.again||null}},x.uid)}
+    catch(e){if(['offline','server','limit','missing','auth'].includes(e.code)){left=e.code!=='missing'&&e.code!=='auth';break}/* refused for good: another account has it, or there is no such order */}
+    wait(waiting().filter(y=>y.token!==x.token||y.uid!==x.uid))}
+  if(!left)tried=0;else if(tried<5)retry=setTimeout(flush,15000*2**tried++)})().finally(()=>{sending=null})};
 /* a new access token in place of the old one. No network: the login stays. Refused: the login is over, unless another tab renewed it meanwhile */
 const renew=old=>alone(async()=>{const s=sess();if(!s)throw fail('auth');if(s.access!==old)return s;let d;
   try{d=await auth('token?grant_type=refresh_token',{refresh_token:s.refresh})}
@@ -179,7 +190,14 @@ const account={
   /* at the start of the page: renews a login that is about to run out, else no request */
   check:()=>fresh().then(person),
   /* this device only. It is out at once, also without a network */
-  signOut:()=>{const s=sess();keep(null,'out');if(s)leaveServer(s)},
+  signOut:()=>{const s=sess();if(s)wait(waiting().filter(x=>x.uid!==s.id));keep(null,'out');if(s)leaveServer(s)},
+  /* what the server keeps for this customer. uid = user().id, so that an answer never reaches another one */
+  me:uid=>account.call('kz_me',{},uid), /* {branch or null, orders: how many} */
+  setBranch:(uid,branch)=>account.call('kz_me_set',{p:{branch}},uid),
+  orders:(uid,o={})=>account.call('kz_my_orders',{p:o},uid), /* {orders: [{key, branch, number, at, total, items, again, status}], more}. o = {before: key, limit} */
+  /* an order that was received joins the account. Never fails: it is kept on the device and sent again until the server has it, once */
+  add:o=>{wait([...waiting().filter(x=>x.token!==o.token),{uid:o.uid,token:o.token,again:o.again||null,at:Date.now()}]);tried=0;return(sending||Promise.resolve()).then(flush)},
+  flush,
   /* a kz_me or kz_my function as this customer. uid = only as this one: another customer who logged in meanwhile is the error 'auth', as is no login */
   call:async(fn,args,uid)=>{if(!/^kz_(me|my)(_|$)/.test(fn))throw fail('invalid');const s=await fresh(uid);
     try{return await call(fn,args,s.access)}catch(e){if(e.code!=='jwt')throw e}

@@ -24,6 +24,14 @@
 --      select * from katsefet.stock_list where branch = 'benyehuda' and state <> 'new';
 --    אותו קוד פותח גם את כלי המשמרת: משימות, פתיחה וסגירה, העברת משמרת וסיכום יום. אין צורך בקוד נוסף.
 --    כל עוד לא נספר בסניף אף פריט שמופיע באתר, הלקוחות רואים את האתר בדיוק כמו קודם.
+--
+-- חשבון לקוח, לא חובה. לקוח שנכנס עם המייל שלו מקבל את הסניף ואת ההזמנות שלו. בלי ההגדרות האלה ההזמנות עובדות כרגיל.
+-- בלוח הבקרה של Supabase, תחת Authentication:
+--    1. URL Configuration: ב־Site URL את https://katsefet-3d.github.io/ וב־Redirect URLs את https://katsefet-3d.github.io/**
+--    2. Sign In / Providers: Email פעיל, עם Confirm email, וסיסמה של 8 תווים לפחות.
+--    3. Emails, SMTP Settings: שרת מייל משלכם. השרת המובנה שולח מעט מאוד מיילים, ורק לחברי הצוות.
+--    4. Emails, Templates: בתבניות Confirm signup, Magic Link ו־Reset Password צריכים להיות גם הקישור {{ .ConfirmationURL }} וגם הקוד {{ .Token }}.
+--    הסיסמאות נשמרות רק ב־Supabase Auth. מחיקת משתמש שם מוחקת גם את הסניף וההיסטוריה שלו.
 
 begin;
 
@@ -1620,6 +1628,152 @@ grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.
   public.kz_stock_set(text, jsonb), public.kz_stock_add(text, jsonb), public.kz_stock_day(text, text),
   public.kz_shift(text, text), public.kz_shift_task(text, jsonb),
   public.kz_shift_check(text, jsonb), public.kz_shift_open(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text) to anon;
+
+/* ==ACCOUNTS== customers who log in with Supabase Auth. An option only: kz_send stays anonymous and knows nothing of it.
+   Every function takes the customer from auth.uid() and from nowhere else, and only a logged-in customer may call it.
+   No name, phone, note or free text is kept here. Deleting a user in the dashboard deletes both. */
+
+create table if not exists katsefet.accounts(
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  branch_id text references katsefet.branches(id),
+  updated_at timestamptz not null default now()
+);
+create table if not exists katsefet.account_orders(
+  order_id uuid primary key,   -- one order belongs to one account. No foreign key: the history stays when an order is deleted
+  key uuid not null unique default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  branch_id text not null references katsefet.branches(id),
+  day date not null,
+  number int not null,
+  created_at timestamptz not null,
+  total int not null,
+  items jsonb not null,        -- as the branch got them, without notes and dedications
+  again jsonb                  -- {builds, extras}: what the page needs to order the same again, or null
+);
+create index if not exists account_orders_user on katsefet.account_orders(user_id, created_at desc, key desc);
+alter table katsefet.accounts enable row level security;
+alter table katsefet.account_orders enable row level security;
+
+-- {builds: [{product, sel: {group: [ids]}, order: [[group, id]], cream, medal}], extras: {name: count}} with known fields only, or null when anything in it is wrong.
+create or replace function katsefet.tidy_again(p jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare b jsonb; e jsonb; k text; v jsonb; s jsonb; o jsonb; l jsonb := '[]'; x jsonb := '{}'; c_id constant text := '^[A-Za-z0-9_.:-]{1,40}$';
+begin
+  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 20000 then return null; end if;
+  if jsonb_typeof(p->'builds') is distinct from 'array' or jsonb_array_length(p->'builds') > 30 then return null; end if;
+  for b in select value from jsonb_array_elements(p->'builds') loop
+    if jsonb_typeof(b) <> 'object' or jsonb_typeof(b->'product') is distinct from 'string' or b->>'product' !~ c_id
+      or jsonb_typeof(b->'sel') is distinct from 'object' or jsonb_typeof(b->'order') is distinct from 'array'
+      or jsonb_typeof(b->'cream') is distinct from 'boolean' or jsonb_typeof(b->'medal') is distinct from 'boolean' then return null; end if;
+    s := '{}';
+    for k, v in select key, value from jsonb_each(b->'sel') loop
+      if k !~ c_id or jsonb_typeof(v) <> 'array' then return null; end if;
+      for e in select value from jsonb_array_elements(v) loop
+        if jsonb_typeof(e) <> 'string' or e #>> '{}' !~ c_id then return null; end if;
+      end loop;
+      s := s || jsonb_build_object(k, v);
+    end loop;
+    for o in select value from jsonb_array_elements(b->'order') loop
+      if jsonb_typeof(o) <> 'array' or jsonb_array_length(o) <> 2 or jsonb_typeof(o->0) <> 'string' or jsonb_typeof(o->1) <> 'string'
+        or o->>0 !~ c_id or o->>1 !~ c_id then return null; end if;
+    end loop;
+    l := l || jsonb_build_array(jsonb_build_object('product', b->'product', 'sel', s, 'order', b->'order', 'cream', b->'cream', 'medal', b->'medal'));
+  end loop;
+  if coalesce(jsonb_typeof(p->'extras'), 'null') <> 'null' then
+    if jsonb_typeof(p->'extras') <> 'object' then return null; end if;
+    for k, v in select key, value from jsonb_each(p->'extras') loop
+      if length(k) not between 1 and 40 or k <> katsefet.tidy_text(k) or not katsefet.is_int(v, 1, 50) then return null; end if;
+      x := x || jsonb_build_object(k, v);
+    end loop;
+  end if;
+  if l = '[]' and x = '{}' then return null; end if;
+  return jsonb_build_object('builds', l, 'extras', x);
+end $$;
+
+-- What the account remembers: the branch, or null.
+create or replace function public.kz_me() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v_user uuid := auth.uid();
+begin
+  if v_user is null then return katsefet.err('auth'); end if;
+  return jsonb_build_object('branch', (select branch_id from katsefet.accounts where user_id = v_user),
+    'orders', (select count(*) from katsefet.account_orders where user_id = v_user), 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
+create or replace function public.kz_me_set(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_user uuid := auth.uid(); v_branch text;
+begin
+  if v_user is null then return katsefet.err('auth'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' or jsonb_typeof(p->'branch') is distinct from 'string' then return katsefet.err('invalid', 'branch'); end if;
+  select id into v_branch from katsefet.branches where id = p->>'branch';
+  if not found then return katsefet.err('notfound'); end if;
+  insert into katsefet.accounts(user_id, branch_id, updated_at) values (v_user, v_branch, clock_timestamp())
+    on conflict (user_id) do update set branch_id = excluded.branch_id, updated_at = excluded.updated_at;
+  return jsonb_build_object('branch', v_branch);
+exception when foreign_key_violation then return katsefet.err('auth');  -- the user was deleted, the login still runs
+end $$;
+
+-- Attaches an order to the account. The secret token of the order is the proof that it is the customer's own.
+-- The same order again changes nothing. An order of another account is the error 'taken'.
+create or replace function public.kz_my_add(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_user uuid := auth.uid(); o katsefet.orders; v_owner uuid;
+begin
+  if v_user is null then return katsefet.err('auth'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 30000 then return katsefet.err('invalid'); end if;
+  if jsonb_typeof(p->'token') is distinct from 'string' or length(p->>'token') not between 20 and 200 then return katsefet.err('invalid', 'token'); end if;
+  select * into o from katsefet.orders where token_hash = katsefet.hash(p->>'token');
+  if not found then return katsefet.err('notfound'); end if;
+  insert into katsefet.account_orders(order_id, user_id, branch_id, day, number, created_at, total, items, again)
+  values (o.id, v_user, o.branch_id, o.day, o.number, o.created_at, o.total,
+    -- without the notes and without what the customer asked to write on a cake: both may hold a name
+    (select coalesce(jsonb_agg((i - 'note') || jsonb_build_object('toppings', (select coalesce(jsonb_agg(x order by m), '[]')
+      from jsonb_array_elements(i->'toppings') with ordinality u(x, m) where x #>> '{}' not like 'הקדשה אישית:%')) order by n), '[]')
+      from jsonb_array_elements(o.items) with ordinality t(i, n)), katsefet.tidy_again(p->'again'))
+  on conflict (order_id) do nothing;
+  if not found then
+    select user_id into v_owner from katsefet.account_orders where order_id = o.id;
+    if v_owner is distinct from v_user then return katsefet.err('taken'); end if;
+    return jsonb_build_object('added', false);
+  end if;
+  -- The branch of the order is the branch of the account, unless another one was chosen after it.
+  insert into katsefet.accounts as a (user_id, branch_id, updated_at) values (v_user, o.branch_id, o.created_at)
+    on conflict (user_id) do update set branch_id = excluded.branch_id, updated_at = excluded.updated_at
+    where a.branch_id is null or a.updated_at < excluded.updated_at;
+  delete from katsefet.account_orders where key in
+    (select key from katsefet.account_orders where user_id = v_user order by created_at desc, key desc offset 500);
+  return jsonb_build_object('added', true);
+exception when foreign_key_violation then return katsefet.err('auth');
+end $$;
+
+-- The customer's own orders, newest first. before = the key of the last one that was read. The status is there as long as the order is.
+create or replace function public.kz_my_orders(p jsonb default '{}') returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v_user uuid := auth.uid(); v_limit int := 10; v_at timestamptz := 'infinity'; v_key uuid := 'ffffffff-ffff-ffff-ffff-ffffffffffff'; r jsonb; v_more boolean;
+begin
+  if v_user is null then return katsefet.err('auth'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' then return katsefet.err('invalid'); end if;
+  if katsefet.is_int(p->'limit', 1, 50) then v_limit := (p->>'limit')::int; end if;
+  if coalesce(jsonb_typeof(p->'before'), 'null') <> 'null' then
+    if p->>'before' !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then return katsefet.err('invalid', 'before'); end if;
+    select created_at, key into v_at, v_key from katsefet.account_orders where user_id = v_user and key = (p->>'before')::uuid;
+    if not found then return katsefet.err('notfound'); end if;
+  end if;
+  with a as (select * from katsefet.account_orders where user_id = v_user and (created_at, key) < (v_at, v_key)
+    order by created_at desc, key desc limit v_limit + 1), n as (select a.*, row_number() over (order by a.created_at desc, a.key desc) as i from a)
+  select coalesce(jsonb_agg(jsonb_build_object('key', n.key, 'branch', n.branch_id, 'number', n.number, 'at', katsefet.ms(n.created_at), 'total', n.total,
+      'items', n.items, 'again', n.again, 'status', (select o.status from katsefet.orders o where o.id = n.order_id)) order by n.i) filter (where n.i <= v_limit), '[]'),
+    count(*) > v_limit into r, v_more from n;
+  return jsonb_build_object('orders', r, 'more', v_more, 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
+revoke all on katsefet.accounts, katsefet.account_orders from public, anon, authenticated, service_role;
+revoke all on function katsefet.tidy_again(jsonb) from public, anon, authenticated, service_role;
+revoke all on function public.kz_me(), public.kz_me_set(jsonb), public.kz_my_add(jsonb), public.kz_my_orders(jsonb) from public, anon, authenticated, service_role;
+grant usage on schema public to authenticated;
+grant execute on function public.kz_me(), public.kz_me_set(jsonb), public.kz_my_add(jsonb), public.kz_my_orders(jsonb) to authenticated;
+/* ==/ACCOUNTS== */
 
 commit;
 

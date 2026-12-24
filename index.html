@@ -630,6 +630,10 @@ html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
 #ac .od-small{margin-top:14px}
 #ac .s3-note{margin-block:12px 0}#ac .s3-note:empty{display:none}
 #ac .s3-note+form{margin-top:12px}
+#ac-mine h3{margin-top:16px}.ac-list{list-style:none;padding:0;margin:0}
+.ac-list>li{border:1px solid var(--line);border-radius:var(--r-s);padding:12px 14px;margin-top:10px}.ac-list h4{margin:0;font-size:1rem}
+.ac-list .s3-lines{list-style:none;padding:0;margin-block:8px 0}.ac-list small{display:block;color:var(--muted)}.ac-list .btn,#ac-mine>.btn{width:100%;margin-top:10px}
+#ac-mine [hidden],.ac-more[hidden]{display:none}#ac-mine .s3-note{margin-top:12px}
 /* ==/ACCOUNT== */
 .sp-on dialog{opacity:0}.sp-on dialog::backdrop{opacity:0}
 .sp-off dialog,.sp-off dialog::backdrop{transition:opacity .3s}
@@ -936,7 +940,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 </dialog>
 <!-- ==/A11Y== -->
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="live.js?v=0434daa9"></script>
+<script src="live.js?v=04a6c55c"></script>
 <script>
 /* ==A11Y== the menu, the buttons that open it, the statement */
 {
@@ -2499,7 +2503,8 @@ const got=(a,o)=>{const p=a.o,was=a.st;if(!o){unnote(a);drop(a);if(cur===a)dlg.c
   if(a.st==='ready'&&((p&&was!=='ready')||need(a))){if(document.hidden)a.miss=true;else shout(a);ring(a)}titled();if(ctx&&A.every(over))ctx.suspend().catch(()=>{})};
 const drop=a=>{if(a.stop)a.stop();gone.add(a.t);const i=A.indexOf(a);if(i>=0)A.splice(i,1);save()};
 const follow=a=>{A.push(a);a.stop=L.watchOrder(a.t,o=>got(a,o),k=>{a.link=k;paint()});if(perm()==='granted'&&!over(a))worker();return a};
-LV.add=(r,b)=>{first=false;const a=A.find(x=>x.t===r.token)||follow({t:r.token,n:r.number,b,at:now(),st:r.status,end:0});save();paint();return a};
+/* d = the draft of the order. Sent by a logged-in customer: the order joins the account */
+LV.add=(r,b,d)=>{first=false;if(d&&d.u){if((L.account.user()||{}).id===d.u)store('kz-account-me',{branch:b});L.account.add({uid:d.u,token:r.token,again:G.pack(d.i,d.x)})}const a=A.find(x=>x.t===r.token)||follow({t:r.token,n:r.number,b,at:now(),st:r.status,end:0});save();paint();return a};
 LV.show=t=>{const a=A.find(x=>x.t===t);if(!a)return;first=false;cur=a;drawn='';$('od-msg').textContent='';if(!dlg.open){back=document.activeElement;dlg.showModal();dlg.scrollTop=0}paint();$('od-h').focus({preventScroll:true})};
 const timing=a=>{const o=a.o,n=o?left(o):0,L2=(c,t,s)=>el('p',{class:'od-time'+c},t,s&&el('small',null,s));
   return a.st==='ready'?L2(' ready','מוכן לאיסוף',where(a)):a.st==='done'?L2('','תודה ובתיאבון','ההזמנה נאספה.'):a.st==='cancelled'?el('p',{class:'s3-note bad'},'ההזמנה בוטלה בסניף. לבירור מתקשרים לסניף. לא היה חיוב באתר.')
@@ -2532,12 +2537,12 @@ setInterval(()=>{news();if(A.length)paint()},1e4);
 /* one order that was begun: {id, b, sent, sig, i: builds, x: extras}. The id stays for every retry. Once sent, a copy without personal details waits on the device,
    so that a reload in the middle can ask the server whether it arrived. That question is the same id with an empty order: the server gives back the first one, or refuses */
 LV.draft=null;
-LV.begin=d=>{LV.draft=d;d.sent=true;store('kz-draft',{id:d.id,b:d.b,at:Date.now(),i:d.i,x:d.x})};
+LV.begin=d=>{LV.draft=d;d.sent=true;store('kz-draft',{id:d.id,b:d.b,at:Date.now(),i:d.i,x:d.x,u:d.u})};
 LV.end=()=>{LV.draft=null;store('kz-draft',null)};
 LV.arrived=async d=>{try{return await L.send({branch:d.b,name:'',phone:'',items:[],requestId:d.id})}catch(e){if(['invalid','closed','notfound','soldout'].includes(e.code))return null;throw e}};
 LV.resume=restore=>{const d=store('kz-draft');if(!d)return;if(!d.id||!(d.at>Date.now()-2*HOUR))return store('kz-draft',null);LV.draft={...d,sent:true};
   const go=async()=>{if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;let r;try{r=await LV.arrived(d)}catch(e){return void setTimeout(go,8000)}
-    if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;if(r){LV.end();LV.add(r,d.b);LV.show(r.token)}else{LV.end();LV.draft={id:d.id,b:d.b,sent:false};restore(d)}};go()};
+    if(!LV.draft||LV.draft.id!==d.id||LV.draft.sig)return;if(r){LV.end();LV.add(r,d.b,d);LV.show(r.token)}else{LV.end();LV.draft={id:d.id,b:d.b,sent:false};restore(d)}};go()};
 })();
 (()=>{
 const $=id=>document.getElementById(id),el=G.el;
@@ -2999,12 +3004,12 @@ const submit=async e=>{e.preventDefault();if(busy)return;LV.arm();wrong('');if(L
   const took=[...items],ex=EXTRAS.map(x=>x.n);busy=true;paintStep();$('bk-msg').textContent='שולחים את ההזמנה לסניף.';let out='',back='';
   try{
     /* an earlier try may have arrived, and since then the order was changed */
-    if(d&&d.sent&&!again()){const r=await LV.arrived(d);if(r){LV.end();LV.add(r,d.b);out='ההזמנה ששלחת קודם כבר התקבלה, מספר '+r.number+', בלי השינויים שאחריה. לשינוי בה מתקשרים לסניף. לחיצה נוספת תשלח את מה שבסל כהזמנה נוספת.';return}d.sent=false;LV.store('kz-draft',null)}
+    if(d&&d.sent&&!again()){const r=await LV.arrived(d);if(r){LV.end();LV.add(r,d.b,d);out='ההזמנה ששלחת קודם כבר התקבלה, מספר '+r.number+', בלי השינויים שאחריה. לשינוי בה מתקשרים לסניף. לחיצה נוספת תשלח את מה שבסל כהזמנה נוספת.';return}d.sent=false;LV.store('kz-draft',null)}
     if(!again()){const i=await LV.server.branch(br);LV.set(i,true);if(!i||LV.shut()||halt())return;if(i.estimate-told>=5){told=i.estimate;out='זמן ההכנה התארך בינתיים, וההזמנה עוד לא נשלחה. אם הזמן החדש מתאים, אפשר לשלוח.';return}}
-    if(!d||d.b!==br)d={id:LV.server.id(),b:br};Object.assign(d,{sig,i:took.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))});LV.begin(d);
+    if(!d||d.b!==br)d={id:LV.server.id(),b:br};Object.assign(d,{sig,u:(LV.server.account.user()||{}).id,i:took.map(it=>({name:it.name,build:it.build})),x:Object.fromEntries(EXTRAS.filter(x=>x.n).map(x=>[x.name,x.n]))});LV.begin(d);
     const r=await LV.server.send({branch:br,name,phone,items:L,note,requestId:d.id});LV.end();LV.store('kz-me',who.keep?{name,phone}:null);who.note='';if(!who.keep)who.name=who.phone='';
     /* the basket empties only now, and only from what was sent */
-    if(edit&&took.includes(edit.it))finish();took.forEach(it=>{const i=items.indexOf(it);if(i>=0)items.splice(i,1)});EXTRAS.forEach((x,i)=>{x.n=Math.max(0,x.n-ex[i]);x.paint()});gone=null;bar();G.hush();LV.add(r,br);
+    if(edit&&took.includes(edit.it))finish();took.forEach(it=>{const i=items.indexOf(it);if(i>=0)items.splice(i,1)});EXTRAS.forEach((x,i)=>{x.n=Math.max(0,x.n-ex[i]);x.paint()});gone=null;bar();G.hush();LV.add(r,br,d);
     const go=()=>LV.show(r.token);if(bk.open){view='sent';leave=()=>{bag.focus({preventScroll:true});go()};bk.close()}else go();
   }catch(x){const sentIt=d&&d.sent;
     if(sentIt&&['closed','invalid','limit','notfound','soldout'].includes(x.code)){d.sent=false;LV.store('kz-draft',null)}
@@ -3026,6 +3031,24 @@ G.on('stock',e=>{bar();EXTRAS.forEach(x=>x.paint());if(!bk.open)return;if(view==
 if(LV.server)LV.resume(d=>{if(filled())return;for(const x of Array.isArray(d.i)?d.i:[]){const b=x&&x.build&&G.makeBuild(x.build.product,x.build);if(b&&items.length<MAX)items.push({id:++ids,name:tidy(String(x.name||'')),build:b,pic:null})}EXTRAS.forEach(x=>{x.n=Math.max(0,Math.min(20,Math.floor((d.x||{})[x.name])||0));x.paint()});if(!filled())return;
   if(!G.getBranch()){G.setBranch(d.b);if($('br-dlg').open)$('br-dlg').close()}bar();if(!document.querySelector('.s3-dlg[open]:not(#br-dlg)'))openBag(null,'ההזמנה לא הגיעה לסניף, והסל חזר. אפשר לשלוח אותה שוב.');else G.toast('ההזמנה לא הגיעה לסניף, והסל חזר.',8000)});
 bag.onclick=()=>{if(!G.getBranch())return order.onclick();openBag()};
+/* ==ACCOUNT== what the account keeps of a basket, without names and without what is written on a cake, and the way back into the basket */
+G.pack=(i,x)=>({builds:(i||[]).map(({build:b})=>({product:b.product,sel:Object.fromEntries(Object.entries(b.sel).filter(e=>Array.isArray(e[1]))),order:b.order,cream:b.cream,medal:b.medal})),extras:{...x}});
+G.bagEmpty=()=>!filled();
+/* adds to the basket, never replaces. a = {again, total, items, branch} of an earlier order. Everything is priced by today's prices, and what ran out is marked in the basket as always */
+G.orderAgain=a=>{const A=a.again||{},had=filled();let sum=0,miss=0,full=0,n=0;const out=[],news=[];
+  for(const x of A.builds||[]){let b=null;try{b=G.makeBuild(x.product,x);if(b&&!G.hasMain(b))b=null}catch(e){/* not a build of today */}
+    if(!b){miss++;continue}if(items.length>=MAX){full++;continue}
+    items.push({id:++ids,name:'',build:b,pic:null});n++;sum+=G.calcBuild(b).price;out.push(...G.soldOut(b))}
+  for(const[k,v]of Object.entries(A.extras||{})){const x=EXTRAS.find(x=>x.name===k);if(!x){miss++;continue}if(G.extraOut(k)){out.push(k);continue}const c=Math.min(v,20-x.n);if(c<v)full++;x.n+=c;n+=c;sum+=c*x.price;x.paint()}
+  if(!n)return miss?'המוצרים מההזמנה הזאת כבר לא באתר.':full?FULL:[...new Set(out)].join(', ')+': אזל בסניף.';
+  if(had)news.push('ההזמנה נוספה למה שכבר היה בסל.');else news.push('ההזמנה בסל.');
+  if(a.branch!==G.getBranch().id)news.push('היא תישלח לסניף '+G.getBranch().name+'.');
+  if(miss)news.push(miss===1?'פריט אחד כבר לא באתר ולא נוסף.':miss+' פריטים כבר לא באתר ולא נוספו.');if(full)news.push('הסל מלא, ולא הכול נוסף.');
+  if(out.length)news.push('אזל בסניף: '+[...new Set(out)].join(', ')+'.');
+  if(!miss&&!full&&!out.length&&sum!==a.total)news.push('המחיר היום '+G.ils(sum)+', ובהזמנה הקודמת היה '+G.ils(a.total)+'.');
+  if((A.builds||[]).some(x=>G.product(x.product)&&G.product(x.product).groups.some(g=>g.type==='text')))news.push('הקדשה אישית לא נשמרת, וצריך לכתוב אותה שוב.');
+  bar();openBag(null,news.join(' '));return''};
+/* ==/ACCOUNT== */
 $('bk-clear').onclick=()=>sure('לרוקן את הסל?','יימחקו מהסל: '+inBag()+', ואי אפשר יהיה להחזיר.'+(edit?' גם העריכה הפתוחה תיסגר.':''),'לרוקן את הסל',()=>{const t=edit?finish():'';items.length=0;EXTRAS.forEach(x=>{x.n=0;x.paint()});gone=null;draw(null,('הסל רוקן. '+t).trim())});
 /* the same refusals as the order dialog */
 const missing=()=>{const b=G.getBuild();if(!G.hasMain(b)){needMain();return true}const m=lacks(b);if(m.length)G.toast('עוד אי אפשר להזמין. '+m.join(' '),5000);return m.length>0};
@@ -3170,12 +3193,57 @@ const loop=()=>setTimeout(()=>{tick();loop()},60050-Date.now()%60000);loop();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 open();
 })();
+/* ==ACCOUNT== what the account knows: the branch, and the earlier orders. kz-account-me {branch, late} = the branch on this device, late = the server does not have it yet */
+(()=>{
+const el=G.el,LV=G.live,AC=LV.server&&LV.server.account;if(!AC)return;
+const CK='kz-account-me',dlg=document.getElementById('br-dlg'),nameOf=id=>{const b=G.BRANCHES.find(b=>b.id===id);return b?b.name:''};
+const can=id=>G.BRANCHES.some(b=>b.id===id&&!b.soon);
+let picked=false,self=false;/* picked = the customer chose a branch in this visit, self = the account chose it */
+const go=id=>{const cur=G.getBranch();if(!can(id)||cur&&cur.id===id)return;self=true;try{G.setBranch(id)}finally{self=false}if(!cur&&dlg.open)dlg.close()};
+const save=async(u,branch)=>{LV.store(CK,{branch,late:true});try{await AC.setBranch(u.id,branch);const c=LV.store(CK),n=AC.user();if(n&&n.id===u.id&&c&&c.branch===branch)LV.store(CK,{branch})}catch(e){/* sent again at the next visit */}};
+G.on('branch',({branch})=>{if(self)return;picked=true;const u=AC.user();if(u)save(u,branch.id)});
+/* a branch that the customer chose in this visit wins, and a basket is never moved to another branch */
+const use=id=>{if(!picked&&(!G.getBranch()||G.bagEmpty()))go(id)};
+const sync=async()=>{const u=AC.user();if(!u)return;const c=LV.store(CK);if(c&&c.branch)use(c.branch);AC.flush();
+  if(c&&c.late&&c.branch)return save(u,c.branch);
+  let m;try{m=await AC.me(u.id)}catch(e){return}
+  const n=AC.user(),k=LV.store(CK),b=G.getBranch();if(!n||n.id!==u.id||k&&k.late)return;
+  if(m.branch){LV.store(CK,{branch:m.branch});use(m.branch)}else if(picked&&b)save(u,b.id)};
+/* the first choice of a branch can be skipped by a login */
+const enter=el('button',{type:'button',class:'btn',id:'br-login',onclick(){document.getElementById('ac-open').click()}},'כניסה לחשבון, עם הסניף השמור'),foot=el('div',{class:'ac-more'},enter);
+const offer=()=>{foot.hidden=!!(AC.user()||G.getBranch())};document.getElementById('br-d').after(foot);offer();G.on('branch',offer);
+G.on('account',({user})=>{offer();if(user)sync()});
+/* the earlier orders, in the dialog of the account */
+const day=new Intl.DateTimeFormat('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}),ST={new:'התקבלה',prep:'בהכנה',ready:'מוכנה לאיסוף',done:'נאספה',cancelled:'בוטלה'};
+const row=(o,say)=>{const when=day.format(new Date(o.at)),h=el('h4',{tabindex:'-1'},when);
+  return el('li',null,h,el('p',{class:'od-small'},['סניף '+(nameOf(o.branch)||o.branch),'הזמנה '+o.number,ST[o.status]].filter(Boolean).join(', ')),
+    el('ul',{class:'s3-lines'},o.items.map(i=>el('li',null,el('span',null,i.name+(i.qty>1?' × '+i.qty:''),el('small',null,[i.size,...i.flavors||[],...i.toppings||[],...i.extras||[]].filter(Boolean).join(', '))),el('span',{class:'num'},G.ils(i.qty*i.price))))),
+    el('p',{class:'s3-tot'},el('span',null,'סך הכול'),el('span',{class:'num'},G.ils(o.total))),
+    o.again&&el('button',{type:'button',class:'btn','aria-label':'להזמין שוב את ההזמנה מ־'+when,onclick(){again(o,say)}},'להזמין שוב'))};
+const again=(o,say)=>{const ac=document.getElementById('ac');if(!G.getBranch()){picked=true;go(o.branch)}
+  if(!G.getBranch())return say('קודם בוחרים סניף.');
+  /* the basket opens after this dialog has closed, so that the focus ends in the basket */
+  ac.addEventListener('close',()=>{const m=G.orderAgain(o);if(m)G.toast(m,6000)},{once:true});ac.close()};
+G.on('account-open',({user,box})=>{const list=el('ul',{class:'ac-list'}),msg=el('p',{class:'s3-note',role:'status'},'טוענים את ההזמנות…'),more=el('button',{type:'button',class:'btn',hidden:true,onclick(){load(true)}},'עוד הזמנות'),br=el('div',{class:'ac-line'});
+  let last=null,busy=false;const say=t=>{msg.textContent=t;msg.hidden=!t},mine=()=>box.isConnected&&(AC.user()||{}).id===user.id;
+  const place=()=>{const c=LV.store(CK),b=G.getBranch();br.replaceChildren(...(c&&can(c.branch)?[el('span',null,'הסניף בחשבון: '+nameOf(c.branch)),(!b||b.id!==c.branch)&&el('button',{type:'button',class:'btn',onclick(){picked=true;go(c.branch);place();document.getElementById('ac-h').focus({preventScroll:true})}},'מעבר לסניף הזה')].filter(Boolean):[]))};
+  const load=async next=>{if(busy)return;busy=true;more.setAttribute('aria-disabled','true');say('טוענים את ההזמנות…');let r,x;
+    try{if(!next)await AC.flush();r=await AC.orders(user.id,next?{before:last}:{})}catch(e){x=e}
+    busy=false;if(!mine())return;more.removeAttribute('aria-disabled');
+    if(x){more.hidden=x.code==='missing';more.textContent='לנסות שוב';more.onclick=()=>load(next);return say(x.code==='missing'?'ההיסטוריה לא זמינה כרגע. להזמין אפשר כרגיל.':'לא הצלחנו לטעון את ההזמנות.')}
+    const rows=r.orders.map(o=>row(o,say));list.append(...rows);if(r.orders.length)last=r.orders[r.orders.length-1].key;
+    more.hidden=!r.more;more.textContent='עוד הזמנות';more.onclick=()=>load(true);say(list.children.length?'':'עוד אין הזמנות בחשבון. הזמנה ששולחים כשמחוברים נשמרת כאן.');
+    if(next&&rows[0])rows[0].querySelector('h4').focus();place()};
+  box.append(br,el('h3',null,'הזמנות קודמות'),list,msg,more);place();load(false)});
+sync();
+})();
+/* ==/ACCOUNT== */
 /* ==ACCOUNT== login of a customer: password, link or code by email. Optional: nothing here stands between a guest and an order. The server side is Live.account in live.js */
 (()=>{
 const $=id=>document.getElementById(id),el=G.el,L=G.live.server,AC=L&&L.account,dlg=$('ac'),body=$('ac-b'),btn=$('ac-open'),link=window.takeLink();
 /* the line in the order step. busy() = the order is on its way, no dialog then */
 const lines=new Set();
-const paintLine=n=>{const u=AC.user();n.replaceChildren(...(u?[el('span',null,'מחוברים בתור \u2068'+u.email+'\u2069')]:[el('span',null,'רוצים שההזמנה תישמר?'),el('button',{type:'button',class:'btn',onclick(){if(!n.busy())open(n)}},'כניסה')]))};
+const paintLine=n=>{const u=AC.user();n.replaceChildren(...(u?[el('span',null,'ההזמנה תישמר בחשבון \u2068'+u.email+'\u2069')]:[el('span',null,'רוצים שההזמנה תישמר?'),el('button',{type:'button',class:'btn',onclick(){if(!n.busy())open(n)}},'כניסה')]))};
 G.accountLine=busy=>{lines.clear();if(!AC)return null;const n=el('div',{class:'ac-line',tabindex:'-1',role:'group','aria-label':'החשבון שלי'});n.busy=busy;lines.add(n);paintLine(n);return n};
 if(!AC)return;
 const WHY={login:'המייל או הסיסמה לא נכונים.',confirm:'צריך קודם לאשר את המייל. הקישור נמצא במייל ששלחנו.',weak:'הסיסמה קלה מדי לניחוש. כדאי לבחור סיסמה ארוכה יותר.',code:'הקישור או הקוד כבר לא תקפים. אפשר לבקש מייל חדש.',
@@ -3229,7 +3297,7 @@ const sent=kind=>show('sent','בדקו את המייל',[el('p',null,'שלחנו
   more(['לשלוח שוב',()=>send(kind)],['מייל אחר או כניסה עם סיסמה',()=>{AC.forget();login()}])]);
 const password=()=>show('new','בחירת סיסמה חדשה',[el('p',{class:'muted'},'נכנסתם לחשבון. נשאר לבחור סיסמה.'),note(),
   form(()=>{if(passOk('ac-pass')){const p=$('ac-pass').value;run(()=>AC.setPassword(p),()=>mine('הסיסמה נשמרה.'),x=>x.code==='weak'&&(fault('ac-pass',WHY.weak),true))}},'שמירת הסיסמה',el('input',{type:'email',autocomplete:'username',value:(AC.user()||{}).email,hidden:true,readonly:true}),passField('ac-pass','סיסמה חדשה, 8 תווים לפחות','new-password'))],'ac-pass');
-/* the account of a customer who is logged in. HISTORY: agent 2 fills #ac-mine (branch, earlier orders) */
+/* the account of a customer who is logged in. The block above fills #ac-mine: the branch and the earlier orders */
 const mine=msg=>{const u=AC.user();if(!u)return login();show('me','החשבון שלי',[note(msg),el('p',{style:'margin-top:10px'},'מחוברים בתור ',el('b',null,el('bdi',null,u.email))),el('div',{id:'ac-mine'}),more(['יציאה מהחשבון',()=>{AC.signOut()}]),el('p',{class:'od-small'},KEEP)]);G.emit('account-open',{user:u,box:$('ac-mine')})};
 const open=(at,msg)=>{from=at||null;if(AC.user())return mine();const p=AC.pending();
   /* a page that was closed while the customer looked for the code comes back to it */
