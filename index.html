@@ -636,6 +636,8 @@ html:has(#od-bar:not([hidden])){scroll-padding-top:64px}
 .ac-list>li{border:1px solid var(--line);border-radius:var(--r-s);padding:12px 14px;margin-top:10px}.ac-list h4{margin:0;font-size:1rem}
 .ac-list .s3-lines{list-style:none;padding:0;margin-block:8px 0}.ac-list small{display:block;color:var(--muted)}.ac-list .btn,#ac-mine>.btn{width:100%;margin-top:10px}
 #ac-mine [hidden],.ac-more[hidden]{display:none}#ac-mine .s3-note{margin-top:12px}
+.foot-links{text-align:center;margin:10px 0 0;font-size:.9rem}.foot-links a{color:var(--muted);display:inline-block;padding:12px}
+#ac-goog{display:flex;align-items:center;justify-content:center;gap:10px}#ac-goog svg{flex:none;box-sizing:content-box;padding:5px;border-radius:50%;background:#fff}
 /* ==/ACCOUNT== */
 .sp-on dialog{opacity:0}.sp-on dialog::backdrop{opacity:0}
 .sp-off dialog,.sp-off dialog::backdrop{transition:opacity .3s}
@@ -924,7 +926,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </dialog>
 </section>
 </main>
-<footer class="a11-foot"><details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details></footer>
+<footer class="a11-foot"><details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details><p class="foot-links"><a href="privacy.html">מדיניות פרטיות</a></p></footer>
 <!-- ==ACCOUNT== the customer's account, an option. The script fills the body, one view at a time -->
 <dialog id="ac" class="s3-dlg" aria-labelledby="ac-h">
   <div class="bk-hd"><h2 id="ac-h" tabindex="-1"></h2><button type="button" class="btn" id="ac-x">סגירה</button></div>
@@ -3287,7 +3289,8 @@ const run=async(f,done,wrong)=>{if(busy)return;busy=true;const me=++job,b=$('ac-
   if(x.code==='email'||x.code==='invalid'&&$('ac-mail'))fault('ac-mail',MAIL);else say(textOf(x),true)};
 const inside=()=>{if(dlg.open&&view!=='me')dlg.close();const u=AC.user();if(u&&!document.querySelector('dialog[open]'))G.toast('נכנסתם לחשבון \u2068'+u.email+'\u2069')};
 const mailed=kind=>{sentAt=Date.now();sentTo=email;sent(kind)};
-const goog=()=>AC.ways.google&&el('button',{type:'button',class:'btn'+(MAILS?'':' primary'),id:'ac-goog',onclick(){if(busy)return;const b=this;b.setAttribute('aria-disabled','true');run(()=>AC.google(),u=>{busy=true;G.bagSave();location.assign(u)},()=>{b.removeAttribute('aria-disabled');return false})}},'כניסה עם גוגל');
+const GICON=el('template');GICON.innerHTML='<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-16z"/><path fill="#FBBC05" d="M10.5 28.3c-.5-1.4-.7-2.9-.7-4.3s.3-3 .7-4.3l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.5l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.7l-7.1-5.5c-2 1.3-4.5 2.1-8.4 2.1-6.3 0-11.6-3.7-13.5-9.1l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
+const goog=()=>AC.ways.google&&el('button',{type:'button',class:'btn'+(MAILS?'':' primary'),id:'ac-goog',onclick(){if(busy)return;const b=this;b.setAttribute('aria-disabled','true');run(()=>AC.google(),u=>{busy=true;G.bagSave();location.assign(u)},()=>{b.removeAttribute('aria-disabled');return false})}},GICON.content.cloneNode(true),'כניסה עם Google');
 /* back from Google by the back button: the page is as it was, so nothing has to be brought back */
 addEventListener('pageshow',e=>{if(!e.persisted)return;G.bagDrop();if(view==='in'&&busy)login()});
 const login=()=>show('in','כניסה לחשבון',[el('p',{class:'muted'},'לא חובה. אפשר להזמין גם בלי חשבון.'),note(),el('div',{class:'ac-more'},goog()),
@@ -3338,6 +3341,8 @@ const land=()=>{const kind=k=>k==='new'?password():mine('נכנסתם לחשבו
 const google=()=>{if(link.error||!link.google){AC.dropGoogle();login();return say(link.error==='access_denied'?'הכניסה עם גוגל בוטלה.':'הכניסה עם גוגל לא הצליחה. אפשר לנסות שוב, ולהזמין אפשר גם בלי חשבון.',link.error!=='access_denied')}
   show('land','כניסה לחשבון',[note('מחברים לחשבון…')]);run(()=>AC.back(link.google),()=>mine('נכנסתם לחשבון.'),x=>{login();say(x.code==='code'||x.code==='invalid'?'הכניסה עם גוגל לא הושלמה. אפשר לנסות שוב.':textOf(x),true);return true})};
 const expired=()=>{if(!MAILS){login();return say('הקישור כבר לא תקף.',true)}const p=AC.pending();email=p?p.email:'';sentAt=0;if(AC.user())return mine('הקישור כבר לא תקף, אבל אתם מחוברים.');byMail(p&&p.kind==='new'?'new':'link','הקישור כבר נוצל או שפג תוקפו. אפשר לבקש מייל חדש.')};
+/* the first Google button of the site kept its login under another name, and nothing reads it now */
+try{localStorage.removeItem('sb-cdriqwndvbhrqbdrpbfa-auth-token')}catch(e){/* no storage */}
 G.bagLoad();
 if(link&&link.google!=null)google();else if(link){if(link.access_token&&link.refresh_token)land();else expired()}else if(AC.user())AC.check().catch(()=>{/* no network: the login stays */});
 })();
