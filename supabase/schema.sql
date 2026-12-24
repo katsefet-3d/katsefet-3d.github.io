@@ -1632,9 +1632,68 @@ grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.
   public.kz_shift_check(text, jsonb), public.kz_shift_open(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text) to anon;
 
 /* ==9 MANAGER== */
+-- Sales at the counter, written down by the staff. Not orders: no name, phone, number or place on the board, and no stock is taken off, as with an order.
+create table if not exists katsefet.counter_sales(
+  id uuid primary key default gen_random_uuid(),
+  branch_id text not null references katsefet.branches(id),
+  created_at timestamptz not null default now(),
+  items jsonb not null, -- as in orders.items, without notes
+  total int not null check (total between 1 and 2000000), -- agorot
+  request_hash bytea not null unique,
+  voided_at timestamptz -- taken back as a mistake: in no sum
+);
+create index if not exists counter_sales_branch on katsefet.counter_sales(branch_id, created_at);
+alter table katsefet.counter_sales enable row level security;
+revoke all on katsefet.counter_sales from public, anon, authenticated, service_role;
+
+-- p = {requestId, items}. Any employee with the code of the branch, also when it takes no orders from the site. The total is counted here.
+-- A repeated requestId gives the same sale. A manager's screen refreshes by the signal of the shift, the board has no new order.
+create or replace function public.kz_sale(p_token text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b katsefet.branches; c katsefet.counter_sales; v_items jsonb; v_total bigint; v_hash bytea;
+begin
+  select * into b from katsefet.branches where id = katsefet.staff(p_token) for update;
+  if not found then return katsefet.err('auth'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 20000 then return katsefet.err('invalid'); end if;
+  if jsonb_typeof(p->'requestId') is distinct from 'string' or p->>'requestId' !~ '^[A-Za-z0-9-]{20,64}$' then return katsefet.err('invalid', 'requestId'); end if;
+  v_hash := katsefet.hash('sale:' || b.id || ':' || (p->>'requestId'));
+  select * into c from katsefet.counter_sales where request_hash = v_hash;
+  if not found then
+    v_items := katsefet.tidy_items(p->'items');
+    if v_items is null then return katsefet.err('invalid', 'items'); end if;
+    select jsonb_agg(i - 'note' order by n), sum((i->>'qty')::bigint * (i->>'price')::bigint) into v_items, v_total from jsonb_array_elements(v_items) with ordinality t(i, n);
+    if v_total not between 1 and 2000000 then return katsefet.err('invalid', 'total'); end if;
+    if (select count(*) from katsefet.counter_sales where branch_id = b.id and created_at > now() - interval '10 minutes') >= 150 then return katsefet.err('limit'); end if;
+    insert into katsefet.counter_sales(branch_id, items, total, request_hash) values (b.id, v_items, v_total, v_hash) returning * into c;
+    perform katsefet.shift_changed(b);
+  end if;
+  return jsonb_build_object('key', c.id, 'total', c.total, 'at', katsefet.ms(c.created_at), 'voided', c.voided_at is not null, 'now', katsefet.ms(clock_timestamp()));
+end $$;
+
+-- Takes back a sale of the own branch, up to 10 minutes after it. The row stays and the manager sees how many there were.
+create or replace function public.kz_sale_void(p_token text, p_key text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b katsefet.branches; c katsefet.counter_sales;
+begin
+  select * into b from katsefet.branches where id = katsefet.staff(p_token) for update;
+  if not found then return katsefet.err('auth'); end if;
+  if p_key is null or p_key !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then return katsefet.err('notfound'); end if;
+  select * into c from katsefet.counter_sales where id = p_key::uuid and branch_id = b.id;
+  if not found then return katsefet.err('notfound'); end if;
+  if c.voided_at is null then
+    if c.created_at < now() - interval '10 minutes' then return katsefet.err('late'); end if;
+    update katsefet.counter_sales set voided_at = now() where id = c.id;
+    perform katsefet.shift_changed(b);
+  end if;
+  return jsonb_build_object('key', c.id, 'voided', true, 'now', katsefet.ms(clock_timestamp()));
+end $$;
+revoke all on function public.kz_sale(text, jsonb), public.kz_sale_void(text, text) from public, anon, authenticated, service_role;
+grant execute on function public.kz_sale(text, jsonb), public.kz_sale_void(text, text) to anon;
+
 -- Sales of the running working day and of the week from Sunday, for the manager's tab. The branch is that of the login. The days, the top lists and
 -- what ran out are counted as in kz_shift_day. prev = the same stretch a week earlier, up to the same weekday and hour by the clock on the wall.
--- Money is in agorot. avg null = no orders. Cancelled orders are only in their own number. out = the item is out at this moment.
+-- Money is in agorot. avg null = no sales. Orders of the site and sales at the counter together, split tells them apart: "orders" is the number of both.
+-- Cancelled orders and voided sales are only in their own numbers. out = the item is out at this moment.
 create or replace function public.kz_shift_sum(p_token text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare m katsefet.manager_sessions := katsefet.manager(p_token); v_now timestamptz := now(); v_day date := katsefet.shift_day(v_now);
@@ -1647,25 +1706,28 @@ begin
     v_from := case when k = 'week' then v_day - extract(dow from v_day)::int else v_day end;
     v_a := katsefet.shift_start(v_from);
     v_pa := katsefet.shift_start(v_from - 7);
-    with o as materialized (select * from katsefet.orders where branch_id = m.branch_id and created_at >= v_a and created_at < v_z),
-      i as materialized (select e, (e->>'qty')::int as qty from o, jsonb_array_elements(o.items) e where status <> 'cancelled'),
+    with o as materialized (select created_at, items, total, status <> 'cancelled' as ok, false as counter from katsefet.orders where branch_id = m.branch_id and created_at >= v_a and created_at < v_z
+        union all select created_at, items, total, voided_at is null, true from katsefet.counter_sales where branch_id = m.branch_id and created_at >= v_a and created_at < v_z),
+      i as materialized (select e, (e->>'qty')::int as qty from o, jsonb_array_elements(o.items) e where ok),
       p as (select e->>'name' as name, sum(qty)::int as n from i group by 1 order by n desc, name limit 5),
       f as (select regexp_replace(x, '^שכבה (תחתונה|עליונה): ', '') as name, sum(qty)::int as n from i, jsonb_array_elements_text(e->'flavors') x group by 1 order by n desc, name limit 5),
-      h as (select extract(hour from created_at at time zone 'Asia/Jerusalem')::int as hour, count(*)::int as n, sum(total)::bigint as total from o where status <> 'cancelled' group by 1),
+      h as (select extract(hour from created_at at time zone 'Asia/Jerusalem')::int as hour, count(*)::int as n, sum(total)::bigint as total from o where ok group by 1),
       l as (select item_id, count(*)::int as n, max(at) as at from katsefet.stock_log where branch_id = m.branch_id and at >= v_a and at < v_z
         and kind in ('count','set','add','use','out','new','undo') and after = 0 and before is distinct from 0 group by 1),
       z as (select s.name, l.n, l.at, coalesce(t.qty = 0, false) as out from l join katsefet.stock_items s on s.id = l.item_id
         left join katsefet.stock t on t.branch_id = m.branch_id and t.item_id = l.item_id order by l.n desc, l.at desc, s.name limit 5),
-      b as (select count(*)::int as n, coalesce(sum(total), 0)::bigint as total from katsefet.orders
-        where branch_id = m.branch_id and created_at >= v_pa and created_at < v_pz and status <> 'cancelled'),
-      c as (select count(*) filter (where status <> 'cancelled')::int as n, count(*) filter (where status = 'cancelled')::int as gone,
-        coalesce(sum(total) filter (where status <> 'cancelled'), 0)::bigint as total from o)
+      b as (select count(*)::int as n, coalesce(sum(total), 0)::bigint as total, (count(*) filter (where counter))::int as cn from (
+        select total, false as counter from katsefet.orders where branch_id = m.branch_id and created_at >= v_pa and created_at < v_pz and status <> 'cancelled'
+        union all select total, true from katsefet.counter_sales where branch_id = m.branch_id and created_at >= v_pa and created_at < v_pz and voided_at is null) x),
+      c as (select count(*) filter (where ok)::int as n, count(*) filter (where not ok and not counter)::int as gone, count(*) filter (where not ok and counter)::int as voided,
+        coalesce(sum(total) filter (where ok), 0)::bigint as total, count(*) filter (where ok and counter)::int as cn, coalesce(sum(total) filter (where ok and counter), 0)::bigint as ct from o)
     select jsonb_build_object('from', v_from, 'to', v_day, 'total', c.total, 'orders', c.n, 'cancelled', c.gone, 'avg', round(c.total::numeric / nullif(c.n, 0)),
+      'split', jsonb_build_object('pickup', jsonb_build_object('total', c.total - c.ct, 'count', c.n - c.cn), 'counter', jsonb_build_object('total', c.ct, 'count', c.cn)), 'voided', c.voided,
       'hours', coalesce((select jsonb_agg(jsonb_build_object('hour', hour, 'count', n, 'total', total) order by (hour + 20) % 24) from h), '[]'),
       'products', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'count', n) order by n desc, name) from p), '[]'),
       'flavors', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'count', n) order by n desc, name) from f), '[]'),
       'ranOut', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'times', n, 'last', katsefet.ms(at), 'out', out) order by n desc, at desc, name) from z), '[]'),
-      'prev', jsonb_build_object('total', b.total, 'orders', b.n, 'avg', round(b.total::numeric / nullif(b.n, 0)))) into v_x from c, b;
+      'prev', jsonb_build_object('total', b.total, 'orders', b.n, 'avg', round(b.total::numeric / nullif(b.n, 0)), 'counter', b.cn)) into v_x from c, b;
     r := r || jsonb_build_object(k, v_x);
   end loop;
   return r || jsonb_build_object('now', katsefet.ms(clock_timestamp()));

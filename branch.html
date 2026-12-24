@@ -573,6 +573,28 @@ html.tk-open{overflow:hidden}
 .sm-sum .v{font-size:2rem;font-weight:700;line-height:1.3}
 .dy-bars b{white-space:nowrap}
 [data-theme=dark] .sm-sum>div{box-shadow:var(--sh)}
+/* sale at the counter */
+#cs{width:min(760px,calc(100% - 32px))}
+#cs-b{padding:14px 20px 20px;display:grid;gap:14px}
+#cs h3{margin-bottom:8px;font-size:1.125rem;font-weight:600}
+.cs-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+#cs .cs-g .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:6px 10px;font-size:1.0625rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+#cs .cs-g.big .btn{min-height:76px;font-size:1.25rem;font-weight:700}
+#cs .cs-g .btn[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-t)}
+#cs .cs-g .btn b{flex:none}
+.cs-end{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
+.cs-q{display:flex;align-items:center;gap:8px}
+#cs .cs-q .btn{min-width:60px;padding:0;font-size:1.625rem}
+.cs-q output{min-width:44px;text-align:center;font-size:1.5rem;font-weight:700}
+#cs .cs-end label{flex:0 1 190px}
+.cs-foot{position:sticky;bottom:0;display:grid;gap:8px;padding:12px 20px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--dlg)}
+#cs .cs-foot .main{min-height:68px;font-size:1.375rem;font-weight:700}
+#cs .cs-foot p{color:var(--txt);font-size:1.0625rem}
+.cs-last{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px;border:2px solid var(--green-t);border-radius:12px;overflow-wrap:anywhere}
+#cs .cs-last .btn{flex:none;min-width:88px}
+#cs [hidden],#cs-msg:empty,.cs-foot:has(#cs-last[hidden]):has(#cs-msg:empty):has(#cs-go[hidden]){display:none}
+@media (max-width:699px){#cs{width:100%;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0}#cs[open]{display:flex;flex-direction:column}#cs-b{flex:1 0 auto;align-content:start;padding:12px 14px}.cs-foot{padding-inline:14px}
+  .cs-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sale{flex:1 1 auto}}
 @media (max-width:699px){.sm-top>.btn{flex:1 1 25%}.sm-top>.main{flex-grow:3;padding:0 10px}[data-big] .dy-bars b{font-size:14px;letter-spacing:0}.dy-bars.many b{font-size:10px!important}
   [data-big] .st-grp{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
   .sm-sum{grid-template-columns:minmax(0,1fr);gap:8px}.sm-sum>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 12px;padding:10px 14px}.sm-sum .v{text-align:end;font-size:1.625rem}.sm-sum .d{grid-column:1/-1}}
@@ -724,7 +746,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(leave,5000))})(); /* the safe
 </script>
 <!-- ==/0== -->
 <!-- without a server in live.js this page is the demo only -->
-<script src="live.js?v=1d6be028" onerror="window.LIVE_LOST=true"></script>
+<script src="live.js?v=15371d4d" onerror="window.LIVE_LOST=true"></script>
 <script>if(window.LIVE_LOST||window.Live&&Live.on)document.documentElement.classList.add('gated')</script>
 <!-- ==1 BOARD== -->
 <div id="app">
@@ -740,6 +762,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(leave,5000))})(); /* the safe
       <circle cx="89" cy="91" r="6.300" fill="#fcb2ce"/><circle cx="111" cy="91" r="6.300" fill="#fcef31"/><circle cx="100" cy="103.500" r="6.300" fill="#a5d387"/>
     </svg></h1><div class="tools"><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="btn thm" role="switch" aria-checked="true"><svg class="moon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div></div>
     <div class="acts">
+      <button type="button" class="btn main" id="sale" aria-haspopup="dialog" hidden>מכירה בקופה</button>
       <button type="button" class="btn" id="load" aria-haspopup="dialog" hidden><small>עומס וזמנים</small><b class="num" id="load-t"></b></button>
       <button type="button" class="btn" id="boss" aria-haspopup="dialog" hidden>אחמ״ש</button>
       <button type="button" class="btn main" id="sample">הזמנת דוגמה עכשיו</button>
@@ -842,6 +865,8 @@ addEventListener('DOMContentLoaded',()=>setTimeout(leave,5000))})(); /* the safe
   </form>
 </dialog>
 <dialog id="sd" class="st-dlg" aria-labelledby="sd-h"><div class="ld-head"><h2 id="sd-h"></h2><button type="button" class="btn" id="sd-x">סגירה</button></div><div id="sd-b"></div></dialog>
+<dialog id="cs" class="st-dlg" aria-labelledby="cs-h"><div class="ld-head"><h2 id="cs-h">מכירה בקופה</h2><button type="button" class="btn" id="cs-x">סגירה</button></div><div id="cs-b"></div>
+  <div class="cs-foot"><div class="cs-last" id="cs-last" hidden><span id="cs-lt"></span><button type="button" class="btn" id="cs-un">ביטול</button></div><p id="cs-msg" role="status"></p><button type="button" class="btn main num" id="cs-go"></button></div></dialog>
 <section id="st-paper" aria-hidden="true"></section>
 <!-- ==/5== -->
 
@@ -1788,26 +1813,31 @@ onShift.push(()=>{if(view==='day'&&dayS&&dayS.day&&[runDay(),dayS.run].includes(
 /* ==/8== */
 
 /* ==9 MANAGER== sales of the day and of the week, against last week. The numbers live on the login (S.sum) and go with it when the screen locks */
-const PER=[['today','היום'],['week','השבוע']],SUMGAP=30000,NOSUM='השרת עוד לא עודכן, ולכן סיכום המנהל עוד לא זמין.';
-const SITE='רק הזמנות מהאתר, בלי הזמנות שבוטלו. מכירות בדלפק לא נמצאות במערכת.',AGAINST={today:'ההשוואה: לעומת שבוע שעבר עד אותה שעה, באותו יום.',week:'ההשוואה: לעומת שבוע שעבר עד אותה שעה, מיום ראשון.'};
+const PER=[['today','היום'],['week','השבוע']],SUMGAP=3000,NOSUM='השרת עוד לא עודכן, ולכן סיכום המנהל עוד לא זמין.';
+const SITE='הזמנות איסוף מהאתר ומכירות שנרשמו בקופה יחד, בלי מה שבוטל.',AGAINST={today:'ההשוואה: לעומת שבוע שעבר עד אותה שעה, באותו יום.',week:'ההשוואה: לעומת שבוע שעבר עד אותה שעה, מיום ראשון.'};
+const deals=n=>n===1?'מכירה אחת':n+' מכירות';
+/* the sum by where it was sold, and what is left out of it */
+const sumSplit=x=>[...(x.split?['איסוף: '+B.ils(x.split.pickup.total)+', '+ords(x.split.pickup.count)+'. קופה: '+B.ils(x.split.counter.total)+', '+deals(x.split.counter.count)+'.']:[]),
+  ...(x.cancelled||x.voided?['מחוץ לסיכום: '+[x.cancelled?ords(x.cancelled)+(x.cancelled===1?' שבוטלה':' שבוטלו'):'',x.voided?deals(x.voided)+' בקופה '+(x.voided===1?'שבוטלה':'שבוטלו'):''].filter(Boolean).join(', ')+'.']:[]),
+  ...(x.split&&x.split.counter.count&&x.prev.orders&&!x.prev.counter?['בתקופה שאליה משווים לא נרשמו מכירות קופה, לכן העלייה נראית גדולה יותר.']:[])];
 let sumT=0;
 const loadSum=async()=>{const s=S;if(!s||view!=='sum')return;clearTimeout(sumT);const m=s.sum,no=++m.no;m.last=performance.now();m.busy=true;paintSum();
   let d=null,bad=null;try{d=await Live.shiftSum(s.m)}catch(e){bad=e.code||'server'}
   if(S!==s||no!==m.no)return;m.busy=false;if(bad==='auth')return lock(ENDED);
   m.bad=bad;if(d){m.data=d;m.at=B.now()}if(view==='sum')paintSum()};
-/* the board changed: at most one request in 30 seconds, and the last change is never lost */
-const sumSoon=()=>{const s=S;if(!s||view!=='sum'||!s.sum)return;clearTimeout(sumT);sumT=setTimeout(()=>{if(S===s&&view==='sum')loadSum()},Math.max(1200,SUMGAP-(performance.now()-s.sum.last)))};
+/* the board changed: at most one request in 3 seconds, and the last change is never lost */
+const sumSoon=()=>{const s=S;if(!s||view!=='sum'||!s.sum)return;clearTimeout(sumT);sumT=setTimeout(()=>{if(S===s&&view==='sum')loadSum()},Math.max(300,SUMGAP-(performance.now()-s.sum.last)))};
 /* [arrow, words] */
 const moved=(now,was)=>{if(!was)return['','אין נתונים משבוע שעבר'];const p=Math.round((now-was)/was*100);return p?p>0?['▲','עלייה של '+p+'%']:['▼','ירידה של '+-p+'%']:['','ללא שינוי']};
-const sumTiles=x=>[['מכירות',B.ils(x.total),moved(x.total,x.prev.total)],['הזמנות',String(x.orders),moved(x.orders,x.prev.orders)],['ממוצע להזמנה',x.avg==null?'אין':B.ils(x.avg),x.avg==null?['','אין עדיין הזמנות']:moved(x.avg,x.prev.avg)]];
+const sumTiles=x=>[['סה״כ מכירות',B.ils(x.total),moved(x.total,x.prev.total)],['מספר מכירות',String(x.orders),moved(x.orders,x.prev.orders)],['ממוצע למכירה',x.avg==null?'אין':B.ils(x.avg),x.avg==null?['','אין עדיין מכירות']:moved(x.avg,x.prev.avg)]];
 const sumParts=x=>{const top=Math.max(0,...x.hours.map(h=>h.count)),best=x.hours.filter(h=>h.count===top),flat=best.length>3;return[
-  {t:'שעות שיא',none:'אין עדיין הזמנות.',bars:x.hours,top:flat?0:top,rows:flat?[['אין שעה עמוסה במיוחד','עד '+ords(top)+' בשעה']]:best.map(h=>[hh(h.hour)+' עד '+hh(h.hour+1),ords(h.count)])},
+  {t:'שעות שיא',none:'אין עדיין מכירות.',bars:x.hours,top:flat?0:top,rows:flat?[['אין שעה עמוסה במיוחד','עד '+deals(top)+' בשעה']]:best.map(h=>[hh(h.hour)+' עד '+hh(h.hour+1),deals(h.count)])},
   {t:'מה נגמר הכי הרבה',none:'שום פריט לא נגמר.',rows:x.ranOut.map(i=>[i.name,(i.times===1?'פעם אחת':i.times===2?'פעמיים':i.times+' פעמים')+(i.out?', חסר עכשיו':'')])},
-  {t:'הכי נמכרים',none:'אין עדיין הזמנות.',rows:x.products.map(p=>[p.name,p.count===1?'יחידה אחת':p.count+' יחידות'])},
+  {t:'הכי נמכרים',none:'אין עדיין מכירות.',rows:x.products.map(p=>[p.name,p.count===1?'יחידה אחת':p.count+' יחידות'])},
   {t:'הטעמים המבוקשים',none:'לא נבחרו טעמים.',rows:x.flavors.map(p=>[p.name,p.count===1?'נבחר פעם אחת':'נבחר '+p.count+' פעמים'])}]};
 const sumDates=x=>x.from===x.to?long(x.to):long(x.from)+' עד '+long(x.to);
 const sumText=(k,m)=>{const x=m.data[k];return['*סיכום מנהל, '+$('who').textContent+'*',(k==='week'?'השבוע: ':'היום: ')+sumDates(x),'נכון ל־'+B.time(m.at),'',
-  ...sumTiles(x).map(([t,v,d])=>'*'+t+':* '+v+(x.orders||x.prev.orders?', '+d[1]:'')),AGAINST[k],...(x.cancelled?[x.cancelled===1?'הזמנה אחת בוטלה':x.cancelled+' הזמנות בוטלו']:[]),
+  ...sumTiles(x).map(([t,v,d])=>'*'+t+':* '+v+(x.orders||x.prev.orders?', '+d[1]:'')),...sumSplit(x),AGAINST[k],
   ...sumParts(x).flatMap(p=>['','*'+p.t+'*',...(p.rows.length?p.rows.map(([a,b])=>a+': '+b):[p.none])]),'',SITE].join('\n')};
 const paintSum=()=>{const s=S;if(!s||!refs.sum)return;const m=s.sum,x=m.data&&m.data[m.per],r=refs;
   PER.forEach(([k])=>r[k].setAttribute('aria-pressed',String(k===m.per)));dis(r.again,m.busy);set(r.again,m.busy?'טוען':'רענון');r.copy.hidden=!x;
@@ -1816,10 +1846,10 @@ const paintSum=()=>{const s=S;if(!s||!refs.sum)return;const m=s.sum,x=m.data&&m.
   const v=x?m.per+JSON.stringify(x):'';if(r.sum.dataset.v===v)return void(x&&set(r.at,'נכון ל־'+B.time(m.at)));r.sum.dataset.v=v;
   if(!x)return r.sum.replaceChildren();
   const boxes=sumParts(x).map(p=>{const b=box(p.t,p.rows,p.none);if(p.bars&&p.bars.length){const g=dayBars(p);g.removeAttribute('role');g.removeAttribute('aria-label');g.setAttribute('aria-hidden','true');g.classList.toggle('many',p.bars.some(h=>h.count>99));
-    b.append(g,el('ul',{class:'sr','aria-label':'הזמנות לפי שעה'},p.bars.map(h=>el('li',null,hh(h.hour)+', '+ords(h.count)))))}return b});
+    b.append(g,el('ul',{class:'sr','aria-label':'מכירות לפי שעה'},p.bars.map(h=>el('li',null,hh(h.hour)+', '+deals(h.count)))))}return b});
   r.sum.replaceChildren(el('div',{class:'sm-info'},el('p',null,el('b',{class:'num'},sumDates(x)),', ',r.at=el('span',{class:'num'},'נכון ל־'+B.time(m.at)))),
     el('dl',{class:'sm-sum'},sumTiles(x).map(([t,n,[a,d]])=>el('div',null,el('dt',null,t),el('dd',{class:'v num'},n),el('dd',{class:'d num'},a?el('span',{'aria-hidden':'true'},a+' '):null,d)))),
-    el('div',{class:'sm-info'},el('p',null,AGAINST[m.per]),el('p',null,SITE),x.cancelled?el('p',null,(x.cancelled===1?'הזמנה אחת בוטלה':x.cancelled+' הזמנות בוטלו')+', מחוץ לסיכום.'):''),
+    el('div',{class:'sm-info num'},[...sumSplit(x),AGAINST[m.per],SITE].map(t=>el('p',null,t))),
     el('div',{class:'st-two'},boxes.slice(0,2)),el('div',{class:'st-two'},boxes.slice(2)))};
 VIEW.sum={open(b){const s=S,m=s.sum=s.sum||{data:null,at:0,per:'today',no:0,last:-1e9,busy:false,bad:null};
     const pick=k=>()=>{m.per=k;paintSum()};
@@ -2183,6 +2213,87 @@ B.on('mode',()=>{if($('sl').open)$('sl').close();draft.clear();hand=null;lost=[]
 B.on('change',()=>{boss();if(S&&!$('stock').hidden)orders()});
 }
 /* ==/5== */
+
+/* ==10 SALE== a sale at the counter, by anyone with the code of the branch. It goes to the manager's summary and not to the board.
+   Names and prices are those of the pickup list in index.html (G.FLAVORS, G.PRODUCTS, EXTRAS): a change there is made here too. In agorot */
+{
+const $=id=>document.getElementById(id),el=B.el,set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+const FL=Object.entries({800:'מסטיק',850:'תות־בננה|מרשמלו|וניל איטלקי|סורבה תות',900:'מנטה צ׳יפ|וניל שוקולד צ׳יפ|סורבה פירות יער|סורבה מנגו',950:'ריבת חלב|רום צימוקים|דובדבנים בשמנת|סורבה פסיפלורה|שוקולד מריר',
+  1000:'שוקולד בייגלה|קרמל פרעצל|שוקולד בלגי|קרם עוגיות אוריאו|אספרסו שוקולד פאדג׳|קרם עוגיות פרווה',1050:'קרם עוגיות לוטוס|עוגת גבינה ניו יורקית|טריפל שוקולד',1100:'קינדר בואנו|חמאת בוטנים ובראוניז|פקאן סיני|רפאלו|טופי קרמל ואגוזי לוז',1150:'פיסטוק|פררו רושה|פררו רושה פרווה'})
+  .flatMap(([p,l])=>l.split('|').map(n=>[n,+p])).sort((a,b)=>a[0].localeCompare(b[0],'he'));
+const plain=l=>l.split('|').map(n=>[n,0]),SIZES=['קטן','בינוני','גדול'];
+/* t: the button. n: the name that is saved, else t. a, s: one choice each, [name, price or a price for each s]. f: flavours, least and most (by s), of = the list, each = the price of one, else its own, by s.
+   w: [title of a, of s, of the flavours] */
+const SELL=[
+ {t:'גביע או כוס',n:'גלידה בגביע או בכוס',a:[['גביע ופל',[400,500,600]],['גביע מצופה שוקולד',[600,750,900]],['כוס',[200,250,300]],['גביע הגשה ירוק',[300,350,400]]],s:[['כדור אחד',0],['שני כדורים',0],['שלושה כדורים',0]],f:{min:[1,2,3],max:[1,2,3],of:FL}},
+ {t:'מארז גלידה',n:'גלידות',s:[['מארז 0.6 ק״ג',6000],['מארז 1.2 ק״ג',11000]],f:{min:1,max:[5,7],of:FL,once:true,each:(p,j,k)=>j<[3,5][k]?0:1000}},
+ {t:'גלידה אמריקאית',a:[['גביע ופל',[400,500,600]],['כוס',[200,250,300]]],s:SIZES.map((n,k)=>[n,[1000,1400,1800][k]]),f:{min:1,max:1,of:plain('וניל|שוקולד|מעורבב')}},
+ {t:'פרוזן יוגורט',s:[['0.6 ק״ג',6000],['1.2 ק״ג',11000]],f:{min:1,max:1,of:plain('טבעי|מנגו|פירות יער|עוגיות')}},
+ {t:'יוגורט טבעי',s:[['0.5 ק״ג',6000],['1 ק״ג',9500]]},
+ {t:'קרפ צרפתי',p:3600,f:{min:0,max:1,of:FL,each:()=>1000}},
+ {t:'וופל בלגי',p:3600,f:{min:0,max:2,of:FL,each:()=>1000}},
+ {t:'מילקשייק על חלב',p:3400,f:{min:1,max:1,of:FL,each:()=>0}},
+ {t:'שייק פירות',p:3200,f:{min:1,max:3,of:plain('תות|מנגו|בננה|אוכמניות|ענבים|קיווי'),once:true,fruit:true}},
+ {t:'אייס קפה',s:SIZES.map((n,k)=>[n,[1400,1800,2200][k]])},
+ {t:'עוגת גלידה',s:SIZES.map((n,k)=>[n,[4000,6000,8000][k]]),f:{min:2,max:2,of:FL,each:(p,j,k)=>p*[4,6,9][k],as:(n,j)=>(j?'שכבה עליונה: ':'שכבה תחתונה: ')+n}},
+ {t:'שתייה ותוספות',x:true,s:[['שתייה קלה',1200],['מים',800],['סודה',800],['מזרק שוקולד',600],['כוס קצפת קטן',500],['כוס קצפת גדול',800],['גביע',100],['בובת הפתעה לילדים',500],['כרטיס ברכה',500]]}];
+const by=(v,k)=>Array.isArray(v)?v[k||0]:v;
+/* d = {p, a, s, f:[names]} -> what is missing in words, or null */
+const lacks=d=>{const p=d.p;return p.a&&d.a==null?'סוג':p.s&&d.s==null?p.x?'מוצר':'גודל':p.f&&d.f.length<by(p.f.min,d.s)?p.f.fruit?'פרי':d.f.length?'עוד טעם':'טעם':null};
+const cost=d=>{const p=d.p,k=d.s||0;return(p.p||0)+(p.a?by(p.a[d.a][1],k):0)+(p.s?p.s[k][1]:0)+d.f.reduce((s,n,j)=>{const q=p.f.of.find(x=>x[0]===n)[1];return s+(p.f.each?p.f.each(q,j,k):q)},0)};
+const thing=d=>{const p=d.p,size=p.x?'':[p.a&&p.a[d.a][0],p.s&&p.s[d.s][0]].filter(Boolean).join(', ');
+  return{name:p.x?p.s[d.s][0]:p.n||p.t,qty:d.q,price:d.own==null?cost(d):d.own,...(size?{size}:{}),flavors:d.f.map(p.f&&p.f.as||(n=>n)),toppings:[],extras:[]}};
+let d=null,sent=null,busy=false,last=null,lastT=0,ref={};
+const btn=(t,fn,cls)=>{const b=el('button',{type:'button',class:'btn'+(cls?' '+cls:'')},t);b.addEventListener('click',fn);return b};
+const say=(t='')=>set($('cs-msg'),t);
+/* the price field: null = not a price */
+const typed=()=>{const m=/^(\d{1,4})(?:[.,](\d{1,2}))?$/.exec(ref.price.value.trim());const v=m?+m[1]*100+ +((m[2]||'')+'00').slice(0,2):0;return v>0&&v<=200000?v:null};
+const paint=()=>{const go=$('cs-go');$('cs-last').hidden=!last;if(last)set($('cs-lt'),'נשמר: '+last.text);
+  go.hidden=!d;if(!d)return;const x=lacks(d);
+  ref.a.forEach((b,i)=>b.setAttribute('aria-pressed',String(d.a===i)));ref.s.forEach((b,i)=>b.setAttribute('aria-pressed',String(d.s===i)));
+  ref.f.forEach(([b,n,name])=>{const c=d.f.filter(y=>y===name).length;b.setAttribute('aria-pressed',String(c>0));set(n,c>1?'×'+c:'')});
+  if(ref.ft){const mx=by(d.p.f.max,d.s);set(ref.ft,(d.p.f.fruit?'פירות':'טעמים')+', '+(d.p.f.min===0?'לא חובה, עד '+mx+'. ':'')+'נבחרו '+d.f.length+' מתוך '+mx);ref.clear.hidden=!d.f.length}
+  if(d.own==null&&document.activeElement!==ref.price)ref.price.value=x?'':(cost(d)/100).toFixed(2).replace(/\.00$/,'');
+  set(ref.q,String(d.q));const bad=!x&&d.own===0,lock=!!sent||busy;
+  $('cs-b').inert=lock;go.setAttribute('aria-disabled',String(!!x||bad||busy));
+  set(go,busy?'שומר':sent?'לנסות שוב':x?'צריך לבחור '+x:bad?'צריך לכתוב מחיר':'שמירה, '+B.ils(thing(d).price*d.q))};
+/* another choice brings the price of the list back */
+const pick=fn=>()=>{fn();d.own=null;say();if(document.activeElement===ref.price)ref.price.blur();paint()};
+const flavour=name=>pick(()=>{const f=d.p.f,mx=by(f.max,d.s),i=d.f.lastIndexOf(name);
+  if(i>=0&&(f.once||d.f.length>=mx))d.f.splice(i,1);else if(d.f.length<mx)d.f.push(name);else if(mx===1)d.f=[name];else{const t='כבר נבחרו '+mx+'. לחיצה על טעם שנבחר מורידה אותו.';setTimeout(()=>say(t))}});
+const group=(t,list,cls)=>el('div',{role:'group','aria-label':t},el('h3',null,t),el('div',{class:'cs-g'+(cls?' '+cls:'')},list));
+const tiles=()=>{d=null;ref={};$('cs-b').inert=false;$('cs-b').replaceChildren(group('מה נמכר?',SELL.map(p=>btn(p.t,()=>{say();open(p)})),'big'));paint()};
+const open=p=>{d={p,a:null,s:null,f:[],q:1,own:null};ref={a:[],s:[],f:[]};const o=[];
+  o.push(el('div',null,ref.back=btn('חזרה למוצרים',()=>{say();tiles();$('cs-b').querySelector('.btn').focus({preventScroll:true})})));
+  if(p.a)o.push(group('סוג',ref.a=p.a.map(([n],i)=>btn(n,pick(()=>{d.a=i})))));
+  if(p.s)o.push(group(p.x?'מוצר':'גודל',ref.s=p.s.map(([n],i)=>btn(n,pick(()=>{d.s=i;if(p.f)d.f=d.f.slice(0,by(p.f.max,i))})))));
+  if(p.f){ref.f=p.f.of.map(([n])=>{const c=el('b',{class:'num'});const b=btn(n,flavour(n));b.append(c);return[b,c,n]});const g=group(p.f.fruit?'פירות':'טעמים',ref.f.map(x=>x[0]));ref.ft=g.firstChild;ref.clear=btn('ניקוי הבחירה',pick(()=>{d.f=[]}));g.append(el('div',{style:'margin-top:8px'},ref.clear));o.push(g)}
+  ref.price=el('input',{class:'st-in num',inputmode:'decimal',maxlength:'7',autocomplete:'off',dir:'ltr'});
+  ref.price.addEventListener('input',()=>{const v=typed();d.own=ref.price.value.trim()===''?0:v||0;say();paint()});
+  const q=n=>()=>{d.q=Math.min(50,Math.max(1,d.q+n));paint()},less=btn('−',q(-1)),more=btn('+',q(1));less.setAttribute('aria-label','פחות');more.setAttribute('aria-label','עוד');
+  o.push(el('div',{class:'cs-end'},el('div',{role:'group','aria-label':'כמות'},el('h3',null,'כמות'),el('div',{class:'cs-q'},less,ref.q=el('output',{class:'num'}),more)),el('label',null,'מחיר ליחידה, ₪',ref.price)));
+  $('cs-b').replaceChildren(...o);$('cs').scrollTop=0;$('cs-b').scrollTop=0;h.focus({preventScroll:true});paint()};
+const h=$('cs-h');h.tabIndex=-1;h.style.outline='none';
+const WHY={limit:'נרשמו יותר מדי מכירות ברצף. אפשר לנסות שוב בעוד כמה דקות.',missing:'השרת עוד לא עודכן, ולכן אי אפשר לרשום מכירות.',invalid:'המכירה לא נשמרה. כדאי לבדוק את המחיר והכמות.'};
+/* sent stays until the server answers, so a sale whose answer was lost is sent again with the same id and is saved once */
+const save=async()=>{const s=B.session();if(!s||!d||busy||(!sent&&$('cs-go').getAttribute('aria-disabled')==='true'))return;
+  if(!sent){const i=thing(d);sent={p:{requestId:Live.id(),items:[i]},text:(i.qty>1?i.qty+' × ':'')+i.name+(i.size?', '+i.size:'')+', '}}
+  busy=true;say();paint();let r=null,bad=null;try{r=await Live.sale(s,sent.p)}catch(e){bad=e.code||'server'}
+  if(B.session()!==s)return;busy=false;
+  if(bad==='auth')return B.over();
+  if(bad){if(WHY[bad])sent=null;say(WHY[bad]||(bad==='offline'?'אין חיבור, והשמירה לא אושרה.':'יש תקלה בשרת, והשמירה לא אושרה.')+' לחיצה נוספת לא תרשום פעמיים.');return paint()}
+  const text=sent.text+B.ils(r.total);sent=null;clearTimeout(lastT);last={key:r.key,text};lastT=setTimeout(()=>{last=null;paint()},590000);
+  say();tiles();B.quiet();$('cs').scrollTop=0;if($('cs').open)h.focus({preventScroll:true})};
+const undo=async()=>{const s=B.session(),l=last;if(!s||!l||l.busy)return;l.busy=true;say('מבטל');let bad=null;try{await Live.voidSale(s,l.key)}catch(e){bad=e.code||'server'}
+  if(B.session()!==s)return;l.busy=false;if(bad==='auth')return B.over();
+  if(bad&&bad!=='late'&&bad!=='notfound')return say(bad==='offline'?'אין חיבור, והמכירה עוד לא בוטלה.':'המכירה עוד לא בוטלה. כדאי לנסות שוב.');
+  if(last===l){last=null;clearTimeout(lastT)}say(bad?'עברו יותר מ־10 דקות, ואי אפשר לבטל.':'המכירה בוטלה: '+l.text);paint();h.focus({preventScroll:true})};
+$('cs-go').addEventListener('click',save);$('cs-un').addEventListener('click',undo);
+$('sale').addEventListener('click',()=>{if(!B.session())return;if(!sent&&!busy){say();tiles()}$('cs').showModal();h.focus({preventScroll:true});B.quiet()});
+$('cs-x').addEventListener('click',()=>$('cs').close());$('cs').addEventListener('close',()=>{B.quiet();if(!$('sale').hidden)$('sale').focus({preventScroll:true})});
+B.on('mode',()=>{$('sale').hidden=B.mode!=='live';d=sent=last=null;busy=false;clearTimeout(lastT);say();if($('cs').open)$('cs').close();tiles()});
+}
+/* ==/10== */
 
 B.start(); /* after all blocks: B.begin chooses demo, live or the code screen */
 })();

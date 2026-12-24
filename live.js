@@ -281,7 +281,10 @@ window.Live={
   readHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'read',id:String(o.id)}}),
   /* the summary of a working day, 04:00 to 04:00. null = the running one */
   shiftDay:(m,day)=>call('kz_shift_day',{p_token:tok(m),p_day:day||null}),
-  /* {today, week}: sales from the site, each with prev, the same stretch a week earlier. A server without it is the error 'missing' */
+  /* a sale at the counter by the staff: p = {requestId, items} -> {key, total, at}. voidSale takes it back, up to 10 minutes later */
+  sale:(s,p)=>call('kz_sale',{p_token:tok(s),p}),
+  voidSale:(s,key)=>call('kz_sale_void',{p_token:tok(s),p_key:String(key)}),
+  /* {today, week}: sales from the site and at the counter, each with prev, the same stretch a week earlier. A server without it is the error 'missing' */
   shiftSum:m=>call('kz_shift_sum',{p_token:tok(m)})
 };
 })();
