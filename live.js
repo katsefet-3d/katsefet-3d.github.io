@@ -280,6 +280,8 @@ window.Live={
   writeHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'write',note:String(o.note||''),shift:o.shift||null}}),
   readHand:(m,o)=>call('kz_shift_hand',{p_token:tok(m),p:{requestId:o.requestId||id(),action:'read',id:String(o.id)}}),
   /* the summary of a working day, 04:00 to 04:00. null = the running one */
-  shiftDay:(m,day)=>call('kz_shift_day',{p_token:tok(m),p_day:day||null})
+  shiftDay:(m,day)=>call('kz_shift_day',{p_token:tok(m),p_day:day||null}),
+  /* {today, week}: sales from the site, each with prev, the same stretch a week earlier. A server without it is the error 'missing' */
+  shiftSum:m=>call('kz_shift_sum',{p_token:tok(m)})
 };
 })();

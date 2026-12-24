@@ -1631,6 +1631,49 @@ grant execute on function public.kz_branch(text), public.kz_send(jsonb), public.
   public.kz_shift(text, text), public.kz_shift_task(text, jsonb),
   public.kz_shift_check(text, jsonb), public.kz_shift_open(text, jsonb), public.kz_shift_hand(text, jsonb), public.kz_shift_day(text, text) to anon;
 
+/* ==9 MANAGER== */
+-- Sales of the running working day and of the week from Sunday, for the manager's tab. The branch is that of the login. The days, the top lists and
+-- what ran out are counted as in kz_shift_day. prev = the same stretch a week earlier, up to the same weekday and hour by the clock on the wall.
+-- Money is in agorot. avg null = no orders. Cancelled orders are only in their own number. out = the item is out at this moment.
+create or replace function public.kz_shift_sum(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare m katsefet.manager_sessions := katsefet.manager(p_token); v_now timestamptz := now(); v_day date := katsefet.shift_day(v_now);
+  v_from date; v_a timestamptz; v_z timestamptz; v_pa timestamptz; v_pz timestamptz; k text; v_x jsonb; r jsonb := '{}';
+begin
+  if m.branch_id is null then return katsefet.err('auth'); end if;
+  v_z := katsefet.shift_start(v_day + 1);
+  v_pz := ((v_now at time zone 'Asia/Jerusalem') - interval '7 days') at time zone 'Asia/Jerusalem';
+  foreach k in array array['today','week'] loop
+    v_from := case when k = 'week' then v_day - extract(dow from v_day)::int else v_day end;
+    v_a := katsefet.shift_start(v_from);
+    v_pa := katsefet.shift_start(v_from - 7);
+    with o as materialized (select * from katsefet.orders where branch_id = m.branch_id and created_at >= v_a and created_at < v_z),
+      i as materialized (select e, (e->>'qty')::int as qty from o, jsonb_array_elements(o.items) e where status <> 'cancelled'),
+      p as (select e->>'name' as name, sum(qty)::int as n from i group by 1 order by n desc, name limit 5),
+      f as (select regexp_replace(x, '^שכבה (תחתונה|עליונה): ', '') as name, sum(qty)::int as n from i, jsonb_array_elements_text(e->'flavors') x group by 1 order by n desc, name limit 5),
+      h as (select extract(hour from created_at at time zone 'Asia/Jerusalem')::int as hour, count(*)::int as n, sum(total)::bigint as total from o where status <> 'cancelled' group by 1),
+      l as (select item_id, count(*)::int as n, max(at) as at from katsefet.stock_log where branch_id = m.branch_id and at >= v_a and at < v_z
+        and kind in ('count','set','add','use','out','new','undo') and after = 0 and before is distinct from 0 group by 1),
+      z as (select s.name, l.n, l.at, coalesce(t.qty = 0, false) as out from l join katsefet.stock_items s on s.id = l.item_id
+        left join katsefet.stock t on t.branch_id = m.branch_id and t.item_id = l.item_id order by l.n desc, l.at desc, s.name limit 5),
+      b as (select count(*)::int as n, coalesce(sum(total), 0)::bigint as total from katsefet.orders
+        where branch_id = m.branch_id and created_at >= v_pa and created_at < v_pz and status <> 'cancelled'),
+      c as (select count(*) filter (where status <> 'cancelled')::int as n, count(*) filter (where status = 'cancelled')::int as gone,
+        coalesce(sum(total) filter (where status <> 'cancelled'), 0)::bigint as total from o)
+    select jsonb_build_object('from', v_from, 'to', v_day, 'total', c.total, 'orders', c.n, 'cancelled', c.gone, 'avg', round(c.total::numeric / nullif(c.n, 0)),
+      'hours', coalesce((select jsonb_agg(jsonb_build_object('hour', hour, 'count', n, 'total', total) order by (hour + 20) % 24) from h), '[]'),
+      'products', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'count', n) order by n desc, name) from p), '[]'),
+      'flavors', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'count', n) order by n desc, name) from f), '[]'),
+      'ranOut', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'times', n, 'last', katsefet.ms(at), 'out', out) order by n desc, at desc, name) from z), '[]'),
+      'prev', jsonb_build_object('total', b.total, 'orders', b.n, 'avg', round(b.total::numeric / nullif(b.n, 0)))) into v_x from c, b;
+    r := r || jsonb_build_object(k, v_x);
+  end loop;
+  return r || jsonb_build_object('now', katsefet.ms(clock_timestamp()));
+end $$;
+revoke all on function public.kz_shift_sum(text) from public, anon, authenticated, service_role;
+grant execute on function public.kz_shift_sum(text) to anon;
+/* ==/9== */
+
 /* ==ACCOUNTS== customers who log in with Supabase Auth. An option only: kz_send stays anonymous and knows nothing of it.
    Every function takes the customer from auth.uid() and from nowhere else, and only a logged-in customer may call it.
    No name, phone, note or free text is kept here. Deleting a user in the dashboard deletes both. */

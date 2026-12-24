@@ -556,6 +556,27 @@ html.tk-open{overflow:hidden}
 .dy-old{color:var(--dim);font-size:1rem;margin-bottom:8px}
 @media (max-width:699px){.dy-head .btn{width:100%}.dy-bars{gap:2px}.dy-bars b{font-size:.8125rem}}
 /* ==/8== */
+/* ==9 MANAGER== */
+.sm-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.sm-per{flex:1 1 300px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sm-per .btn{min-height:64px;font-size:1.25rem;font-weight:700}
+.sm-per .btn[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-t)}
+.sm-top>.btn{min-height:64px;font-size:1.125rem}
+.sm-top>.main{padding:0 24px;font-size:1.25rem;font-weight:700}
+.sm-info{margin-bottom:12px;color:var(--dim)}
+.sm-info p+p{margin-top:2px}
+#st-body .sm-warn{margin-bottom:12px;padding:10px 14px;border:2px solid var(--yellow-t);border-radius:12px;color:var(--txt)}
+.sm-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.sm-sum>div{padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow-wrap:anywhere}
+.sm-sum dt{font-size:1.125rem;font-weight:600;color:var(--dim)}
+.sm-sum dd{margin:0}
+.sm-sum .v{font-size:2rem;font-weight:700;line-height:1.3}
+.dy-bars b{white-space:nowrap}
+[data-theme=dark] .sm-sum>div{box-shadow:var(--sh)}
+@media (max-width:699px){.sm-top>.btn{flex:1 1 25%}.sm-top>.main{flex-grow:3;padding:0 10px}[data-big] .dy-bars b{font-size:14px;letter-spacing:0}.dy-bars.many b{font-size:10px!important}
+  [data-big] .st-grp{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sm-sum{grid-template-columns:minmax(0,1fr);gap:8px}.sm-sum>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 12px;padding:10px 14px}.sm-sum .v{text-align:end;font-size:1.625rem}.sm-sum .d{grid-column:1/-1}}
+/* ==/9== */
 /* ==DARK== only the dark theme, only the screen: calm layers, thin lines, one amber button. The status stays with the column, the tag and the banner */
 @media screen{
 [data-theme=dark] :is(body,#stock){background-image:var(--page)}
@@ -703,7 +724,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(leave,5000))})(); /* the safe
 </script>
 <!-- ==/0== -->
 <!-- without a server in live.js this page is the demo only -->
-<script src="live.js?v=afbddde3" onerror="window.LIVE_LOST=true"></script>
+<script src="live.js?v=1d6be028" onerror="window.LIVE_LOST=true"></script>
 <script>if(window.LIVE_LOST||window.Live&&Live.on)document.documentElement.classList.add('gated')</script>
 <!-- ==1 BOARD== -->
 <div id="app">
@@ -1766,6 +1787,48 @@ const dayTop=(place,sum,quietly)=>{const x=sum.data;
 onShift.push(()=>{if(view==='day'&&dayS&&dayS.day&&[runDay(),dayS.run].includes(dayS.day))daySoon()});
 /* ==/8== */
 
+/* ==9 MANAGER== sales of the day and of the week, against last week. The numbers live on the login (S.sum) and go with it when the screen locks */
+const PER=[['today','היום'],['week','השבוע']],SUMGAP=30000,NOSUM='השרת עוד לא עודכן, ולכן סיכום המנהל עוד לא זמין.';
+const SITE='רק הזמנות מהאתר, בלי הזמנות שבוטלו. מכירות בדלפק לא נמצאות במערכת.',AGAINST={today:'ההשוואה: לעומת שבוע שעבר עד אותה שעה, באותו יום.',week:'ההשוואה: לעומת שבוע שעבר עד אותה שעה, מיום ראשון.'};
+let sumT=0;
+const loadSum=async()=>{const s=S;if(!s||view!=='sum')return;clearTimeout(sumT);const m=s.sum,no=++m.no;m.last=performance.now();m.busy=true;paintSum();
+  let d=null,bad=null;try{d=await Live.shiftSum(s.m)}catch(e){bad=e.code||'server'}
+  if(S!==s||no!==m.no)return;m.busy=false;if(bad==='auth')return lock(ENDED);
+  m.bad=bad;if(d){m.data=d;m.at=B.now()}if(view==='sum')paintSum()};
+/* the board changed: at most one request in 30 seconds, and the last change is never lost */
+const sumSoon=()=>{const s=S;if(!s||view!=='sum'||!s.sum)return;clearTimeout(sumT);sumT=setTimeout(()=>{if(S===s&&view==='sum')loadSum()},Math.max(1200,SUMGAP-(performance.now()-s.sum.last)))};
+/* [arrow, words] */
+const moved=(now,was)=>{if(!was)return['','אין נתונים משבוע שעבר'];const p=Math.round((now-was)/was*100);return p?p>0?['▲','עלייה של '+p+'%']:['▼','ירידה של '+-p+'%']:['','ללא שינוי']};
+const sumTiles=x=>[['מכירות',B.ils(x.total),moved(x.total,x.prev.total)],['הזמנות',String(x.orders),moved(x.orders,x.prev.orders)],['ממוצע להזמנה',x.avg==null?'אין':B.ils(x.avg),x.avg==null?['','אין עדיין הזמנות']:moved(x.avg,x.prev.avg)]];
+const sumParts=x=>{const top=Math.max(0,...x.hours.map(h=>h.count)),best=x.hours.filter(h=>h.count===top),flat=best.length>3;return[
+  {t:'שעות שיא',none:'אין עדיין הזמנות.',bars:x.hours,top:flat?0:top,rows:flat?[['אין שעה עמוסה במיוחד','עד '+ords(top)+' בשעה']]:best.map(h=>[hh(h.hour)+' עד '+hh(h.hour+1),ords(h.count)])},
+  {t:'מה נגמר הכי הרבה',none:'שום פריט לא נגמר.',rows:x.ranOut.map(i=>[i.name,(i.times===1?'פעם אחת':i.times===2?'פעמיים':i.times+' פעמים')+(i.out?', חסר עכשיו':'')])},
+  {t:'הכי נמכרים',none:'אין עדיין הזמנות.',rows:x.products.map(p=>[p.name,p.count===1?'יחידה אחת':p.count+' יחידות'])},
+  {t:'הטעמים המבוקשים',none:'לא נבחרו טעמים.',rows:x.flavors.map(p=>[p.name,p.count===1?'נבחר פעם אחת':'נבחר '+p.count+' פעמים'])}]};
+const sumDates=x=>x.from===x.to?long(x.to):long(x.from)+' עד '+long(x.to);
+const sumText=(k,m)=>{const x=m.data[k];return['*סיכום מנהל, '+$('who').textContent+'*',(k==='week'?'השבוע: ':'היום: ')+sumDates(x),'נכון ל־'+B.time(m.at),'',
+  ...sumTiles(x).map(([t,v,d])=>'*'+t+':* '+v+(x.orders||x.prev.orders?', '+d[1]:'')),AGAINST[k],...(x.cancelled?[x.cancelled===1?'הזמנה אחת בוטלה':x.cancelled+' הזמנות בוטלו']:[]),
+  ...sumParts(x).flatMap(p=>['','*'+p.t+'*',...(p.rows.length?p.rows.map(([a,b])=>a+': '+b):[p.none])]),'',SITE].join('\n')};
+const paintSum=()=>{const s=S;if(!s||!refs.sum)return;const m=s.sum,x=m.data&&m.data[m.per],r=refs;
+  PER.forEach(([k])=>r[k].setAttribute('aria-pressed',String(k===m.per)));dis(r.again,m.busy);set(r.again,m.busy?'טוען':'רענון');r.copy.hidden=!x;
+  const w=m.busy?m.data?null:'טוען':!m.bad?'':m.bad==='missing'?NOSUM:(m.bad==='offline'?'אין חיבור, והסיכום לא התעדכן.':'הסיכום לא התעדכן.')+(m.data?' המספרים נכונים ל־'+B.time(m.at)+'.':' אפשר לנסות שוב בכפתור הרענון.');
+  if(w!==null){set(r.warn,w);r.warn.hidden=!w}
+  const v=x?m.per+JSON.stringify(x):'';if(r.sum.dataset.v===v)return void(x&&set(r.at,'נכון ל־'+B.time(m.at)));r.sum.dataset.v=v;
+  if(!x)return r.sum.replaceChildren();
+  const boxes=sumParts(x).map(p=>{const b=box(p.t,p.rows,p.none);if(p.bars&&p.bars.length){const g=dayBars(p);g.removeAttribute('role');g.removeAttribute('aria-label');g.setAttribute('aria-hidden','true');g.classList.toggle('many',p.bars.some(h=>h.count>99));
+    b.append(g,el('ul',{class:'sr','aria-label':'הזמנות לפי שעה'},p.bars.map(h=>el('li',null,hh(h.hour)+', '+ords(h.count)))))}return b});
+  r.sum.replaceChildren(el('div',{class:'sm-info'},el('p',null,el('b',{class:'num'},sumDates(x)),', ',r.at=el('span',{class:'num'},'נכון ל־'+B.time(m.at)))),
+    el('dl',{class:'sm-sum'},sumTiles(x).map(([t,n,[a,d]])=>el('div',null,el('dt',null,t),el('dd',{class:'v num'},n),el('dd',{class:'d num'},a?el('span',{'aria-hidden':'true'},a+' '):null,d)))),
+    el('div',{class:'sm-info'},el('p',null,AGAINST[m.per]),el('p',null,SITE),x.cancelled?el('p',null,(x.cancelled===1?'הזמנה אחת בוטלה':x.cancelled+' הזמנות בוטלו')+', מחוץ לסיכום.'):''),
+    el('div',{class:'st-two'},boxes.slice(0,2)),el('div',{class:'st-two'},boxes.slice(2)))};
+VIEW.sum={open(b){const s=S,m=s.sum=s.sum||{data:null,at:0,per:'today',no:0,last:-1e9,busy:false,bad:null};
+    const pick=k=>()=>{m.per=k;paintSum()};
+    b.append(el('div',{class:'sm-top'},el('div',{class:'sm-per',role:'group','aria-label':'תקופה'},PER.map(([k,t])=>refs[k]=btn(t,pick(k)))),
+      refs.again=btn('רענון',()=>{if(!off(refs.again))loadSum()}),refs.copy=btn('העתקה לוואטסאפ',()=>{if(m.data)copyText(sumText(m.per,m),refs.copy)},'main')),
+      refs.warn=el('p',{class:'sm-warn',role:'status',hidden:true}),refs.sum=el('div'));loadSum()},paint(){}};
+B.on('change',sumSoon);onShift.push(sumSoon);
+/* ==/9== */
+
 /* ==6 TASKS== who does what. The preparations come from the server by themselves */
 const AREAS=[['cash','קופה'],['display','ויטרינה'],['crepes','קרפים'],['clean','ניקיון'],['other','אחר']];
 let who=''; /* filter: '' all, '-' nobody, '=name' */
@@ -2043,7 +2106,7 @@ const askNew=()=>{const c=el('select',{class:'st-in'},CATS.map(([v,t])=>el('opti
     name.box,el('div',{class:'st-two2'},el('label',null,'קטגוריה',c),unit.box),el('datalist',{id:'sd-u'},['ק״ג','יח׳','ליטר','חבילה'].map(u=>el('option',{value:u}))),el('div',{class:'st-two2'},step.box,min.box),qty.box,msg,el('button',{type:'submit',class:'btn main'},'הוספה')),name.i)};
 
 /* ---------- the screen ---------- */
-const TABS=[['משמרת',[['tasks','משימות'],['check','פתיחה וסגירה'],['hand','העברת משמרת'],['day','סיכום יום']]],['מלאי',[['stock','מלאי'],['count','ספירת סגירה'],['prep','מה להכין']]]],tab={};
+const TABS=[['משמרת',[['tasks','משימות'],['check','פתיחה וסגירה'],['hand','העברת משמרת'],['day','סיכום יום'],['sum','סיכום מנהל']]],['מלאי',[['stock','מלאי'],['count','ספירת סגירה'],['prep','מה להכין']]]],tab={};
 for(const[name,a]of TABS){const g=el('div',{class:'st-grp',role:'group','aria-label':name});for(const[v,t]of a)if(VIEW[v]){g.append(tab[v]=btn(t,()=>go(v)));tab[v].append(el('b',{class:'num'}))}
   g.style.flexGrow=g.children.length;$('st-tabs').append(g)}
 const empty=()=>{clearTimeout(planT);if(dayS)clearTimeout(dayS.t);dayS=null;nodes.clear();wasAt.clear();held=skip=false;shown=null;refs={};$('st-body').replaceChildren()};
