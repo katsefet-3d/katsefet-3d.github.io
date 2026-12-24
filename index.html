@@ -724,7 +724,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </svg></h1>  <p class="slogan">לונה פארק של טעמים <span class="en" lang="en">Luna Park of Flavors</span></p>
   <p class="kosher stamp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg>כשר למהדרין</p>
   <div class="br-line" id="br-line" hidden><div><b id="br-name"></b><span class="br-st" id="br-state" role="status"></span></div><button type="button" class="btn" id="br-change" aria-haspopup="dialog">החלפת סניף</button><span class="br-k" id="br-kosher"></span><p class="od-eta" id="br-live" hidden></p></div>
-  <div class="tools"><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
+  <div class="tools"><div class="auth" id="auth" hidden><button type="button" class="btn" id="auth-in" hidden><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-16z"/><path fill="#FBBC05" d="M10.5 28.3c-.5-1.4-.7-2.9-.7-4.3s.3-3 .7-4.3l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.5l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.7l-7.1-5.5c-2 1.3-4.5 2.1-8.4 2.1-6.3 0-11.6-3.7-13.5-9.1l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg><span>כניסה עם Google</span></button><span class="auth-me" id="auth-me" hidden><span class="auth-name" id="auth-name"></span><button type="button" class="btn" id="auth-out">יציאה</button></span></div><p class="demo" id="demo">אבטיפוס להדגמה. זמינות ומכירות להמחשה בלבד.</p><button type="button" class="btn a11-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.900" fill="currentColor" stroke="none"/><path d="M4.500 8.500 12 10l7.500-1.500M12 10v4.500M8.500 21.500 12 14.500l3.500 7"/></svg><span>נגישות</span></button><button type="button" class="thm" role="switch" aria-checked="false"><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><span>מצב כהה</span><i aria-hidden="true"></i></button></div>
 </div></header>
 <dialog class="s3-dlg br-dlg" id="br-dlg" aria-labelledby="br-h" aria-describedby="br-d">
   <h2 id="br-h" tabindex="-1">מאיזה סניף מזמינים?</h2>
@@ -897,7 +897,7 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
   </dialog>
 </section>
 </main>
-<footer class="a11-foot"><details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details></footer>
+<footer class="a11-foot"><details class="a11-st"><summary>הצהרת נגישות</summary><div class="a11-say"></div></details><p class="foot-links"><a href="privacy.html">מדיניות פרטיות</a></p></footer>
 <!-- ==A11Y== the menu and the statement. Every .a11-open opens it, also those that the script puts in the dialogs -->
 <dialog id="a11" class="s3-dlg" aria-labelledby="a11-h">
   <div class="a11-hd"><h2 id="a11-h" tabindex="-1">נגישות</h2><button type="button" class="btn" id="a11-x">סגירה</button></div>
@@ -3144,6 +3144,41 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 open();
 })();
 })();
+</script>
+<style>
+#auth{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#auth .auth-me{display:flex;align-items:center;gap:8px}
+#auth .auth-name{font-size:.9rem;font-weight:600;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#auth-in{display:inline-flex;align-items:center;gap:8px}
+.foot-links{text-align:center;margin:10px 0 0;font-size:.9rem}
+.foot-links a{color:var(--muted)}
+</style>
+<script type="module">
+/* ==GOOGLE AUTH== customer sign-in with Google via Supabase Auth. Publishable key only (public). */
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient('https://cdriqwndvbhrqbdrpbfa.supabase.co','sb_publishable_SDrqR0bNa9lEBjm3FiQ4iQ_xs9YjuKn');
+const wrap=document.getElementById('auth'),inBtn=document.getElementById('auth-in'),me=document.getElementById('auth-me'),nameEl=document.getElementById('auth-name'),outBtn=document.getElementById('auth-out');
+function render(session){
+  wrap.hidden=false;
+  if(session&&session.user){
+    const u=session.user,m=u.user_metadata||{};
+    nameEl.textContent=m.full_name||m.name||u.email||'מחובר';
+    inBtn.hidden=true;me.hidden=false;
+  }else{inBtn.hidden=false;me.hidden=true}
+}
+inBtn.addEventListener('click',async()=>{
+  inBtn.disabled=true;
+  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+  if(error){inBtn.disabled=false;console.error('Google sign-in failed:',error.message)}
+});
+outBtn.addEventListener('click',async()=>{
+  outBtn.disabled=true;
+  await sb.auth.signOut();
+  outBtn.disabled=false;
+});
+try{const {data:{session}}=await sb.auth.getSession();render(session)}catch(e){render(null);console.error(e)}
+sb.auth.onAuthStateChange((_e,s)=>render(s));
+/* ==/GOOGLE AUTH== */
 </script>
 </body>
 </html>
