@@ -156,7 +156,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webk
   .head .btn.thm{min-width:48px;padding:0}.head .thm i{display:none}
   /* live: logo and tools above, the buttons in a row below */
   .live .head{flex-wrap:wrap;gap:6px 8px;padding-block:6px}.live .hd-l{flex:1 0 100%;justify-content:space-between}.live .head .thm{min-height:48px}
-  .live .head .acts{flex:1}.live .head .acts .btn{min-height:52px}.live #load,.live #boss{flex:1 1 auto}
+  .live .head .acts{flex:1}.live .head .acts .btn{min-height:52px}.live #load,.live #boss{flex:1 1 auto}.live #load{padding-inline:5px}
   html:not(.live) .hd-l{flex-direction:column;gap:6px}
   .head .btn{padding:0 12px;font-size:.9375rem;line-height:1.2}
   /* the demo has four buttons, two in a row */
@@ -332,6 +332,7 @@ html.tk-open{overflow:hidden}
 .ld-sec h3{font-size:1.125rem}
 .ld-sec p{font-size:1rem;color:var(--dim)}
 .ld-see b{display:block;color:var(--txt);font-size:1.625rem;line-height:1.3}
+.ld-sec #ld-mode{color:var(--txt);font-size:1.125rem;font-weight:700}
 .ld-row{display:flex;gap:10px;margin:8px 0}
 .ld-row>.btn{flex:1;padding:0 10px}
 .ld-row>output{flex:1.4;align-self:center;text-align:center;font-weight:700;font-size:1.25rem}
@@ -827,12 +828,12 @@ addEventListener('DOMContentLoaded',()=>setTimeout(leave,5000))})(); /* the safe
 <dialog id="ld" aria-labelledby="ld-h">
   <div class="ld-head"><h2 id="ld-h">עומס וזמנים</h2><button type="button" class="btn" id="ld-x">סגירה</button></div>
   <p id="ld-msg" role="alert"></p>
-  <section class="ld-sec ld-see"><p>הלקוחות רואים עכשיו</p><b class="num" id="ld-est" role="status"></b><p class="num" id="ld-how"></p></section>
+  <section class="ld-sec ld-see"><p>הלקוחות רואים עכשיו</p><b class="num" id="ld-est" role="status"></b><p class="num" id="ld-mode" hidden></p><p class="num" id="ld-how"></p></section>
   <section class="ld-sec">
     <h3>עומס</h3>
     <div class="ld-row"><button type="button" class="btn" id="ld-busy">עומס, עוד 10 דקות</button><button type="button" class="btn" id="ld-calm">חזרה לרגיל</button></div>
     <div class="ld-row"><button type="button" class="btn step num" dir="ltr" id="ld-less" aria-label="פחות 5 דקות עומס">− 5</button><output class="num" id="ld-extra"></output><button type="button" class="btn step num" dir="ltr" id="ld-more" aria-label="עוד 5 דקות עומס">+ 5</button></div>
-    <p>בלחיצה על עומס, כל ההזמנות הפתוחות יידחו ב־10 דקות והלקוחות יקבלו הודעה. גם מי שיזמין עכשיו יראה זמן ארוך יותר. חזרה לרגיל מבטלת את הדחייה. הזמנה מוכנה לא זזה.</p>
+    <p id="ld-tip">בלחיצה על עומס, כל ההזמנות הפתוחות יידחו ב־10 דקות והלקוחות יקבלו הודעה. גם מי שיזמין עכשיו יראה זמן ארוך יותר. חזרה לרגיל מבטלת את הדחייה. הזמנה מוכנה לא זזה.</p>
   </section>
   <section class="ld-sec">
     <h3>קבלת הזמנות</h3>
@@ -843,8 +844,8 @@ addEventListener('DOMContentLoaded',()=>setTimeout(leave,5000))})(); /* the safe
   <section class="ld-sec">
     <details><summary>הגדרות זמן הכנה</summary>
       <div class="set"><span>זמן הכנה בסיסי, בדקות</span><button type="button" class="btn" id="ld-b0" aria-label="פחות זמן בסיסי">−</button><output class="num" id="ld-base"></output><button type="button" class="btn" id="ld-b1" aria-label="יותר זמן בסיסי">+</button></div>
-      <div class="set"><span>דקות לכל הזמנה שממתינה</span><button type="button" class="btn" id="ld-p0" aria-label="פחות דקות לכל הזמנה">−</button><output class="num" id="ld-per"></output><button type="button" class="btn" id="ld-p1" aria-label="יותר דקות לכל הזמנה">+</button></div>
-      <p>משנה רק הזמנות חדשות. הזמנות שכבר התקבלו לא זזות.</p>
+      <div class="set"><span id="ld-perl">דקות לכל הזמנה שממתינה</span><button type="button" class="btn" id="ld-p0" aria-label="פחות דקות לכל הזמנה">−</button><output class="num" id="ld-per"></output><button type="button" class="btn" id="ld-p1" aria-label="יותר דקות לכל הזמנה">+</button></div>
+      <p id="ld-note">משנה רק הזמנות חדשות. הזמנות שכבר התקבלו לא זזות.</p>
     </details>
     <details id="ld-off" hidden><summary>הזמנות שבוטלו היום</summary><div class="lst" id="ld-offl"></div></details>
     <div class="ld-row"><button type="button" class="btn" id="ld-out">יציאה מהסניף במכשיר הזה</button></div>
@@ -1465,18 +1466,33 @@ const awake=async()=>{if(B.mode!=='live'||lock||asking||document.hidden||!naviga
 document.addEventListener('visibilitychange',awake);addEventListener('click',awake);
 
 /* --- load --- */
-const SETS=['state','extra','base','perOrder'],MAX={extra:120,base:120,perOrder:20},MIN={extra:0,base:5,perOrder:0};
+const SETS=['state','extra','base','perOrder','manual'],MAX={extra:120,base:120,perOrder:20},MIN={extra:0,base:5,perOrder:0};
 const mins=m=>m===1?'דקה':m===2?'שתי דקות':m+' דקות';
 const making=()=>B.orders.filter(o=>o.status==='new'||o.status==='prep').length;
 const off=(id,v)=>$(id).setAttribute('aria-disabled',String(!!v));
+/* the time by the load, the server's formula: base, more for every open order above 3, up to 40. A time set by hand wins. A server
+   without the key auto is the one before it, and everything here stays as it was with it.
+   Open orders: those on the board, and what the server counts otherwise (it leaves out old ones), measured once for every list it sends */
+const smart=b=>b.auto!==undefined,opened=()=>{if(!data)return making();data.rest??=(data.branch.waiting||0)-data.orders.filter(o=>o.status==='new'||o.status==='prep').length;return Math.max(0,making()+data.rest)};
+const auto=b=>Math.min(Math.max(40,b.base),b.base+b.perOrder*Math.max(0,opened()-3)),eta=b=>smart(b)?Math.min(180,b.manual||auto(b)+b.extra):b.estimate;
+const hand=v=>{const b=B.branch;v=v&&Math.min(120,Math.max(5,v));change({manual:v},{manual:v||null,extra:0,state:b.state==='closed'?'closed':v>auto(b)?'busy':'open'})};
+const paintAuto=b=>{const w=opened(),t=eta(b),a=auto(b),more=b.perOrder*Math.max(0,w-3);
+  $('ld-mode').hidden=false;set($('ld-mode'),(b.manual?'נקבע ידנית':'אוטומטי')+', '+(!w?'אין הזמנות פתוחות':w===1?'הזמנה פתוחה אחת':w+' הזמנות פתוחות'));
+  set($('ld-how'),b.manual?'לפי העומס הזמן היה כ־'+mins(a):(!b.perOrder?b.base+' דקות בסיס':!more?b.base+' דקות בסיס, בלי תוספת עד 3 הזמנות פתוחות':a<b.base+more?b.base+' דקות בסיס, ועוד '+mins(b.perOrder)+' לכל הזמנה פתוחה מעל 3, עד '+a+' לכל היותר':b.base+' דקות בסיס, ועוד '+more+': '+mins(b.perOrder)+' לכל הזמנה פתוחה מעל 3')+(b.extra?'. נוספו ידנית '+mins(b.extra):''));
+  set($('ld-extra'),'כ־'+mins(t));set($('ld-calm'),'חזרה לאוטומטי');$('ld-less').setAttribute('aria-label','5 דקות פחות');$('ld-more').setAttribute('aria-label','5 דקות יותר');
+  set($('ld-tip'),'הזמן מתעדכן לבד לפי ההזמנות הפתוחות. שינוי כאן קובע אותו ידנית, עד שלוחצים על חזרה לאוטומטי. גם הזמנות פתוחות זזות והלקוחות מקבלים הודעה, אבל אף הזמנה לא מוקדמת לפני השעה שהובטחה. הזמנה מוכנה לא זזה.');
+  set($('ld-perl'),'דקות לכל הזמנה פתוחה מעל 3');set($('ld-note'),'משנה את הזמן האוטומטי, גם להזמנות פתוחות.');
+  off('ld-busy',t>=120);off('ld-more',t>=120);off('ld-less',t<=5);off('ld-calm',!b.manual&&!b.extra&&b.state!=='busy')};
 const paintLoad=()=>{const b=B.branch,shut=!!b&&b.state==='closed',busy=!!b&&!shut&&(b.extra>0||b.state==='busy');
   $('shut').hidden=!shut;$('load').classList.toggle('closed',shut);$('load').classList.toggle('busy',busy);
-  $('load').setAttribute('aria-disabled',String(!b));set($('load-t'),!b?'טוען':shut?'סגור':'כ־'+b.estimate+' דק׳'+(busy?', עמוס':''));
+  $('load').setAttribute('aria-disabled',String(!b));set($('load-t'),!b?'טוען':shut?'סגור':'כ־'+eta(b)+' דק׳'+(busy&&!smart(b)?', עמוס':''));
+  const told=b&&!shut&&smart(b),n=told&&opened();set($('load').firstChild,!told?'עומס וזמנים':(b.manual?'ידני':'אוטומטי')+', '+(!n?'אין פתוחות':n===1?'אחת פתוחה':n+' פתוחות'));
+  if(told)$('load').setAttribute('aria-label','עומס וזמנים, '+$('load-t').textContent+', '+$('load').firstChild.textContent);else $('load').removeAttribute('aria-label');
   if(!b)return;
-  set($('ld-est'),shut?'סגור להזמנות':'מוכן בעוד כ־'+mins(b.estimate));
-  const w=making();set($('ld-how'),b.base+' בסיס'+(b.extra?' + '+b.extra+' עומס':'')+(w&&b.perOrder?' + '+b.perOrder*w+' על '+(w===1?'הזמנה אחת בהמתנה':w+' הזמנות בהמתנה'):''));
+  set($('ld-est'),shut?'סגור להזמנות':'מוכן בעוד כ־'+mins(eta(b)));
+  if(smart(b))paintAuto(b);else{const w=making();set($('ld-how'),b.base+' בסיס'+(b.extra?' + '+b.extra+' עומס':'')+(w&&b.perOrder?' + '+b.perOrder*w+' על '+(w===1?'הזמנה אחת בהמתנה':w+' הזמנות בהמתנה'):''));
   set($('ld-extra'),b.extra?'נוספו '+mins(b.extra):'בלי תוספת');
-  off('ld-busy',b.extra>=MAX.extra);off('ld-more',b.extra>=MAX.extra);off('ld-less',!b.extra);off('ld-calm',!b.extra&&b.state!=='busy');
+  off('ld-busy',b.extra>=MAX.extra);off('ld-more',b.extra>=MAX.extra);off('ld-less',!b.extra);off('ld-calm',!b.extra&&b.state!=='busy')}
   /* only the shift manager opens and closes. Here is the state, and the way to the manager's list */
   const boss=b.manager===true,NOBODY='לסניף אין עדיין קוד אחמ״ש, ולכן אי אפשר ';
   $('reopen').hidden=$('ld-mgr').hidden=!boss;set($('shut-t'),'סגור להזמנות. '+(boss?'רק אחמ״ש יכול לפתוח.':NOBODY+'לפתוח.'));
@@ -1486,8 +1502,8 @@ const paintLoad=()=>{const b=B.branch,shut=!!b&&b.state==='closed',busy=!!b&&!sh
   const gone=B.orders.filter(o=>o.status==='cancelled'),ids=gone.map(o=>o.key).join();$('ld-off').hidden=!gone.length;
   if($('ld-offl').dataset.k!==ids){$('ld-offl').dataset.k=ids;$('ld-offl').replaceChildren(...gone.map(o=>el('button',{type:'button',class:'btn',onclick:()=>{$('ld').close();B.openTicket(o.key)}},'הזמנה '+o.id+', '+o.name)))}};
 /* shows the change at once. Taps that come while one is on its way are sent together after it */
-const change=p=>{const b=B.branch;if(!b||B.mode!=='live')return;
-  const n={...b,...p};n.estimate=Math.min(180,n.base+n.extra+n.perOrder*making());B.branch=n;set($('ld-msg'),'');
+const change=(p,shown=p)=>{const b=B.branch;if(!b||B.mode!=='live')return;
+  const n={...b,...shown};n.estimate=Math.min(180,n.base+n.extra+n.perOrder*making());B.branch=n;set($('ld-msg'),'');
   if(load&&load.busy)load.next={...load.next,...p};else{load={busy:true,next:p};sendLoad(load)}
   paintLoad()};
 const sendLoad=async h=>{const s=ses;
@@ -1504,8 +1520,9 @@ const extra=v=>{v=Math.min(MAX.extra,Math.max(0,v));change(v||B.branch.state==='
 const step=(k,by)=>{const v=B.branch[k],n=by===1||by===-1?v+by:by>0?(Math.floor(v/5)+1)*5:(Math.ceil(v/5)-1)*5;return Math.min(MAX[k],Math.max(MIN[k],n))};
 let lastBusy=-1e9;
 const tap=(id,fn)=>$(id).addEventListener('click',()=>{if(B.branch&&$(id).getAttribute('aria-disabled')!=='true')fn()});
-tap('ld-busy',()=>{if(performance.now()-lastBusy<B.cfg.guardMs)return;lastBusy=performance.now();extra(B.branch.extra+10)}); /* a double tap is one tap */
-tap('ld-calm',()=>extra(0));tap('ld-more',()=>extra(step('extra',5)));tap('ld-less',()=>extra(step('extra',-5)));
+tap('ld-busy',()=>{if(performance.now()-lastBusy<B.cfg.guardMs)return;lastBusy=performance.now();smart(B.branch)?hand(eta(B.branch)+10):extra(B.branch.extra+10)}); /* a double tap is one tap */
+tap('ld-calm',()=>smart(B.branch)?hand(0):extra(0));tap('ld-more',()=>smart(B.branch)?hand(eta(B.branch)+5):extra(step('extra',5)));tap('ld-less',()=>smart(B.branch)?hand(eta(B.branch)-5):extra(step('extra',-5)));
+B.on('change',()=>{if(B.mode==='live')paintLoad()}); /* an order that moved here counts at once */
 tap('ld-b0',()=>change({base:step('base',-5)}));tap('ld-b1',()=>change({base:step('base',5)}));
 tap('ld-p0',()=>change({perOrder:step('perOrder',-1)}));tap('ld-p1',()=>change({perOrder:step('perOrder',1)}));
 tap('ld-mgr',()=>{$('ld').close();B.manage('check')});tap('reopen',()=>B.manage('check'));

@@ -51,9 +51,9 @@ create table if not exists katsefet.branches(
   name text not null,
   code_hash text,
   state text not null default 'open' check (state in ('open','busy','closed')),
-  base_minutes int not null default 15 check (base_minutes between 1 and 120),
+  base_minutes int not null default 10 check (base_minutes between 1 and 120),
   extra_minutes int not null default 0 check (extra_minutes between 0 and 120),
-  per_order_minutes int not null default 2 check (per_order_minutes between 0 and 20),
+  per_order_minutes int not null default 3 check (per_order_minutes between 0 and 20),
   topic uuid not null default gen_random_uuid(),
   rev bigint not null default 0
 );
@@ -98,6 +98,17 @@ create table if not exists katsefet.hits(
 );
 create index if not exists hits_branch on katsefet.hits(kind, branch_id, at);
 create index if not exists hits_ip on katsefet.hits(kind, ip, at);
+
+-- The time by the load. manual_minutes = set by hand by the staff, null = automatic. Only once, when the column is added,
+-- the old standard numbers become the new ones. Numbers that a branch chose stay.
+do $$ begin
+  if not exists (select 1 from pg_attribute where attrelid = 'katsefet.branches'::regclass and attname = 'manual_minutes' and not attisdropped) then
+    alter table katsefet.branches add column manual_minutes int check (manual_minutes between 1 and 120);
+    alter table katsefet.branches alter column base_minutes set default 10, alter column per_order_minutes set default 3;
+    update katsefet.branches set base_minutes = 10 where base_minutes = 15;
+    update katsefet.branches set per_order_minutes = 3 where per_order_minutes = 2;
+  end if;
+end $$;
 
 /* ---------- stock, for the shift manager ----------
    Item ids: 'flavor:<id>' the ids of G.FLAVORS in index.html. 'topping:<id>' the option ids of its groups of type 'multi'
@@ -528,9 +539,19 @@ language sql stable set search_path = '' as $$
   select count(*)::int from katsefet.orders
   where branch_id = p_branch and status in ('new','prep') and created_at > now() - interval '6 hours' $$;
 
+-- By the open orders alone: the base, and more for every order above 3, up to 40 minutes or the base when it is longer.
+create or replace function katsefet.automatic(b katsefet.branches, p_waiting int) returns int
+language sql immutable set search_path = '' as $$
+  select least(greatest(40, b.base_minutes), b.base_minutes + b.per_order_minutes * greatest(0, p_waiting - 3)) $$;
+
+-- What a customer is told now: the time set by hand, or the automatic one with the extra minutes.
 create or replace function katsefet.estimate(b katsefet.branches, p_waiting int) returns int
 language sql immutable set search_path = '' as $$
-  select least(180, b.base_minutes + b.extra_minutes + b.per_order_minutes * p_waiting) $$;
+  select least(180, coalesce(b.manual_minutes, katsefet.automatic(b, p_waiting) + b.extra_minutes)) $$;
+
+create or replace function katsefet.load_json(b katsefet.branches, p_waiting int) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_object('manual', b.manual_minutes, 'auto', katsefet.automatic(b, p_waiting), 'waiting', p_waiting) $$;
 
 -- A signal only: it says "read again" and carries no data.
 create or replace function katsefet.signal(p_topic text) returns void
@@ -546,6 +567,18 @@ begin
   update katsefet.branches set rev = rev + 1 where id = b.id;
   perform katsefet.signal('kz-board-' || b.topic);
   perform katsefet.signal('kz-branch-' || b.id);
+end $$;
+
+-- The open orders by the load of now: each counts the others, and is never earlier than promised. b = the row with its new values, locked by the caller.
+create or replace function katsefet.repace(b katsefet.branches) returns void
+language plpgsql set search_path = '' as $$
+declare v_time interval := make_interval(mins => katsefet.estimate(b, greatest(0, katsefet.waiting(b.id) - 1))); v_topic uuid;
+begin
+  for v_topic in update katsefet.orders o set pickup_at = greatest(o.promised_at, o.created_at + v_time)
+    where o.branch_id = b.id and o.status in ('new','prep') and o.created_at > now() - interval '12 hours'
+      and o.pickup_at <> greatest(o.promised_at, o.created_at + v_time)
+    returning o.topic
+  loop perform katsefet.signal('kz-order-' || v_topic); end loop;
 end $$;
 
 -- Runs inside the frequent calls, so that no scheduled job is needed.
@@ -745,8 +778,8 @@ begin
   if not found then return katsefet.err('notfound'); end if;
   w := katsefet.waiting(b.id);
   return jsonb_build_object('id', b.id, 'state', b.state, 'estimate', katsefet.estimate(b, w),
-    'base', b.base_minutes, 'extra', b.extra_minutes, 'waiting', w,
-    'soldOut', katsefet.sold_out(b.id), 'now', katsefet.ms(clock_timestamp()));
+    'base', b.base_minutes, 'extra', b.extra_minutes,
+    'soldOut', katsefet.sold_out(b.id), 'now', katsefet.ms(clock_timestamp())) || katsefet.load_json(b, w);
 end $$;
 
 create or replace function public.kz_send(p jsonb) returns jsonb
@@ -802,6 +835,7 @@ begin
     insert into katsefet.orders(branch_id, day, number, name, phone, items, note, total, extra_at_order, promised_at, pickup_at, token_hash, request_hash)
     values (b.id, v_day, v_num, v_name, v_phone, v_items, v_note, v_total, b.extra_minutes, v_at, v_at, katsefet.hash(v_token), katsefet.hash(b.id || ':' || v_req))
     returning * into o;
+    perform katsefet.repace(b); -- the orders before this one, its own time stays
     perform katsefet.changed(b);
     perform katsefet.clean_up();
   end if;
@@ -881,6 +915,7 @@ begin
     or (o.status in ('new','prep','ready') and o.created_at > now() - interval '6 hours'));
   return jsonb_build_object('branch', jsonb_build_object('id', b.id, 'name', b.name, 'state', b.state, 'base', b.base_minutes, 'extra', b.extra_minutes,
       'perOrder', b.per_order_minutes, 'estimate', katsefet.estimate(b, katsefet.waiting(b.id)))
+      || katsefet.load_json(b, katsefet.waiting(b.id))
       || case when b.manager_hash is not null then '{"manager":true}'::jsonb else '{}'::jsonb end,
     'orders', v_orders, 'topic', 'kz-board-' || b.topic, 'rev', v_rev, 'now', katsefet.ms(clock_timestamp()));
 end $$;
@@ -911,9 +946,9 @@ begin
     update katsefet.orders set status = p_status,
       started_at = case when p_status = 'cancelled' then started_at when t < 2 then null when t = 2 then coalesce(started_at, now()) else started_at end,
       ready_at = case when p_status = 'cancelled' then ready_at when t < 3 then null when t = 3 then coalesce(ready_at, now()) else ready_at end,
-      done_at = case when p_status in ('done', 'cancelled') then now() end,
-      pickup_at = case when p_status in ('new', 'prep') then promised_at + make_interval(mins => greatest(0, b.extra_minutes - extra_at_order)) else pickup_at end
+      done_at = case when p_status in ('done', 'cancelled') then now() end
     where id = o.id returning * into o;
+    perform katsefet.repace(b);
     perform katsefet.changed(b);
     perform katsefet.signal('kz-order-' || o.topic);
   end if;
@@ -921,46 +956,54 @@ begin
 end $$;
 
 -- 'open' alone clears the extra minutes, and extra minutes on an open branch make it busy.
+-- manual: 1 to 120 = this time, whatever the load is. 0 = back to the automatic time, without extra minutes.
+-- extra, or the state 'open', from a page that does not know manual also ends a time that was set by hand.
 -- This is the staff's login: it never opens a closed branch and never closes an open one, that is kz_shift_open. Such a call changes nothing at all.
 create or replace function public.kz_set(p_token text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare b katsefet.branches; n katsefet.branches; k text; v_topic uuid;
+declare b katsefet.branches; n katsefet.branches; k text; w int;
 begin
   select * into b from katsefet.branches where id = katsefet.staff(p_token) for update;
   if not found then return katsefet.err('auth'); end if;
   if p is null or jsonb_typeof(p) <> 'object' then return katsefet.err('invalid'); end if;
   n := b;
-  foreach k in array array['state','extra','base','perOrder'] loop
+  foreach k in array array['state','extra','base','perOrder','manual'] loop
     if p->k is null or jsonb_typeof(p->k) = 'null' then continue; end if;
     if k = 'state' then
       if jsonb_typeof(p->k) <> 'string' or p->>k not in ('open','busy','closed') then return katsefet.err('invalid', k); end if;
       if (p->>k = 'closed') <> (b.state = 'closed') then return katsefet.err('manager', k); end if;
       n.state := p->>k;
-      if n.state = 'open' then n.extra_minutes := 0; end if;
+      if n.state = 'open' then n.extra_minutes := 0; n.manual_minutes := null; end if;
     elsif k = 'extra' then
       if not katsefet.is_int(p->k, 0, 120) then return katsefet.err('invalid', k); end if;
       n.extra_minutes := (p->>k)::int;
+      if b.manual_minutes is not null and n.extra_minutes = 0 and n.state = 'busy' and p->>'state' is null then n.state := 'open'; end if;
+      n.manual_minutes := null;
       if n.extra_minutes > 0 and n.state = 'open' then n.state := 'busy'; end if;
     elsif k = 'base' then
       if not katsefet.is_int(p->k, 1, 120) then return katsefet.err('invalid', k); end if;
       n.base_minutes := (p->>k)::int;
+    elsif k = 'manual' then
+      if not katsefet.is_int(p->k, 0, 120) then return katsefet.err('invalid', k); end if;
+      n.manual_minutes := nullif((p->>k)::int, 0);
+      n.extra_minutes := 0;
+      if n.state <> 'closed' then
+        n.state := case when n.manual_minutes > katsefet.automatic(n, katsefet.waiting(b.id)) then 'busy' else 'open' end;
+      end if;
     else
       if not katsefet.is_int(p->k, 0, 20) then return katsefet.err('invalid', k); end if;
       n.per_order_minutes := (p->>k)::int;
     end if;
   end loop;
   if n is distinct from b then
-    update katsefet.branches set state = n.state, extra_minutes = n.extra_minutes, base_minutes = n.base_minutes, per_order_minutes = n.per_order_minutes where id = b.id;
-    -- Each open order is late by the minutes added since it was placed, and never earlier than promised.
-    for v_topic in update katsefet.orders o set pickup_at = o.promised_at + make_interval(mins => greatest(0, n.extra_minutes - o.extra_at_order))
-      where o.branch_id = b.id and o.status in ('new','prep') and o.created_at > now() - interval '12 hours'
-        and o.pickup_at <> o.promised_at + make_interval(mins => greatest(0, n.extra_minutes - o.extra_at_order))
-      returning o.topic
-    loop perform katsefet.signal('kz-order-' || v_topic); end loop;
+    update katsefet.branches set state = n.state, extra_minutes = n.extra_minutes, base_minutes = n.base_minutes, per_order_minutes = n.per_order_minutes,
+      manual_minutes = n.manual_minutes where id = b.id;
+    perform katsefet.repace(n);
     perform katsefet.changed(b);
   end if;
+  w := katsefet.waiting(b.id);
   return jsonb_build_object('state', n.state, 'base', n.base_minutes, 'extra', n.extra_minutes, 'perOrder', n.per_order_minutes,
-    'estimate', katsefet.estimate(n, katsefet.waiting(b.id)), 'now', katsefet.ms(clock_timestamp()));
+    'estimate', katsefet.estimate(n, w), 'now', katsefet.ms(clock_timestamp())) || katsefet.load_json(n, w);
 end $$;
 
 /* ---------- the API of the stock screen: only with a manager's token ---------- */
