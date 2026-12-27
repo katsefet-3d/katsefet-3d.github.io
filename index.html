@@ -62,7 +62,7 @@ window.takeLink=()=>{const x=v;v=null;return x}})();
   --err:#ffab9e;--err-soft:#4a211b;--warn:#dcc392;--warn-soft:#3d3019;--warn-ink:#f0dcae;
   --bar-bg:#19130f;--shadow:0 0 0 1px #4a3c3180,0 8px 24px rgba(10,6,3,.28);--lift:0 -4px 20px rgba(10,6,3,.35)}
 /* on a brand colour text and marks stay dark in both modes */
-.s1-heat[aria-pressed=true],.s1-filt .btn[aria-pressed=true],.s2-near[aria-pressed=true],.br-row[aria-current=true],.s2-opt:has(input:checked),.s2-tog[aria-pressed=true],.s2-chips .btn:not(.go),.pk button[aria-pressed=true],
+.s1-filt .btn[aria-pressed=true],.s2-near[aria-pressed=true],.br-row[aria-current=true],.s2-opt:has(input:checked),.s2-tog[aria-pressed=true],.s2-chips .btn:not(.go),.pk button[aria-pressed=true],
 .s3-seg label:has(:checked),.s2-form button[aria-pressed=true],.rc button[aria-pressed=true],.od-pick [aria-pressed=true],.bk-edit,.bk-now,.bk-open.has b,.save,.vs-all,.od-busy,.od-time.ready,#od-bar.ready button,.s1-card .tags li{
   --ink:var(--on);--muted:var(--on);--good:#1d4a30;--err:#8c0f32;--good-dot:#1d4a30;color:var(--on)}
 /* dark: one long, very soft gradient over the page, white headings */
@@ -198,8 +198,6 @@ button{cursor:pointer;touch-action:manipulation}
 @media(min-width:700px){.br-line{grid-column:2/-1;justify-self:start;gap:2px 22px}.top h1{grid-row:span 3!important}}
 #s1{min-width:0}
 .s1-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.s1-heat{padding-inline:14px;font-size:.9rem;white-space:nowrap}
-.s1-heat[aria-pressed=true]{background:var(--sel);border-color:var(--ink)}
 .s1-zoom{display:flex;gap:4px}
 .s1-wrap{position:relative;margin-inline:-12px}
 .s1-stage{position:relative;height:clamp(330px,43vh,372px);overflow:hidden;overflow:clip;background:var(--stage);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -241,9 +239,6 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-card .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .s1-card .tags li{border-radius:99px;padding:1px 9px;font-size:.8rem;font-weight:600;background:#eceeed;white-space:nowrap}
 .s1-card .tags .v{background:#d3e3b5}.s1-card .tags .s{background:#b0ddeb}.s1-card .tags .n,.s1-card .tags .b{background:#7a3d12;color:#fff}.s1-card .tags .g{background:#f8e4b7}
-.s1-lab .q{position:absolute;bottom:calc(100% + 11px);left:50%;transform:translateX(-50%);min-width:32px;padding:1px 7px;border-radius:99px;background:var(--ink);color:var(--inv);font-size:.75rem;line-height:1.35}
-.s1-legend{position:absolute;top:8px;inset-inline:0;margin:auto;width:fit-content;display:flex;align-items:center;gap:7px;background:var(--surface);border-radius:99px;padding:4px 14px;font-size:.8rem;pointer-events:none}
-.s1-legend i{width:104px;height:10px;border-radius:99px}
 .s1-card{position:absolute;z-index:3;inset-inline:8px;bottom:8px;background:var(--surface);border-radius:var(--r-m);box-shadow:var(--shadow);padding:10px 12px 12px;font-size:.88rem;line-height:1.35}
 .s1-card .hd{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;padding-inline-end:40px}
 .s1-card .hd .muted{white-space:nowrap}
@@ -268,10 +263,9 @@ button{cursor:pointer;touch-action:manipulation}
 .s1-flat .s1-labels li{position:relative;width:auto;height:auto}
 .s1-flat .s1-lab{position:relative;transform:none;width:100%;min-height:64px;font-size:.92rem;border-width:2px}
 .s1-flat .s1-labels:not(:has(li:not([hidden]))){min-height:190px}
-.s1-flat .s1-legend{position:static;margin-top:10px}
 .s1-flat .s1-card{position:relative;inset:auto;width:auto;margin:8px}
-@media(max-width:420px){.s1-heat{padding-inline:10px}.s1-bar{gap:6px}}
-@media(max-width:374px){.s1-bar{flex-wrap:wrap}.s1-bar .hd2{flex-basis:100%}.s1-heat{margin-inline-end:auto}}
+@media(max-width:420px){.s1-bar{gap:6px}}
+@media(max-width:374px){.s1-bar{flex-wrap:wrap}.s1-bar .hd2{flex-basis:100%}}
 #s2{min-width:0}
 .s2-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .s2-bar .hd2{--dot:var(--pink)}
@@ -773,7 +767,6 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
 <section id="s1" aria-label="ויטרינת הטעמים">
   <div class="s1-bar">
     <div class="hd2"><span class="en" lang="en" aria-hidden="true">Flavors</span><h2>הטעמים</h2></div>
-    <button type="button" class="btn s1-heat" id="s1-heat" aria-pressed="false">מפת מכירות</button>
     <div class="s1-zoom" role="group" aria-label="זום ומבט">
       <button type="button" class="btn icon" id="s1-in" aria-label="הגדלה">+</button>
       <button type="button" class="btn icon" id="s1-out" aria-label="הקטנה">−</button>
@@ -788,7 +781,6 @@ addEventListener('load',()=>frame(()=>frame(()=>setTimeout(leave,Math.max(0,seen
     <div class="s1-stage" id="s1-stage" tabindex="0" role="group" aria-label="ויטרינה תלת ממדית, עד 12 טעמים בעמוד" aria-describedby="s1-help">
       <canvas aria-hidden="true"></canvas>
       <ul class="s1-labels" id="s1-labels"></ul>
-      <div class="s1-legend" id="s1-legend" hidden><span class="num" id="s1-min"></span><i id="s1-ramp" aria-hidden="true"></i><span class="num" id="s1-max"></span><span>כדורים היום</span></div>
     </div>
     <div class="s1-none" id="s1-none" hidden><p></p><button type="button" class="btn"></button></div>
     <div class="s1-card" id="s1-card" role="dialog" aria-labelledby="s1-name" aria-describedby="s1-desc" hidden></div>
@@ -1698,7 +1690,7 @@ E.createView=(canvas,opts={})=>{if(!gl)return null;
  views.add(v);return v};
 return E})();
 (()=>{
-const $=id=>document.getElementById(id),root=$('s1'),stage=$('s1-stage'),card=$('s1-card'),list=$('s1-labels'),heatBtn=$('s1-heat'),el=G.el,E=G.engine;
+const $=id=>document.getElementById(id),root=$('s1'),stage=$('s1-stage'),card=$('s1-card'),list=$('s1-labels'),el=G.el,E=G.engine;
 const F=G.FLAVORS,PER=12;
 const FILT=[['all','הכל',()=>true],['dairy','חלבי',f=>f.kind==='dairy'],['parve','פרווה',f=>f.kind==='parve'],['sorbet','סורבה',f=>f.sorbet]];
 /* search words, never shown: the English name and other spellings. Doubled ו, י and Latin letters, final letters and punctuation are levelled by flat() */
@@ -1710,13 +1702,8 @@ const ENDS={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'},tidy=s=>s.normalize('NFKD')
 const look=q=>{const w=tidy(q).split(' ').filter(Boolean),by=end=>new Set(F.filter(f=>w.every(x=>KEYS.get(f).includes(flat(x)+(end&&/[ךםןףץ]$/.test(x)?' ':'')))));if(!w.length)return null;const a=by(true);return a.size?a:by(false)};
 let found=null; /* flavours that match the search, null without one */
 const hit=f=>!found||found.has(f);
-let lo=0,hi=1,filt=FILT[0],page=0,shown=[]; /* shown[slot] = flavour or undefined; lo..hi = scoops sold today over all flavours of the branch */
-const range=()=>{const s=F.map(f=>f.sold);lo=Math.min(...s);hi=Math.max(...s);$('s1-min').textContent=lo;$('s1-max').textContent=hi};
-/* light to dark, ordered by lightness, safe for colour blindness */
-const RAMP=['#fff0c2','#fdc373','#f0805a','#bd3d78','#5a1a7e'];
-const ramp=t=>{t=Math.max(0,Math.min(1,t))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(t)),k=t-i;return'#'+[1,3,5].map(j=>Math.round(parseInt(RAMP[i].substr(j,2),16)*(1-k)+parseInt(RAMP[i+1].substr(j,2),16)*k).toString(16).padStart(2,'0')).join('')};
-const heatCol=f=>ramp((f.sold-lo)/(hi-lo||1));
-let heat=false,focus=null,opener=null,view=null;
+let filt=FILT[0],page=0,shown=[]; /* shown[slot] = flavour or undefined */
+let focus=null,opener=null,view=null;
 /* a plain list of the flavours: without WebGL, and with larger or wider text, which has no room on the pans */
 const plain=()=>!view||document.documentElement.hasAttribute('data-big');
 /* [class, letter on the tub, full wording] */
@@ -1729,9 +1716,8 @@ const labs=Array.from({length:PER},()=>{const b=el('button',{type:'button',class
 const cost=f=>{const g=G.flavorGroup(G.getBuild());return!g||g.extra!=null||g.price===0?null:g.price||f.price},demo=()=>!G.product(G.getProduct()).real,pack=()=>!!(G.flavorGroup(G.getBuild())||{}).grams;
 const paint1=(b,i)=>{const f=shown[i];b._li.hidden=!f;if(!f){b.dataset.id='';return}
  const ok=G.available(f),t=tags(f),c=cost(f),st=ok?c==null?'':G.ils(c):'נגמר היום';b.dataset.id=f.id;b.classList.toggle('out',!ok);
- b.setAttribute('aria-label',[f.name,st,...t.map(x=>x[2]),heat&&'נמכרו היום '+f.sold].filter(Boolean).join(', '));b.setAttribute('aria-expanded',String(focus===f.id));
- b.replaceChildren(...[el('span',{class:'s1-chips','aria-hidden':'true'},t.filter(x=>x[1]).map(x=>el('i',{class:'s1-chip '+x[0]},x[1]))),el('span',{class:'n'},f.name),st&&el('span',{class:'p num'},st),heat&&el('span',{class:'q num'},f.sold)].filter(Boolean));
- b.style.boxShadow=heat&&plain()?'inset 0 -7px 0 '+heatCol(f):''},paint=()=>labs.forEach(paint1);
+ b.setAttribute('aria-label',[f.name,st,...t.map(x=>x[2])].filter(Boolean).join(', '));b.setAttribute('aria-expanded',String(focus===f.id));
+ b.replaceChildren(...[el('span',{class:'s1-chips','aria-hidden':'true'},t.filter(x=>x[1]).map(x=>el('i',{class:'s1-chip '+x[0]},x[1]))),el('span',{class:'n'},f.name),st&&el('span',{class:'p num'},st)].filter(Boolean));},paint=()=>labs.forEach(paint1);
 const fbs=FILT.map(x=>el('button',{type:'button',class:'btn','aria-pressed':String(x===filt),onclick:()=>{filt=x;turnTo(0);if(found)tell()}},x[1]+' ',el('span',{class:'num'})));
 $('s1-filt').append(...fbs);
 const prevB=$('s1-prev'),nextB=$('s1-next');
@@ -1754,7 +1740,6 @@ none.lastChild.onclick=()=>{if(!found.size)return unseek();filt=FILT[0];turnTo(0
 find.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();find.blur()}else if(e.key==='Escape'&&find.value){e.preventDefault();e.stopPropagation();unseek()}});
 /* while typing only the debounced count is read out, not the page number */
 for(const[t,v]of[['focus','off'],['blur','polite']])find.addEventListener(t,()=>$('s1-page').setAttribute('aria-live',v));
-range();$('s1-ramp').style.background='linear-gradient(to left,'+RAMP.join(',')+')';
 const dots=n=>el('span',{class:'s1-dots','aria-hidden':'true'},[1,2,3,4,5].map(i=>el('i',{class:i<=n?'f':''})));
 const row=(k,c,...v)=>el('div',{class:c},el('dt',{},k),el('dd',{},...v));
 const fill=f=>{const ok=G.available(f),c=cost(f),own=G.managed();card._k=f.id+ok+own;card.replaceChildren(...[
@@ -1774,12 +1759,8 @@ const choose=id=>{if(focus===id){add(id);return}
 const close=back=>{if(!focus)return;const had=card.contains(document.activeElement);focus=null;card.hidden=true;labs.forEach(b=>b.setAttribute('aria-expanded','false'));
  if(view)view.reset(750);if(back||had)opener.focus({preventScroll:true});G.emit('flavor:focus',null)};
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&focus){e.preventDefault();close(true)}});
-let mixNow=0;const setHeat=on=>{heat=on;heatBtn.setAttribute('aria-pressed',String(on));$('s1-legend').hidden=!on;
- paint();
- if(view){if(G.reduced())mixNow=on?1:0;view.invalidate()}};
-heatBtn.addEventListener('click',()=>setHeat(!heat));
 /* another branch: same page and camera, new amounts */
-G.on('branch',()=>{range();refresh(page);if(focus){fill(G.flavor(focus));if(view)view.flyTo(focusCam(shown.indexOf(G.flavor(focus))),0)}});
+G.on('branch',()=>{refresh(page);if(focus){fill(G.flavor(focus));if(view)view.flyTo(focusCam(shown.indexOf(G.flavor(focus))),0)}});
 /* something ran out or came back: only the labels and the card that changed are drawn again */
 const ill=()=>{$('s1-ill').textContent=G.managed()?demo()?'מחירים ומכירות להמחשה בלבד':'מכירות להמחשה בלבד':demo()?'זמינות ומחירים להמחשה בלבד':'זמינות להמחשה בלבד'};
 G.on('stock',()=>{ill();labs.forEach((b,i)=>{if(shown[i]&&b.classList.contains('out')===G.available(shown[i]))paint1(b,i)});fillTubs();
@@ -1837,14 +1818,10 @@ add3(sweep([[2.24,.07],[2.28,.34]]),glass,{castShadow:false});add3(rail(2.28,.35
 [-1,-.33,.33,1].forEach(k=>{add3(M.cylinder(.028,.028,.8),steel,{pos:arc(k*END*.985,-2.26,1.07+UP)});add3(M.cylinder(.022,.022,.28),steel,{pos:arc(k*END*.985,2.26,.07)})});
 const tubs=labs.map((_,i)=>{const q=spot(i),o={pos:arc(q.s,q.z,q.y),rot:[0,q.a,0]};
  return{q,o,key:'',ice:null,pan:add3(panMesh,{...steel},{...o}),lid:add3(lidMesh,{...steel,rough:.24},{...o,visible:false})}});
-let mixed=0;const mixTubs=()=>{mixed=mixNow;tubs.forEach(t=>{if(t.ice)t.ice.mat.tintMix=mixNow*.94;t.pan.mat.tintMix=t.ice?mixNow:0})};
 /* put the flavours of this page in the pans. A removed gelato mesh is released: the engine keeps a few and frees the oldest */
 fillTubs=()=>{tubs.forEach((t,i)=>{const f=shown[i],key=f?f.id+':'+f.left:'';
-  if(key!==t.key){t.key=key;if(t.ice)view.remove(t.ice);t.ice=f?add3(gelato(i,f),E.flavorMat(f.id),{...t.o,data:f.id}):null;t.pan.data=f?f.id:null;t.lid.visible=!f}
-  if(f)t.ice.mat.tint=t.pan.mat.tint=heatCol(f)});mixTubs();view.invalidate()};
+  if(key!==t.key){t.key=key;if(t.ice)view.remove(t.ice);t.ice=f?add3(gelato(i,f),E.flavorMat(f.id),{...t.o,data:f.id}):null;t.pan.data=f?f.id:null;t.lid.visible=!f}});view.invalidate()};
 refresh(0);
-view.onFrame(dt=>{const to=heat?1:0;if(mixNow===to&&mixed===to)return false;mixNow=Math.abs(to-mixNow)<.02?to:mixNow+(to-mixNow)*(1-Math.exp(-11*dt));if(G.reduced())mixNow=to;
- mixTubs();return mixNow!==to});
 setTimeout(()=>E.warm(F.map(f=>E.flavorMat(f.id))),1500);
 function homeCam(w,h){return{...home0,dist:Math.max(3.36/(tanF*w/h),2.84/tanF),shift:[0,0]}}
 function focusCam(i){const q=tubs[i].q,w=view.w,h=view.h,wide=w>=700,ch=card.offsetHeight+16,cw=wide?card.offsetWidth+28:0,fw=w-cw,fh=wide?h:h-ch;
