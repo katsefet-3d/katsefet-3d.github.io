@@ -85,6 +85,15 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webk
 #mute[aria-pressed=true] .off{display:inline}
 #mute[aria-pressed=true]{background:var(--yellow);border-color:var(--yellow-t);color:var(--on)}
 #shift:empty{display:none}
+/* search in the open orders */
+.find{padding:8px 12px 0}
+.find>div{display:flex;gap:8px}
+.find .st-in{flex:1;min-width:0}
+.find .btn{flex:none;min-height:52px}
+.find p{margin-top:6px;font-weight:600}
+.find p:empty{display:none}
+@media (min-width:700px){.find{padding:4px 16px 8px}.find>div{max-width:640px}}
+@media print{.find{display:none}}
 .tabs{position:sticky;top:30px;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 12px;background:var(--bar)}
 .tab{min-height:64px;padding:4px;border:2px solid var(--edge);border-radius:12px;background:var(--card);line-height:1.2;font-size:.9375rem;font-weight:600}
 .tab b{display:block;font-size:1.375rem;color:var(--ct)}
@@ -774,6 +783,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(leave,5000))})(); /* the safe
   <div class="ask" id="reset-ask" role="region" aria-labelledby="reset-askt" hidden><p id="reset-askt">למחוק את כל הזמנות הדוגמה?</p><div><button type="button" class="btn yes" id="reset-yes">כן, לאפס</button><button type="button" class="btn" id="reset-no">לא</button></div></div>
   <div id="shut" role="status" hidden><span id="shut-t"></span><button type="button" class="btn" id="reopen" aria-haspopup="dialog">כניסת אחמ״ש</button></div>
   <section id="shift" aria-label="סיכום משמרת"></section>
+  <div class="find" id="find" role="search"><div><input class="st-in" id="fd-q" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="חיפוש: שם, טלפון או מספר הזמנה" aria-label="חיפוש הזמנה לפי שם, טלפון או מספר" aria-describedby="fd-msg" data-1p-ignore data-lpignore="true"><button type="button" class="btn" id="fd-x" hidden>ניקוי</button></div><p class="num" id="fd-msg" role="status"></p></div>
   <nav class="tabs" id="tabs" aria-label="עמודות ההזמנות"></nav>
   <main class="cols" id="cols"></main>
   <div class="undo" id="undo" role="region" aria-label="ביטול הפעולה האחרונה" hidden><span id="undotxt"></span><button type="button" class="btn" id="undobtn">ביטול</button></div>
@@ -1124,16 +1134,33 @@ const act=(id,e)=>{if(quick())return;lastMove=performance.now();B.advance(id);if
 const paint=o=>{const c=cards.get(B.uid(o));if(!c)return;const late=B.isLate(o),mv=B.movedText(o);
   set(c.pick,B.time(o.pickup));set(c.moved,mv);if(c.moved.hidden===!!mv)c.moved.hidden=!mv;
   set(c.t,B.clock(B.now()-o.at));c.box.classList.toggle('is-late',late);if(c.late.hidden===late)c.late.hidden=!late;if(late)set(c.late,B.lateText(o))};
+/* --- search: only hides cards, the orders, sounds and numbers of the shift stay as they are --- */
+let find=[];
+const bare=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u0591-\u05c7"'׳״’`]/g,'').replace(/[-־\s]+/g,' ').trim();
+/* up to 3 digits are the number of the order, from 4 also a part of the phone, and a leading 0 is always a phone */
+const digits=(o,w)=>{const no=String(o.id),tel=String(o.phone||'').replace(/\D/g,'');return w[0]==='0'?tel.startsWith(w)||w.length>3&&tel.includes(w):no.startsWith(w)||w.length>3&&tel.includes(w)};
+const words=q=>{const t=q.replace(/[\u200e\u200f\u2066-\u2069]/g,'').trim();if(/^\+?[\d\s().-]*\d[\d\s().-]*$/.test(t))return[t.replace(/\D/g,'').replace(/^(?:00)?972(?=\d)0?/,'0')];return bare(t.replace(/^(?:הזמנה(?=\s*#?\d)|#)\s*#?/,'')).split(' ').filter(Boolean)};
+const fits=o=>find.every(w=>/^\d+$/.test(w)&&digits(o,w)||bare(o.name).includes(w));
+const told=()=>{const all=B.orders.filter(o=>!B.closed(o)),hit=all.filter(fits).length,away=all.filter(o=>o.status==='new'&&!fits(o)).length;$('fd-x').hidden=!$('fd-q').value;
+  set($('fd-msg'),!find.length?'':(hit?'מוצגות '+hit+' מתוך '+all.length+' הזמנות.':'לא נמצאה הזמנה פתוחה שמתאימה לחיפוש.')+(away?away===1?' הזמנה חדשה אחת לא מוצגת.':' '+away+' הזמנות חדשות לא מוצגות.':''))};
+const search=()=>{find=words($('fd-q').value);board();
+  /* a phone shows one column: go to the first one with a result */
+  const has=id=>B.orders.some(o=>o.status===id&&fits(o));if(find.length&&!has(openCol)){const c=COLS.find(([id])=>has(id));if(c)show(c[0])}};
+const wipe=()=>{$('fd-q').value='';search()};
+$('fd-q').addEventListener('input',search);$('fd-x').addEventListener('click',()=>{wipe();$('fd-q').focus({preventScroll:true})});
+$('fd-q').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.value){e.preventDefault();wipe()}else if(e.key==='Enter')e.target.blur()});
+B.on('mode',wipe);
 const board=()=>{const live=new Map(B.orders.filter(o=>!B.closed(o)).map(o=>[B.uid(o),o]));
   for(const[id,c]of cards)if(live.get(id)!==c.o){c.box.remove();cards.delete(id)}
-  for(const[id,,none,go]of COLS){const c=col[id],a=[...live.values()].filter(o=>o.status===id).sort((x,y)=>x.pickup-y.pickup||x.id-y.id);
+  for(const[id,,none,go]of COLS){const c=col[id],a=[...live.values()].filter(o=>o.status===id&&fits(o)).sort((x,y)=>x.pickup-y.pickup||x.id-y.id);
     /* cards that left first, so that the ones that stay are not touched and keep focus and scroll */
     const keep=new Set(a.map(o=>String(B.uid(o))));for(const n of[...c.list.children])if(!keep.has(n.dataset.id))n.remove();
     let at=c.list.firstChild;
     for(const o of a){let k=cards.get(B.uid(o));if(!k){k=build(o);k.o=o;cards.set(B.uid(o),k)}
       set(k.go,go);const say=go+', הזמנה '+o.id;if(k.go.getAttribute('aria-label')!==say)k.go.setAttribute('aria-label',say);
       if(k.box===at)at=at.nextSibling;else c.list.insertBefore(k.box,at);paint(o)}
-    set(c.n,String(a.length));set(c.tn,String(a.length));c.none.hidden=a.length>0;set(c.none,B.mode==='live'&&!B.branch?'טוען הזמנות':none);c.list.hidden=!a.length}
+    set(c.n,String(a.length));set(c.tn,String(a.length));c.none.hidden=a.length>0;set(c.none,B.mode==='live'&&!B.branch?'טוען הזמנות':find.length?'אין תוצאות בעמודה הזאת':none);c.list.hidden=!a.length}
+  told();
   const p=col.new.pause;p.hidden=!B.paused();if(!p.hidden)set(p,'יש '+B.waiting()+' הזמנות חדשות. הכניסה האוטומטית בהפסקה.');
   const n=B.waiting();document.title=(n?'('+n+') ':'')+'הזמנות בסניף, קצפת'+(B.mode==='demo'?' (דמו)':'');
   if(undo){const o=B.get(undo.id);if(!o||o.status!==undo.status)hideUndo()}};
