@@ -66,7 +66,7 @@ create table if not exists katsefet.orders(
   phone text,
   items jsonb not null,
   note text not null default '',
-  total int not null check (total >= 5000),
+  total int not null check (total >= 1), -- agorot, no least order
   status text not null default 'new' check (status in ('new','prep','ready','done','cancelled')),
   extra_at_order int not null default 0,
   created_at timestamptz not null default now(),
@@ -405,6 +405,7 @@ update katsefet.branches set stock_rev = stock_rev + 1; -- open stock screens re
 
 alter table katsefet.settings enable row level security;
 alter table katsefet.branches enable row level security;
+alter table katsefet.orders drop constraint if exists orders_total_check, add constraint orders_total_check check (total >= 1); -- it was 5000 once
 alter table katsefet.orders enable row level security;
 alter table katsefet.sessions enable row level security;
 alter table katsefet.hits enable row level security;
@@ -778,7 +779,7 @@ begin
     v_items := katsefet.tidy_items(p->'items');
     if v_items is null then return katsefet.err('invalid', 'items'); end if;
     select sum((i->>'qty')::bigint * (i->>'price')::bigint) into v_total from jsonb_array_elements(v_items) i;
-    if v_total not between 5000 and 2000000 then return katsefet.err('invalid', 'total'); end if;
+    if v_total not between 1 and 2000000 then return katsefet.err('invalid', 'total'); end if;
     select u.word into v_out from katsefet.stock_uses(v_items) u join katsefet.stock s on s.branch_id = b.id and s.item_id = u.item_id and s.qty <= 0
       join katsefet.stock_items i on i.id = u.item_id and i.cat in ('flavor','topping') limit 1;
     if found then return katsefet.err('soldout', v_out); end if;
